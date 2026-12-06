@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 // Execute the actual checked-in workflow JavaScript, with no network, credentials,
 // or database. Timers are immediate; a finite response queue catches cursor loops.
-async function run(name: "tuition-billing" | "payroll-monthly", replies: (Response | Error)[], dryRun = false) {
+async function run(name: "tuition-billing" | "payroll-monthly", replies: (Response | Error)[], dryRun = false, eventName = "schedule") {
   const yaml = readFileSync(new URL(`../../../.github/workflows/${name}.yml`, import.meta.url), "utf8");
   const source = yaml.split("<<'JS'\n")[1]!.split("          JS")[0]!;
   const calls: { url: string; body: object }[] = [];
@@ -12,6 +12,7 @@ async function run(name: "tuition-billing" | "payroll-monthly", replies: (Respon
   const promise = runInNewContext(`(async () => { ${source}\n })()`, {
     URL, AbortSignal,
     process: { env: {
+      GITHUB_EVENT_NAME: eventName,
       BILLING_DRY_RUN: String(dryRun),
       BILLING_SCHEDULER_URL: "https://synthetic.invalid/api/internal/billing/run",
       BILLING_SCHEDULER_SECRET: "synthetic-only",
@@ -41,17 +42,41 @@ const cursor = "a".repeat(24);
 
 describe("billing workflow completion", () => {
   it("sends dry-run through every cursor and rejects an acknowledgement of writes", async () => {
-    const r = await run("tuition-billing", [bill({ dryRun: true, created: 0, wouldCreate: 2, nextCursor: cursor }), bill({ dryRun: true, created: 0, wouldCreate: 1 })], true);
+    const r = await run("tuition-billing", [bill({ dryRun: true, created: 0, wouldCreate: 2, nextCursor: cursor }), bill({ dryRun: true, created: 0, wouldCreate: 1 })], true, "workflow_dispatch");
     await r.promise;
     expect(r.calls.map(c => c.body)).toEqual([{ dryRun: true }, { after: cursor, dryRun: true }]);
     const bad = await run("tuition-billing", [bill()], true);
     await expect(bad.promise).rejects.toThrow();
   });
-  it("requires an explicit opt-in and main branch in the checked-in workflow", () => {
+  it.each([
+    ["schedule", "true", false, "main", true, true],
+    ["schedule", "false", true, "main", true, false],
+    ["schedule", "", false, "main", true, false],
+    ["workflow_dispatch", "false", true, "main", true, true],
+    ["workflow_dispatch", "", true, "main", true, true],
+    ["workflow_dispatch", "true", false, "main", true, false],
+    ["workflow_dispatch", "false", false, "main", true, false],
+    ["workflow_dispatch", "false", true, "other", true, false],
+    ["workflow_dispatch", "false", true, "main", false, false],
+    ["schedule", "true", false, "other", true, false],
+    ["schedule", "true", false, "main", false, false],
+    ["push", "true", true, "main", true, false],
+  ] as const)("gates %s, opt-in=%s, dry-run=%s, branch=%s, URL present=%s", (event, enabled, dryRun, branch, hasUrl, allowed) => {
     const yaml = readFileSync(new URL("../../../.github/workflows/tuition-billing.yml", import.meta.url), "utf8");
-    expect(yaml).toContain("vars.BILLING_SCHEDULER_ENABLED == 'true'");
-    expect(yaml).toContain("github.ref == 'refs/heads/main'");
     expect(yaml).toContain("default: true");
+    const gate = yaml.match(/^    if: >-\n\s+\$\{\{([\s\S]+?)\}\}/m)?.[1];
+    expect(gate).toBeDefined();
+    // This expression uses only equality and logical operators on string/boolean contexts.
+    expect(runInNewContext(gate!, {
+      github: { event_name: event, ref: `refs/heads/${branch}` },
+      vars: { BILLING_SCHEDULER_ENABLED: enabled, BILLING_SCHEDULER_URL: hasUrl ? "https://synthetic.invalid" : "" },
+      inputs: { dry_run: dryRun },
+    })).toBe(allowed);
+  });
+  it("defensively rejects a manual write before sending a request", async () => {
+    const r = await run("tuition-billing", [], false, "workflow_dispatch");
+    await expect(r.promise).rejects.toThrow("Manual billing runs must be dry-run");
+    expect(r.calls).toHaveLength(0);
   });
 
   it("follows every tenant cursor and ends only on an explicit null", async () => {
@@ -124,6 +149,7 @@ it("billing follows partial batches but fails visibly after finishing healthy te
   await expect(r.promise).rejects.toThrow("tenant failures");
   expect(r.calls).toHaveLength(2);
   expect(r.logs.join()).toContain("BILLING_OWNER_REQUIRED");
+  expect(r.logs.join()).not.toContain(cursor);
 });
 it.each([{ errors: null }, { failed: 1 }, { status: "completed", failed: 1, errors: [{ tenantId: cursor, code: "BILLING_OWNER_REQUIRED" }] }, { status: "partial", failed: 1, errors: [{ tenantId: cursor, code: "secret" }] }])("rejects invalid billing failure acknowledgement %j", async extra => {
   const r = await run("tuition-billing", [bill(extra)]);
