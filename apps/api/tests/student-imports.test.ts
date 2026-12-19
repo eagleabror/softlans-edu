@@ -295,7 +295,7 @@ it("records a partial result when a later batch fails", async () => {
     .spyOn(Student, "create")
     .mockImplementation((...args: unknown[]) => {
       if (++calls === 51) throw new Error("synthetic failure private data");
-      return (original as Function)(...args);
+      return (original as (...a: unknown[]) => unknown)(...args);
     });
   const r = await commit(p.body);
   spy.mockRestore();

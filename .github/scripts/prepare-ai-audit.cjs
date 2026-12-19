@@ -99,7 +99,7 @@ async function prepare({ github, context, core }) {
         timeout: 10_000, maxBuffer: 300_000, encoding: 'utf8',
       });
     } catch (error) {
-      if (error.status !== 1) throw new Error('Statik vazifalar tekshiruvi yakunlanmadi.');
+      if (error.status !== 1) throw new Error('Statik vazifalar tekshiruvi yakunlanmadi.', { cause: error });
     }
     const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     const { data } = await github.rest.actions.listWorkflowRuns({

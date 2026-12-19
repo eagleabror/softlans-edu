@@ -13,7 +13,6 @@ import {
   CashMovement,
   Expense,
   CashAudit,
-  CashAccount,
   ExpenseCategory,
 } from "../src/cash/cash-models.js";
 import { Charge, Payment, PaymentReversal } from "../src/billing/billing-models.js";

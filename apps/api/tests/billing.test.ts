@@ -233,7 +233,7 @@ describe("monthly billing and immutable manual payments", () => {
     const id = await charge();
     const first = await post("/billing/payments", payment(id, 400), admin);
     expect(first.status).toBe(201);
-    let c = (await get(`/billing/charges/${id}`)).body.charge;
+    const c = (await get(`/billing/charges/${id}`)).body.charge;
     expect(c).toMatchObject({
       paidAmount: 400,
       remainingAmount: 600,

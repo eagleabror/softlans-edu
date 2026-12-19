@@ -98,6 +98,7 @@ const FinancialReports = lazy(() =>
   import("./features/reports/FinancialReports").then((m) => ({ default: m.FinancialReports })),
 );
 /** Loads one named export on demand so each screen ships in its own chunk. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- props are inferred per component
 function lazyNamed<M extends Record<K, ComponentType<any>>, K extends keyof M>(
   load: () => Promise<M>,
   name: K,

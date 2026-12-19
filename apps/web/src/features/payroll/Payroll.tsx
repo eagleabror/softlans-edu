@@ -281,7 +281,7 @@ export function PayrollPage({
           const first = ruleForm.current?.elements.namedItem(fields[0] ?? "");
           if (first instanceof HTMLElement) first.focus();
           if (fields.length)
-            throw new Error("Belgilangan maydonlarni tuzatib, qayta saqlang.");
+            throw new Error("Belgilangan maydonlarni tuzatib, qayta saqlang.", { cause: e });
         }
         throw e;
       }

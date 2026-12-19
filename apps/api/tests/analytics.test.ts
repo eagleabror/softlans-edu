@@ -208,7 +208,7 @@ it("counts memberships distinctly, supports zero-charge groups, and prevents mul
   expect(d.groups.find((g) => g.id === String(second._id))?.billed).toBe(0);
 });
 it("ages debt on local calendar day boundaries, including future due dates", async () => {
-  for (const [due, bucket] of [
+  for (const [due, _bucket] of [
     ["2025-03-01", "upcoming"],
     ["2025-02-28", "upcoming"],
     ["2025-02-27", "1-7"],

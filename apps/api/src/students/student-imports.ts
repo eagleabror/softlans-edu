@@ -1,7 +1,6 @@
 import { assertQuota } from "../saas/saas-entitlements.js";
 import express, { Router } from "express";
 import { fork } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import ExcelJS from "exceljs";
@@ -59,13 +58,13 @@ export async function isolatedParse(
         settled = true;
         clearTimeout(timer);
         worker.kill();
-        table
-          ? resolve(table)
-          : reject(
-              problem(
-                "Fayl buzilgan, xavfli yoki belgilangan chegaradan oshgan.",
-              ),
-            );
+        if (table) resolve(table);
+        else
+          reject(
+            problem(
+              "Fayl buzilgan, xavfli yoki belgilangan chegaradan oshgan.",
+            ),
+          );
       };
       const timer = setTimeout(() => finish(), 8000);
       worker.once("message", (m: { table?: ImportTable }) => finish(m.table));

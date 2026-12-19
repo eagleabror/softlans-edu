@@ -46,7 +46,7 @@ describe("Uzbek MFA security interface", () => {
   });
   it("uses password-verified enrollment and code confirmation, displays recovery codes once and clears form secrets", async () => {
     const synthetic = "abcd-1234-abcd-1234-abcd-1234-abcd-1234";
-    const fetchMock = setup((url, init) => {
+    const fetchMock = setup((url, _init) => {
       if (url.endsWith("/enroll")) return response({ qrDataUrl: "data:image/png;base64,synthetic" });
       if (url.endsWith("/confirm")) return response({ recoveryCodes: [synthetic] });
       return response(url.endsWith("/security") ? status : { legacy: false, sessions: [] });

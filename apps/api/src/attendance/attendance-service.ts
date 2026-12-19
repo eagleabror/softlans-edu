@@ -1,4 +1,4 @@
-import mongoose, { type ClientSession } from "mongoose";
+import type { ClientSession } from "mongoose";
 import { Group, Membership } from "../groups/group-models.js";
 import { Schedule } from "../schedules/schedule-models.js";
 import { LessonSession } from "./attendance-models.js";

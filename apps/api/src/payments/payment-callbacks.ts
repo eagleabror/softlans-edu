@@ -1,4 +1,4 @@
-import express, { Router, type Request, type ErrorRequestHandler } from "express";
+import express, { Router, type ErrorRequestHandler } from "express";
 import mongoose from "mongoose";
 import { createHash } from "node:crypto";
 import { z, ZodError } from "zod";
@@ -75,7 +75,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
           }
           const creating = ["CheckPerformTransaction", "CreateTransaction"].includes(request.method);
           if (!["CheckPerformTransaction", "CreateTransaction", "PerformTransaction", "CancelTransaction", "CheckTransaction"].includes(request.method)) throw new ProtocolError(-32601);
-          let tx = request.method !== "CheckPerformTransaction" ? await GatewayTransaction.findOne({ gatewayId: gateway._id, providerId: identifier.parse(p.id) }).session(session) : null;
+          const tx = request.method !== "CheckPerformTransaction" ? await GatewayTransaction.findOne({ gatewayId: gateway._id, providerId: identifier.parse(p.id) }).session(session) : null;
           let order: Order | null;
           if (creating) {
             const parsedAccount = accountSchema.safeParse(p.account);
@@ -126,7 +126,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
         if (!order) throw new ProtocolError(-5);
         if (clickAmount(input.amount) !== order.amountUZS * 100) throw new ProtocolError(-2);
         await lockSubscription(order.tenantId, session);
-        let tx = await GatewayTransaction.findOne({ gatewayId: gateway._id, providerId: input.click_trans_id }).session(session);
+        const tx = await GatewayTransaction.findOne({ gatewayId: gateway._id, providerId: input.click_trans_id }).session(session);
         if (tx && !tx.orderId.equals(order._id)) throw new ProtocolError(-8);
         const reply = (tx: Tx, code = 0) => ({ click_trans_id: input.click_trans_id, merchant_trans_id: order._id.toString(),
           ...(input.action === "0" ? { merchant_prepare_id: tx.clickPrepareId } : { merchant_confirm_id: tx.clickPrepareId }), error: code, error_note: clickErrorText[code] });

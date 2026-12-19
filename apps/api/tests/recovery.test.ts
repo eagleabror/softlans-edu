@@ -180,7 +180,7 @@ it.runIf(process.env.DR_DRILL_CONFIRM === 'synthetic-only')('native encrypted ba
       let ready = false;
       for (let i = 0; i < 100; i++) {
         if (child.exitCode !== null) break;
-        try { ready = (await request(`http://127.0.0.1:${port}`).get('/api/ready').timeout(500)).status === 200; } catch {}
+        try { ready = (await request(`http://127.0.0.1:${port}`).get('/api/ready').timeout(500)).status === 200; } catch { /* not listening yet */ }
         if (ready) break;
         await delay(50);
       }

@@ -64,7 +64,7 @@ describe("billing workflow completion", () => {
   ] as const)("gates %s, opt-in=%s, dry-run=%s, branch=%s, URL present=%s", (event, enabled, dryRun, branch, hasUrl, allowed) => {
     const yaml = readFileSync(new URL("../../../.github/workflows/tuition-billing.yml", import.meta.url), "utf8");
     expect(yaml).toContain("default: true");
-    const gate = yaml.match(/^    if: >-\n\s+\$\{\{([\s\S]+?)\}\}/m)?.[1];
+    const gate = yaml.match(/^ {4}if: >-\n\s+\$\{\{([\s\S]+?)\}\}/m)?.[1];
     expect(gate).toBeDefined();
     // This expression uses only equality and logical operators on string/boolean contexts.
     expect(runInNewContext(gate!, {
