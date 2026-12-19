@@ -32,6 +32,8 @@ jobs:
         run: npm run typecheck
       - name: ESLint
         run: npm run lint
+      - name: Prettier formati
+        run: npm run format:check
       - name: Izolyatsiyalangan bazadagi barcha testlar
         run: npm test
       - name: Barcha modullar production build’i
