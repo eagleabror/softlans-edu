@@ -33,14 +33,14 @@ jobs:
       actions: read
     steps:
       - name: Ishonchli main nusxasini olish
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: false
 
       - name: Ruxsat va tarif siyosatini tekshirish
         id: gate
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           AI_PRICING_REVIEWED_ON: ${{ vars.AI_PRICING_REVIEWED_ON }}
         with:
@@ -64,7 +64,7 @@ jobs:
 
       - name: Faqat o‘qiladigan audit dalillarini tayyorlash
         if: steps.key.outputs.available == 'true'
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           retries: 0
           script: |
@@ -93,7 +93,7 @@ jobs:
       # Must remain the final step: drop-sudo is irreversible. No write-token job.
       - name: Codex bilan o‘zbekcha read-only audit
         if: steps.key.outputs.available == 'true'
-        uses: openai/codex-action@bdf19a4a223ec2549a3e2274a0cf61556bc07675 # v1
+        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1
         timeout-minutes: 4
         with:
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
