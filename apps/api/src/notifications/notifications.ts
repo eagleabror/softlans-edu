@@ -1,6 +1,7 @@
 import { payrollReadyEligibility } from "../payroll/payroll-notifications.js";
 import { ownerEligibility } from "../attendance/daily-reports.js";
 import { saasReminderEligibility } from "../saas/saas-reminders.js";
+import { leadDigestEligibility } from "../leads/lead-reminders.js";
 import { TelegramIntegration } from "./telegram-models.js";
 import { randomUUID } from "node:crypto";
 import { Api, GrammyError } from "grammy";
@@ -358,15 +359,18 @@ export async function processNotification(
       job.kind === "owner_daily" ||
       job.kind === "owner_test" ||
       job.kind === "saas_expiry" ||
-      job.kind === "payroll_ready";
+      job.kind === "payroll_ready" ||
+      job.kind === "lead_digest";
     const ownerState =
       job.kind === "payroll_ready"
         ? await payrollReadyEligibility(job, now)
-        : job.kind === "saas_expiry"
-          ? await saasReminderEligibility(job, now)
-          : owner
-            ? await ownerEligibility(job, now)
-            : null;
+        : job.kind === "lead_digest"
+          ? await leadDigestEligibility(job, now)
+          : job.kind === "saas_expiry"
+            ? await saasReminderEligibility(job, now)
+            : owner
+              ? await ownerEligibility(job, now)
+              : null;
     const g = owner
       ? null
       : await GuardianLink.findOne({
