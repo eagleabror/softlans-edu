@@ -175,7 +175,7 @@ export function Billing({
       done();
       // Generation is atomic: a successful response has no failed items.
       setSuccess(
-        `${result.month}: Yaratildi: ${result.created} · O‘tkazib yuborildi: ${result.skipped} · Xatolar: 0${result.deferred ? ` · Kutilmoqda: ${result.deferred}. ${result.reasons?.map(r => r.message).join(" ") ?? ""}` : ""}`,
+        `${result.month}: Yaratildi: ${result.created} · O‘tkazib yuborildi: ${result.skipped} · Xatolar: 0${result.deferred ? ` · Kutilmoqda: ${result.deferred}. ${result.reasons?.map((r) => r.message).join(" ") ?? ""}` : ""}`,
       );
     } catch (e) {
       setError((e as Error).message);
@@ -198,7 +198,9 @@ export function Billing({
           Oylik hisob yaratish
         </button>
       </div>
-      {!history && !studentId && <BillingAutomation key={month} month={month} version={version} />}
+      {!history && !studentId && (
+        <BillingAutomation key={month} month={month} version={version} />
+      )}
       <nav className="billing-tabs" aria-label="Moliya">
         <Link
           className="button"

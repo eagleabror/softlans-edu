@@ -159,14 +159,12 @@ export function debtPipeline(
               $expr: { $eq: ["$_id", "$$student"] },
               ...(q.search
                 ? {
-                    $and: q.search
-                      .split(/\s+/)
-                      .map((token) => ({
-                        $or: [
-                          { firstName: regex(token) },
-                          { lastName: regex(token) },
-                        ],
-                      })),
+                    $and: q.search.split(/\s+/).map((token) => ({
+                      $or: [
+                        { firstName: regex(token) },
+                        { lastName: regex(token) },
+                      ],
+                    })),
                   }
                 : {}),
             },

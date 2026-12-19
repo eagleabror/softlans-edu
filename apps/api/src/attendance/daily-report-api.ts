@@ -6,7 +6,10 @@ import type { Config } from "../core/config.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { AppError } from "../core/errors.js";
 import { DailyReportSettings } from "./daily-report-models.js";
-import { NotificationJob, NotificationAudit } from "../notifications/notification-models.js";
+import {
+  NotificationJob,
+  NotificationAudit,
+} from "../notifications/notification-models.js";
 import { TelegramIntegration } from "../notifications/telegram-models.js";
 import { telegramConfigured } from "../notifications/telegram.js";
 import {

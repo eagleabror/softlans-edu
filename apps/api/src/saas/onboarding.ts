@@ -116,7 +116,11 @@ onboardingRouter.patch("/progress", async (req, res) => {
   const state = tenant?.onboarding;
   if (!state) throw missing();
   if (state.revision !== input.revision)
-    throw new AppError(409, "ONBOARDING_CONFLICT", "Sozlash boshqa oynada yangilandi. Sahifani yangilab, qayta urinib ko‘ring.");
+    throw new AppError(
+      409,
+      "ONBOARDING_CONFLICT",
+      "Sozlash boshqa oynada yangilandi. Sahifani yangilab, qayta urinib ko‘ring.",
+    );
   const scope = tenantScope(actor);
   const [teacher, group, student, telegram] = await Promise.all([
     User.exists({ ...scope, role: "teacher", active: true }),

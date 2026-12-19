@@ -62,12 +62,6 @@ const post = (path: string, body: object, cookie = owner) =>
     .set("Cookie", cookie)
     .set("Origin", origin)
     .send(body);
-const patch = (path: string, body: object, cookie = owner) =>
-  request(app)
-    .patch(`/api${path}`)
-    .set("Cookie", cookie)
-    .set("Origin", origin)
-    .send(body);
 const generate = (month = "2025-02", cookie = owner) =>
   post("/billing/charges/generate", { month, confirmed: true }, cookie);
 async function charge() {
@@ -81,12 +75,6 @@ const payment = (chargeId: string, amount = 100, extra = {}) => ({
   paidAt: "2025-02-10T12:00:00+05:00",
   idempotencyKey: randomUUID(),
   confirmed: true,
-  ...extra,
-});
-const adjustment = (extra = {}) => ({
-  originalAmount: 1000,
-  discountAmount: 0,
-  reason: "Sinov tuzatish",
   ...extra,
 });
 beforeAll(async () => {
@@ -148,8 +136,15 @@ beforeEach(async () => {
     studentId,
     enrolledAt: "2025-01-01",
   });
-  await Schedule.create({ tenantId: tenant, groupId, teacherId: u._id,
-    classroomId: new mongoose.Types.ObjectId(), dayOfWeek: 1, startTime: "10:00", endTime: "11:00" });
+  await Schedule.create({
+    tenantId: tenant,
+    groupId,
+    teacherId: u._id,
+    classroomId: new mongoose.Types.ObjectId(),
+    dayOfWeek: 1,
+    startTime: "10:00",
+    endTime: "11:00",
+  });
 });
 
 describe("ledger-derived tenant debts", () => {

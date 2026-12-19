@@ -13,7 +13,10 @@ import {
   StudentImportSession as Session,
 } from "../src/students/import-models.js";
 import { parseImport } from "../src/students/import-parser.js";
-import { validateRow, guessMapping } from "../src/students/import-validation.js";
+import {
+  validateRow,
+  guessMapping,
+} from "../src/students/import-validation.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",
@@ -295,7 +298,7 @@ it("records a partial result when a later batch fails", async () => {
     .spyOn(Student, "create")
     .mockImplementation((...args: unknown[]) => {
       if (++calls === 51) throw new Error("synthetic failure private data");
-      return (original as Function)(...args);
+      return (original as (...a: unknown[]) => unknown)(...args);
     });
   const r = await commit(p.body);
   spy.mockRestore();

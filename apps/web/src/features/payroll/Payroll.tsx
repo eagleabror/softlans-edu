@@ -281,7 +281,9 @@ export function PayrollPage({
           const first = ruleForm.current?.elements.namedItem(fields[0] ?? "");
           if (first instanceof HTMLElement) first.focus();
           if (fields.length)
-            throw new Error("Belgilangan maydonlarni tuzatib, qayta saqlang.");
+            throw new Error("Belgilangan maydonlarni tuzatib, qayta saqlang.", {
+              cause: e,
+            });
         }
         throw e;
       }
@@ -995,8 +997,8 @@ export function PayrollDetail({ owner }: { owner: boolean }) {
                     ).toISOString(),
                     method: f.get("method"),
                     ...(f.get("cashAccountId")
-          ? { cashAccountId: f.get("cashAccountId") }
-          : {}),
+                      ? { cashAccountId: f.get("cashAccountId") }
+                      : {}),
                     reference: f.get("reference"),
                     confirmed: true,
                   };

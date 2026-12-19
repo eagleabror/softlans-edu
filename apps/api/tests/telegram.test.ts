@@ -14,7 +14,11 @@ import {
   TelegramDelivery as Delivery,
   TelegramDispatch,
 } from "../src/notifications/telegram-models.js";
-import { hashToken, newLinkToken, validSecret } from "../src/notifications/telegram.js";
+import {
+  hashToken,
+  newLinkToken,
+  validSecret,
+} from "../src/notifications/telegram.js";
 import {
   dispatchTelegram,
   enqueueTelegram,
@@ -139,7 +143,7 @@ it("links once, stores only hash, and isolates tenants", async () => {
   const token = await link();
   const row = await Integration.findOne().select("+tokenHash");
   expect(row?.tokenHash).toBe(hashToken(token));
-  expect(row?.tokenExpiresAt!.getTime()! - Date.now()).toBeLessThanOrEqual(
+  expect(row!.tokenExpiresAt!.getTime() - Date.now()).toBeLessThanOrEqual(
     600000,
   );
   expect((await webhook("/start " + token)).body.text).toContain(
@@ -261,7 +265,7 @@ it("persists bounded retries and Telegram rate limits; tracks permanent API erro
   await dispatchTelegram(config, vi.fn().mockRejectedValue(limited));
   let job = await Delivery.findOne();
   expect(job?.status).toBe("pending");
-  expect(job?.nextAttemptAt.getTime()! - Date.now()).toBeGreaterThan(85000);
+  expect(job!.nextAttemptAt.getTime() - Date.now()).toBeGreaterThan(85000);
   expect(await dispatchTelegram(config, vi.fn())).toBe(false);
   await TelegramDispatch.updateOne({}, { availableAt: new Date(0) });
   await Delivery.updateOne({}, { nextAttemptAt: new Date(0), attempts: 4 });

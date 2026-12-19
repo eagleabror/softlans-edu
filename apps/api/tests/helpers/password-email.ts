@@ -8,6 +8,8 @@ export class TestPasswordEmail implements PasswordEmail {
     this.messages.push(message);
   }
   token(index = this.messages.length - 1) {
-    return new URLSearchParams(new URL(this.messages[index]!.resetUrl).hash.slice(1)).get("token")!;
+    return new URLSearchParams(
+      new URL(this.messages[index]!.resetUrl).hash.slice(1),
+    ).get("token")!;
   }
 }

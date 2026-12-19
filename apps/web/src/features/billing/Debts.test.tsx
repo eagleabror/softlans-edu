@@ -148,15 +148,13 @@ it("separates outstanding and overdue statistics", () => {
 });
 
 it("shows server export errors and sends the current filters", async () => {
-  const fetchMock = vi
-    .spyOn(globalThis, "fetch")
-    .mockResolvedValue({
-      ok: false,
-      status: 422,
-      json: async () => ({
-        error: { message: "Eksport 5000 hisob bilan cheklangan." },
-      }),
-    } as Response);
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+    ok: false,
+    status: 422,
+    json: async () => ({
+      error: { message: "Eksport 5000 hisob bilan cheklangan." },
+    }),
+  } as Response);
   render(
     <MemoryRouter>
       <Debts overdue />

@@ -14,7 +14,10 @@ export const registerSchema = z
     email: emailSchema,
     password: passwordSchema,
     centerName: z.string().trim().min(2).max(120),
-    planId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+    planId: z
+      .string()
+      .regex(/^[a-f\d]{24}$/i)
+      .optional(),
   })
   .strict();
 export const loginSchema = z
@@ -36,12 +39,16 @@ export const teamSchema = z
   })
   .strict();
 
-export const changePasswordSchema = z.object({
-  currentPassword: loginSchema.shape.password,
-  newPassword: passwordSchema,
-}).strict();
+export const changePasswordSchema = z
+  .object({
+    currentPassword: loginSchema.shape.password,
+    newPassword: passwordSchema,
+  })
+  .strict();
 export const forgotPasswordSchema = z.object({ email: emailSchema }).strict();
-export const resetPasswordSchema = z.object({
-  token: z.string().regex(/^[a-f0-9]{64}$/, "Tiklash havolasi yaroqsiz."),
-  newPassword: passwordSchema,
-}).strict();
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().regex(/^[a-f0-9]{64}$/, "Tiklash havolasi yaroqsiz."),
+    newPassword: passwordSchema,
+  })
+  .strict();

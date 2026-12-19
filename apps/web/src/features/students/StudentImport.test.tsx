@@ -29,7 +29,7 @@ const response = (data: unknown, status = 200) =>
     json: async () => data,
   } as Response);
 function setup(fail = false) {
-  const fetcher = vi.fn((url: string, opts?: RequestInit) => {
+  const fetcher = vi.fn((url: string, _opts?: RequestInit) => {
     if (url.includes("/preview")) return response(preview);
     if (url.includes("/mapping")) return response({ ...preview, revision: 1 });
     if (url.includes("/commit"))

@@ -33,25 +33,70 @@ export const cookieOptions = (config: Config) => ({
   path: "/api",
   maxAge: SESSION_MS,
 });
-export function issueToken(user: UserRecord, config: Config, sid?: string, mfa = false) {
-  return jwt.sign({ version: user.sessionVersion, ...(sid ? { sid, mfa } : {}) }, config.JWT_SECRET, {
-    algorithm: "HS256",
-    subject: user._id.toString(),
-    expiresIn: "1h",
-    issuer: "softlans-api",
-    audience: "softlans-web",
-  });
+export function issueToken(
+  user: UserRecord,
+  config: Config,
+  sid?: string,
+  mfa = false,
+) {
+  return jwt.sign(
+    { version: user.sessionVersion, ...(sid ? { sid, mfa } : {}) },
+    config.JWT_SECRET,
+    {
+      algorithm: "HS256",
+      subject: user._id.toString(),
+      expiresIn: "1h",
+      issuer: "softlans-api",
+      audience: "softlans-web",
+    },
+  );
 }
 /** Only coarse, allowlisted device labels; no raw UA, IP, or JWT is persisted. */
-export async function createSession(user: UserRecord, config: Config, req?: Request, mfa = false, transaction?: ClientSession) {
+export async function createSession(
+  user: UserRecord,
+  config: Config,
+  req?: Request,
+  mfa = false,
+  transaction?: ClientSession,
+) {
   const ua = req?.get("user-agent") ?? "";
-  const platform = /Android/i.test(ua) ? "Android" : /iPhone|iPad/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Macintosh/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : "Qurilma";
-  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Brauzer";
+  const platform = /Android/i.test(ua)
+    ? "Android"
+    : /iPhone|iPad/i.test(ua)
+      ? "iOS"
+      : /Windows/i.test(ua)
+        ? "Windows"
+        : /Macintosh/i.test(ua)
+          ? "macOS"
+          : /Linux/i.test(ua)
+            ? "Linux"
+            : "Qurilma";
+  const browser = /Edg\//.test(ua)
+    ? "Edge"
+    : /Firefox\//.test(ua)
+      ? "Firefox"
+      : /Chrome\//.test(ua)
+        ? "Chrome"
+        : /Safari\//.test(ua)
+          ? "Safari"
+          : "Brauzer";
   const sid = randomBytes(32).toString("hex");
   const now = new Date();
-  await DeviceSession.create([{ sid, userId: user._id, version: user.sessionVersion, mfa,
-    device: `${platform} · ${browser}`, createdAt: now, lastActivityAt: now,
-    expiresAt: new Date(now.getTime() + SESSION_MS) }], { session: transaction });
+  await DeviceSession.create(
+    [
+      {
+        sid,
+        userId: user._id,
+        version: user.sessionVersion,
+        mfa,
+        device: `${platform} · ${browser}`,
+        createdAt: now,
+        lastActivityAt: now,
+        expiresAt: new Date(now.getTime() + SESSION_MS),
+      },
+    ],
+    { session: transaction },
+  );
   return issueToken(user, config, sid, mfa);
 }
 export const authenticate =
@@ -72,7 +117,9 @@ export const authenticate =
         !Number.isInteger(payload.version)
       )
         throw new Error();
-      const user = await User.findById(payload.sub).select("+sessionVersion +mfaEnabled");
+      const user = await User.findById(payload.sub).select(
+        "+sessionVersion +mfaEnabled",
+      );
       if (!user || !user.active || user.sessionVersion !== payload.version)
         throw new Error();
       if (user.role === "super_admin" ? user.tenantId !== null : !user.tenantId)
@@ -83,20 +130,45 @@ export const authenticate =
       )
         throw new Error();
       if (!(await studentAccountAvailable(user))) throw new Error();
-      if ((user.mfaEnabled || (user.role === "super_admin" && config.SUPER_ADMIN_MFA_ENFORCED)) && payload.mfa !== true)
+      if (
+        (user.mfaEnabled ||
+          (user.role === "super_admin" && config.SUPER_ADMIN_MFA_ENFORCED)) &&
+        payload.mfa !== true
+      )
         throw new Error();
       let sessionId: string | undefined;
-      if (typeof payload.sid === "string" && /^[a-f0-9]{64}$/.test(payload.sid)) {
-        const session = await DeviceSession.findOne({ sid: payload.sid, userId: user._id,
-          version: user.sessionVersion, mfa: payload.mfa === true, revokedAt: { $exists: false }, expiresAt: { $gt: new Date() } });
+      if (
+        typeof payload.sid === "string" &&
+        /^[a-f0-9]{64}$/.test(payload.sid)
+      ) {
+        const session = await DeviceSession.findOne({
+          sid: payload.sid,
+          userId: user._id,
+          version: user.sessionVersion,
+          mfa: payload.mfa === true,
+          revokedAt: { $exists: false },
+          expiresAt: { $gt: new Date() },
+        });
         if (!session) throw new Error();
         sessionId = session.sid;
         // Activity precision is deliberately limited to one minute.
-        await DeviceSession.updateOne({ _id: session._id, lastActivityAt: { $lt: new Date(Date.now() - 60_000) } },
-          { $set: { lastActivityAt: new Date() } });
+        await DeviceSession.updateOne(
+          {
+            _id: session._id,
+            lastActivityAt: { $lt: new Date(Date.now() - 60_000) },
+          },
+          { $set: { lastActivityAt: new Date() } },
+        );
       } else {
-        const cutoff = config.SESSION_LEGACY_ISSUED_BEFORE ? Date.parse(config.SESSION_LEGACY_ISSUED_BEFORE) : 0;
-        if (payload.sid !== undefined || typeof payload.iat !== "number" || payload.iat * 1000 > cutoff || Date.now() > cutoff + SESSION_MS)
+        const cutoff = config.SESSION_LEGACY_ISSUED_BEFORE
+          ? Date.parse(config.SESSION_LEGACY_ISSUED_BEFORE)
+          : 0;
+        if (
+          payload.sid !== undefined ||
+          typeof payload.iat !== "number" ||
+          payload.iat * 1000 > cutoff ||
+          Date.now() > cutoff + SESSION_MS
+        )
           throw new Error();
       }
       req.principal = {
@@ -119,12 +191,19 @@ export const authenticate =
     await subscriptionEntitlement(req, _res, next);
   };
 /** The link is server-owned and checked on login, MFA completion and every request. */
-export async function studentAccountAvailable(user: UserRecord, session?: ClientSession) {
+export async function studentAccountAvailable(
+  user: UserRecord,
+  session?: ClientSession,
+) {
   if (user.role !== "student") return user.studentId == null;
   if (!user.studentId || !user.tenantId) return false;
-  return Boolean(await Student.exists({
-    _id: user.studentId, tenantId: user.tenantId, status: { $ne: "archived" },
-  }).session(session ?? null));
+  return Boolean(
+    await Student.exists({
+      _id: user.studentId,
+      tenantId: user.tenantId,
+      status: { $ne: "archived" },
+    }).session(session ?? null),
+  );
 }
 export function principal(req: Express.Request): Principal {
   if (!req.principal)

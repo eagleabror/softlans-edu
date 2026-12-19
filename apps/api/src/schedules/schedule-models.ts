@@ -14,7 +14,8 @@ const classroomSchema = new Schema(
       type: Number,
       min: 1,
       max: 10000,
-      validate: (value: number | null) => value == null || Number.isSafeInteger(value),
+      validate: (value: number | null) =>
+        value == null || Number.isSafeInteger(value),
     },
     status: {
       type: String,

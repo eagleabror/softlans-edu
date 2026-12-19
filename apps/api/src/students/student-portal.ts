@@ -16,7 +16,10 @@ import type {
 import { Student, Tenant, User } from "../core/models.js";
 import { Group, Membership } from "../groups/group-models.js";
 import { Classroom, Schedule } from "../schedules/schedule-models.js";
-import { AttendanceRecord, LessonSession } from "../attendance/attendance-models.js";
+import {
+  AttendanceRecord,
+  LessonSession,
+} from "../attendance/attendance-models.js";
 import { Charge, Payment, PaymentReversal } from "../billing/billing-models.js";
 import { attendanceTotals } from "../attendance/attendance-service.js";
 import {

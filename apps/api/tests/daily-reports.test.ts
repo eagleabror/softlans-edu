@@ -7,13 +7,20 @@ import { createApp } from "../src/app.js";
 import { parseConfig } from "../src/core/config.js";
 import { connectDatabase } from "../src/core/db.js";
 import { ensureIndexes, Tenant, User, Student } from "../src/core/models.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing/billing-models.js";
+import {
+  Charge,
+  Payment,
+  PaymentReversal,
+} from "../src/billing/billing-models.js";
 import {
   Payroll,
   SalaryPayout,
   SalaryPayoutReversal,
 } from "../src/payroll/payroll-models.js";
-import { LessonSession, AttendanceRecord } from "../src/attendance/attendance-models.js";
+import {
+  LessonSession,
+  AttendanceRecord,
+} from "../src/attendance/attendance-models.js";
 import {
   TelegramIntegration,
   TelegramDispatch,
@@ -100,7 +107,8 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   // Privileged fixture cleanup also clears append-only audit collections.
-  for (const m of Object.values(mongoose.models)) await m.collection.deleteMany({});
+  for (const m of Object.values(mongoose.models))
+    await m.collection.deleteMany({});
   tenantId = (await Tenant.create({ name: "Center" }))._id;
   const user = await User.create({
     tenantId,

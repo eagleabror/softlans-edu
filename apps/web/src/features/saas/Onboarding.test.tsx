@@ -48,7 +48,9 @@ afterEach(() => vi.unstubAllGlobals());
 it("resumes persisted step, exposes progress and missing teacher recovery", async () => {
   mock();
   show();
-  const heading = await screen.findByRole("heading", { name: "Birinchi guruh" });
+  const heading = await screen.findByRole("heading", {
+    name: "Birinchi guruh",
+  });
   await waitFor(() => expect(heading).toHaveFocus());
   expect(
     screen.getByRole("progressbar", { name: "Bosqichlar" }),

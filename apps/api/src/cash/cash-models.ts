@@ -233,7 +233,9 @@ export const ExpenseCategory = mongoose.model("ExpenseCategory", category);
 export const CashAccount = mongoose.model("CashAccount", account);
 export const Expense = mongoose.model("Expense", expense);
 export const CashMovement = mongoose.model("CashMovement", movement);
-export type CashMovementKind = NonNullable<InferSchemaType<typeof movement>["kind"]>;
+export type CashMovementKind = NonNullable<
+  InferSchemaType<typeof movement>["kind"]
+>;
 export const CashOperation = mongoose.model("CashOperation", operation);
 export const CashAudit = mongoose.model("CashAudit", audit);
 export const cashModels = [

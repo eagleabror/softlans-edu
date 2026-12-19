@@ -8,7 +8,9 @@ const mock = vi.hoisted(() => ({
   codes: vi.fn(),
   alert: vi.fn(),
 }));
-vi.mock("../src/monitoring/readiness.js", () => ({ databaseReadiness: () => mock.ready }));
+vi.mock("../src/monitoring/readiness.js", () => ({
+  databaseReadiness: () => mock.ready,
+}));
 vi.mock("../src/notifications/notification-monitoring.js", () => ({
   platformNotificationSnapshot: mock.snapshot,
 }));

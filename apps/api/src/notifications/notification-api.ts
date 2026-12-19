@@ -57,7 +57,11 @@ export function notificationRouter(config: Config) {
     }),
   );
   const scope = (req: Express.Request) => tenantScope(principal(req));
-  const audit = (req: Express.Request, action: string, targetId?: Types.ObjectId) =>
+  const audit = (
+    req: Express.Request,
+    action: string,
+    targetId?: Types.ObjectId,
+  ) =>
     NotificationAudit.create({
       ...scope(req),
       actorId: principal(req).userId,

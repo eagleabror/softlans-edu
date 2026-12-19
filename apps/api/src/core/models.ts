@@ -1,11 +1,17 @@
 import { TuitionRun } from "../billing/tuition-run-model.js";
-import { PayrollRun, PayrollRunItem } from "../payroll/payroll-automation-models.js";
+import {
+  PayrollRun,
+  PayrollRunItem,
+} from "../payroll/payroll-automation-models.js";
 import { cashModels } from "../cash/cash-models.js";
 import { securityModels } from "../auth/security-models.js";
 import { onboardingSchema } from "../saas/onboarding-model.js";
 import { leadModels } from "../leads/lead-models.js";
 import { PlatformAudit } from "../saas/super-admin-models.js";
-import { StudentImportLog, StudentImportSession } from "../students/import-models.js";
+import {
+  StudentImportLog,
+  StudentImportSession,
+} from "../students/import-models.js";
 import { DailyReportSettings } from "../attendance/daily-report-models.js";
 import { notificationModels } from "../notifications/notification-models.js";
 import { telegramModels } from "../notifications/telegram-models.js";
@@ -16,7 +22,10 @@ import {
   SalaryPayoutReversal,
   PayrollAudit,
 } from "../payroll/payroll-models.js";
-import { LessonSession, AttendanceRecord } from "../attendance/attendance-models.js";
+import {
+  LessonSession,
+  AttendanceRecord,
+} from "../attendance/attendance-models.js";
 import {
   Charge,
   Payment,
@@ -30,12 +39,20 @@ import { SaasReminder } from "../saas/saas-reminders-models.js";
 import { ensureSaasDefaults } from "../saas/saas-service.js";
 import { Classroom, Schedule } from "../schedules/schedule-models.js";
 import { Group, Membership } from "../groups/group-models.js";
-import { normalizeName, normalizePhone } from "../students/student-validation.js";
+import {
+  normalizeName,
+  normalizePhone,
+} from "../students/student-validation.js";
 
 const tenantSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 120 },
-    phone: { type: String, trim: true, maxlength: 16, match: /^\+?\d{7,15}$|^$/ },
+    phone: {
+      type: String,
+      trim: true,
+      maxlength: 16,
+      match: /^\+?\d{7,15}$|^$/,
+    },
     address: { type: String, trim: true, maxlength: 300 },
     onboarding: { type: onboardingSchema, default: undefined },
     passwordSecurityRevision: { type: Number, default: 0, select: false },
@@ -97,12 +114,19 @@ const userSchema = new Schema(
 userSchema.index({ passwordResetHash: 1 }, { sparse: true });
 userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ tenantId: 1, role: 1 });
-userSchema.index({ tenantId: 1, studentId: 1 }, {
-  unique: true, partialFilterExpression: { role: "student" },
-});
+userSchema.index(
+  { tenantId: 1, studentId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { role: "student" },
+  },
+);
 userSchema.pre("validate", function () {
   if ((this.role === "student") !== (this.studentId != null)) {
-    this.invalidate("studentId", "Only student accounts require a linked student");
+    this.invalidate(
+      "studentId",
+      "Only student accounts require a linked student",
+    );
   }
   if ((this.role === "super_admin") !== (this.tenantId == null)) {
     this.invalidate(

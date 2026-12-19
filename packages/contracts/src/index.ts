@@ -439,7 +439,8 @@ export interface AttendanceSessions {
   timezone: string;
 }
 
-export type ExpenseAccountingClass = "operating" | "capital" | "prepayment" | "unclassified";
+export type ExpenseAccountingClass =
+  "operating" | "capital" | "prepayment" | "unclassified";
 export interface ManagementMonth {
   month: string;
   billed: number;
@@ -451,18 +452,54 @@ export interface ManagementMonth {
 }
 export interface ManagementReport {
   policy: "management-v1";
-  period: { start: string; end: string; asOf: string; timezone: "Asia/Tashkent" };
-  summary: Omit<ManagementMonth, "month"> & { debt: number; unclassifiedExpenses: number; unclassifiedMovements: number };
+  period: {
+    start: string;
+    end: string;
+    asOf: string;
+    timezone: "Asia/Tashkent";
+  };
+  summary: Omit<ManagementMonth, "month"> & {
+    debt: number;
+    unclassifiedExpenses: number;
+    unclassifiedMovements: number;
+  };
   monthly: ManagementMonth[];
   warnings: { code: string; message: string; month?: string; count?: number }[];
-  expenseCategories: { id: string; name: string; classification: ExpenseAccountingClass; amount: number }[];
+  expenseCategories: {
+    id: string;
+    name: string;
+    classification: ExpenseAccountingClass;
+    amount: number;
+  }[];
   groups: { id: string; name: string; billed: number; receipts: number }[];
   cash: {
-    opening: number; openingEntries: number; tuition: number; salary: number; expenses: number;
-    manual: number; transfers: number; closing: number;
-    accounts: { id: string; name: string; kind: string; opening: number; openingEntries: number; tuition: number; salary: number; expenses: number; manual: number; transfers: number; closing: number; initialized: boolean }[];
+    opening: number;
+    openingEntries: number;
+    tuition: number;
+    salary: number;
+    expenses: number;
+    manual: number;
+    transfers: number;
+    closing: number;
+    accounts: {
+      id: string;
+      name: string;
+      kind: string;
+      opening: number;
+      openingEntries: number;
+      tuition: number;
+      salary: number;
+      expenses: number;
+      manual: number;
+      transfers: number;
+      closing: number;
+      initialized: boolean;
+    }[];
   };
-  unallocated: { payments: { count: number; amount: number }; salaries: { count: number; amount: number } };
+  unallocated: {
+    payments: { count: number; amount: number };
+    salaries: { count: number; amount: number };
+  };
 }
 
 export interface TuitionMonthPreview {
@@ -492,7 +529,11 @@ export interface TuitionAutomationView {
     skipped: number;
     deferred?: number;
     amount: number;
-    errorCode: "BILLING_OWNER_REQUIRED" | "BILLING_TOTAL_LIMIT" | "BILLING_RUN_FAILED" | null;
+    errorCode:
+      | "BILLING_OWNER_REQUIRED"
+      | "BILLING_TOTAL_LIMIT"
+      | "BILLING_RUN_FAILED"
+      | null;
   }[];
 }
 
@@ -500,7 +541,10 @@ export interface TuitionAutomationView {
 export interface StudentAccountView {
   account: { id: string; email: string; active: boolean } | null;
 }
-export interface StudentAccountInput { email: string; password: string }
+export interface StudentAccountInput {
+  email: string;
+  password: string;
+}
 export interface StudentProfileView {
   name: string;
   email: string;
@@ -527,20 +571,42 @@ export interface StudentScheduleView {
   weekEnd: string;
   timezone: "Asia/Tashkent";
 }
-export interface StudentPage { total: number; page: number; pageSize: number }
+export interface StudentPage {
+  total: number;
+  page: number;
+  pageSize: number;
+}
 export interface StudentAttendanceView extends StudentPage {
   month: string;
-  summary: Pick<AttendanceSummary, "present" | "absent" | "late" | "excused" | "marked" | "unmarked" | "attendancePercentage">;
+  summary: Pick<
+    AttendanceSummary,
+    | "present"
+    | "absent"
+    | "late"
+    | "excused"
+    | "marked"
+    | "unmarked"
+    | "attendancePercentage"
+  >;
   lessons: {
-    id: string; date: string; startTime: string; endTime: string; groupName: string;
+    id: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    groupName: string;
     lessonStatus: "scheduled" | "completed" | "cancelled";
     status: AttendanceStatus | null;
   }[];
 }
 export interface StudentChargeView {
-  id: string; groupName: string; billingMonth: string; finalAmount: number;
-  paidAmount: number; remainingAmount: number;
-  status: ChargeView["status"]; dueDate: string;
+  id: string;
+  groupName: string;
+  billingMonth: string;
+  finalAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  status: ChargeView["status"];
+  dueDate: string;
 }
 export interface StudentChargesView extends StudentPage {
   month: string;
@@ -550,13 +616,21 @@ export interface StudentChargesView extends StudentPage {
 export interface StudentPaymentsView extends StudentPage {
   month: string;
   payments: {
-    id: string; amount: number; method: PaymentView["method"]; paidAt: string;
+    id: string;
+    amount: number;
+    method: PaymentView["method"];
+    paidAt: string;
     reversed: boolean;
   }[];
 }
 export interface StudentDashboardView {
   month: string;
-  groups: { id: string; name: string; courseName: string; teacherName: string }[];
+  groups: {
+    id: string;
+    name: string;
+    courseName: string;
+    teacherName: string;
+  }[];
   attendance: StudentAttendanceView["summary"];
   outstandingAmount: number;
   nextDueDate: string | null;
@@ -572,6 +646,9 @@ export interface TuitionBatchResult {
   deferred: number;
   dryRun: boolean;
   failed: number;
-  errors: { tenantId: string; code: "BILLING_OWNER_REQUIRED" | "BILLING_TOTAL_LIMIT" }[];
+  errors: {
+    tenantId: string;
+    code: "BILLING_OWNER_REQUIRED" | "BILLING_TOTAL_LIMIT";
+  }[];
   nextCursor: string | null;
 }

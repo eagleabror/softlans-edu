@@ -4,7 +4,6 @@ import type {
   ClassroomView,
   ClassroomsView,
   GroupView,
-  GroupsView,
   ScheduleView,
   SchedulesView,
 } from "@softlans/contracts";

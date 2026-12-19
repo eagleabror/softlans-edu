@@ -1,5 +1,10 @@
 import type { ClientSession, Types } from "mongoose";
-import { CashAccount, CashAudit, CashMovement, type CashMovementKind } from "./cash-models.js";
+import {
+  CashAccount,
+  CashAudit,
+  CashMovement,
+  type CashMovementKind,
+} from "./cash-models.js";
 import { AppError } from "../core/errors.js";
 
 export const cashConflict = (message: string) =>

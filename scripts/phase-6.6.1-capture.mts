@@ -16,7 +16,10 @@ import {
 } from "../apps/api/src/core/models.js";
 import { Charge } from "../apps/api/src/billing/billing-models.js";
 import { Group, Membership } from "../apps/api/src/groups/group-models.js";
-import { Classroom, Schedule } from "../apps/api/src/schedules/schedule-models.js";
+import {
+  Classroom,
+  Schedule,
+} from "../apps/api/src/schedules/schedule-models.js";
 import { generateTuitionMonth } from "../apps/api/src/billing/tuition-service.js";
 import { createInitialTrial } from "../apps/api/src/saas/saas-service.js";
 import { createSession } from "../apps/api/src/auth/security.js";

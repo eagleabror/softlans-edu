@@ -16,16 +16,14 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   }
   const requestId = res.locals.requestId as string;
   if (error instanceof ZodError) {
-    res
-      .status(400)
-      .json({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Kiritilgan ma’lumotlarni tekshiring.",
-          fields: error.flatten().fieldErrors,
-          requestId,
-        },
-      });
+    res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Kiritilgan ma’lumotlarni tekshiring.",
+        fields: error.flatten().fieldErrors,
+        requestId,
+      },
+    });
     return;
   }
   if (error instanceof AppError) {
@@ -35,15 +33,13 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     return;
   }
   if (error?.code === 11000) {
-    res
-      .status(409)
-      .json({
-        error: {
-          code: "ACCOUNT_CONFLICT",
-          message: "Bu ma’lumotlar bilan hisob yaratib bo‘lmadi.",
-          requestId,
-        },
-      });
+    res.status(409).json({
+      error: {
+        code: "ACCOUNT_CONFLICT",
+        message: "Bu ma’lumotlar bilan hisob yaratib bo‘lmadi.",
+        requestId,
+      },
+    });
     return;
   }
   const status =
@@ -61,19 +57,18 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
         method: req.method,
         // Concrete URLs may contain personal data or accidentally pasted secrets.
         // Only log the server-defined route template, never URL/query/params.
-        route: typeof req.route?.path === "string" ? req.route.path : "unmatched",
+        route:
+          typeof req.route?.path === "string" ? req.route.path : "unmatched",
       }),
     );
-  res
-    .status(status)
-    .json({
-      error: {
-        code: status === 500 ? "INTERNAL_ERROR" : "BAD_REQUEST",
-        message:
-          status === 500
-            ? "Serverda xatolik yuz berdi. Keyinroq urinib ko‘ring."
-            : "So‘rov formati noto‘g‘ri.",
-        requestId,
-      },
-    });
+  res.status(status).json({
+    error: {
+      code: status === 500 ? "INTERNAL_ERROR" : "BAD_REQUEST",
+      message:
+        status === 500
+          ? "Serverda xatolik yuz berdi. Keyinroq urinib ko‘ring."
+          : "So‘rov formati noto‘g‘ri.",
+      requestId,
+    },
+  });
 };

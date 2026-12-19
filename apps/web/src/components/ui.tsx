@@ -47,11 +47,88 @@ export function Stat({
 }
 
 /** Native table semantics; all row actions and server state remain caller-owned. */
-export function DataTable({caption,headings,children}:{caption:string;headings:string[];children:ReactNode}) {
- return <div className="table-scroll" tabIndex={0} aria-label={caption}><table><caption className="saas-sr-only">{caption}</caption><thead><tr>{headings.map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
+export function DataTable({
+  caption,
+  headings,
+  children,
+}: {
+  caption: string;
+  headings: string[];
+  children: ReactNode;
+}) {
+  return (
+    <div className="table-scroll" tabIndex={0} aria-label={caption}>
+      <table>
+        <caption className="saas-sr-only">{caption}</caption>
+        <thead>
+          <tr>
+            {headings.map((h) => (
+              <th scope="col" key={h}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
 }
-export function StatusBadge({children}:{children:ReactNode}) {return <span className="status-pill">{children}</span>}
-export function EmptyState({title,children}:{title:string;children?:ReactNode}) {return <div className="empty-state"><h3>{title}</h3>{children}</div>}
-export function ErrorState({message,onRetry}:{message:string;onRetry:()=>void}) {return <div className="notice" role="alert">{message}<button type="button" className="text-button" onClick={onRetry}>Qayta urinish</button></div>}
-export function LoadingSkeleton({label='Ma’lumotlar yuklanmoqda…'}:{label?:string}) {return <div className="loading-panel" role="status"><span className="loading-skeleton" aria-hidden="true"/>{label}</div>}
-export function ChartContainer({label,children}:{label:string;children:ReactNode}) {return <div className="chart-container" role="img" aria-label={label}>{children}</div>}
+export function StatusBadge({ children }: { children: ReactNode }) {
+  return <span className="status-pill">{children}</span>;
+}
+export function EmptyState({
+  title,
+  children,
+}: {
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="empty-state">
+      <h3>{title}</h3>
+      {children}
+    </div>
+  );
+}
+export function ErrorState({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="notice" role="alert">
+      {message}
+      <button type="button" className="text-button" onClick={onRetry}>
+        Qayta urinish
+      </button>
+    </div>
+  );
+}
+export function LoadingSkeleton({
+  label = "Ma’lumotlar yuklanmoqda…",
+}: {
+  label?: string;
+}) {
+  return (
+    <div className="loading-panel" role="status">
+      <span className="loading-skeleton" aria-hidden="true" />
+      {label}
+    </div>
+  );
+}
+export function ChartContainer({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="chart-container" role="img" aria-label={label}>
+      {children}
+    </div>
+  );
+}
