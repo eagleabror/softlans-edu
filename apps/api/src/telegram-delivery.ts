@@ -41,7 +41,7 @@ export async function enqueueTelegram(input: {
           integrationRevision: row.revision,
         },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) throw error;
@@ -109,7 +109,7 @@ export async function dispatchTelegram(config: Config, send?: SendTelegram) {
       },
       $inc: { attempts: 1 },
     },
-    { new: true, sort: { nextAttemptAt: 1 } },
+    { returnDocument: "after", sort: { nextAttemptAt: 1 } },
   ).select("+text");
   if (!job) {
     await TelegramDispatch.updateOne(

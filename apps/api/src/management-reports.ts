@@ -2,7 +2,7 @@ import { Router } from "express";
 import mongoose, {
   type ClientSession,
   type Model,
-  type FilterQuery,
+  type QueryFilter,
 } from "mongoose";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -70,7 +70,7 @@ const add = (a: number, b: number) => reportSum([a, b]);
 // Hard limits fail closed: a partial financial statement is never returned.
 async function bounded<T>(
   model: Model<T>,
-  filter: FilterQuery<T>,
+  filter: QueryFilter<T>,
   fields: string,
   tx: ClientSession,
 ) {

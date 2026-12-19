@@ -34,12 +34,12 @@ export async function createPaymentOrder(input: { planId: string; billingPeriod:
       return prior;
     }
     const gateway = await PaymentProvider.findOneAndUpdate({ provider: input.provider, environment, enabled: true },
-      { $set: { used: true }, $inc: { activityRevision: 1 } }, { session, new: true }).select("+secret");
+      { $set: { used: true }, $inc: { activityRevision: 1 } }, { session, returnDocument: "after" }).select("+secret");
     if (!gateway) throw new AppError(503, "PROVIDER_UNAVAILABLE", "To‘lov tizimi hozircha yoqilmagan.");
     openPaymentSecret(gateway.secret, gatewayBinding(gateway), config);
     // Match the callback lock order (gateway, then tenant) to avoid deadlocks.
     await lockSubscription(tenantId, session);
-    const plan = await Plan.findOneAndUpdate({ _id: input.planId, isActive: true }, { $inc: { selectionRevision: 1 } }, { session, new: true });
+    const plan = await Plan.findOneAndUpdate({ _id: input.planId, isActive: true }, { $inc: { selectionRevision: 1 } }, { session, returnDocument: "after" });
     if (!plan) throw new AppError(404, "PLAN_NOT_FOUND", "Faol tarif topilmadi.");
     const sub = await Subscription.findOne({ tenantId }).session(session);
     const retain = sub?.status === "active" && sub.periodEnd > new Date() && sub.planId.equals(plan._id);

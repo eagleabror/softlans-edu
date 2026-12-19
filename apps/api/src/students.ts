@@ -58,7 +58,7 @@ studentsRouter.post("/", async (req, res) => {
 });
 studentsRouter.get("/", async (req, res) => {
   const q = studentListSchema.parse(req.query);
-  const filter: mongoose.FilterQuery<StudentRecord> = {
+  const filter: mongoose.QueryFilter<StudentRecord> = {
     ...tenantScope(principal(req)),
     ...(q.status ? { status: q.status } : {}),
   };
@@ -134,7 +134,7 @@ for (const statusOnly of [false, true]) {
         return Student.findOneAndUpdate(
           { _id: req.params.id, ...tenantScope(principal(req)) },
           { $set: { ...input, ...archive } },
-          { new: true, runValidators: true, session },
+          { returnDocument: "after", runValidators: true, session },
         );
       });
       if (!student) throw notFound();

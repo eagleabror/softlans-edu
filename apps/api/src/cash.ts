@@ -198,7 +198,7 @@ cashRouter.post("/setup", owner, async (req, res) => {
       for (const [name, kind] of [
         ["Naqd kassa", "cash"],
         ["Bank hisobi", "bank"],
-      ]) {
+      ] as const) {
         if (!(await CashAccount.exists({ ...scope(req), name }).session(tx))) {
           const [a] = await CashAccount.create(
             [{ ...scope(req), name, kind, createdBy: principal(req).userId }],
@@ -401,7 +401,7 @@ cashRouter.get("/expenses", async (req, res) => {
   const filter = {
     ...scope(req),
     ...(principal(req).role === "admin"
-      ? { createdBy: principal(req).userId, status: "draft" }
+      ? { createdBy: principal(req).userId, status: "draft" as const }
       : q.status
         ? { status: q.status }
         : {}),
@@ -431,7 +431,7 @@ cashRouter.get("/expenses/:id", async (req, res) => {
     ...scope(req),
     _id: objectId.parse(req.params.id),
     ...(principal(req).role === "admin"
-      ? { createdBy: principal(req).userId, status: "draft" }
+      ? { createdBy: principal(req).userId, status: "draft" as const }
       : {}),
   });
   if (!e) throw cashMissing();

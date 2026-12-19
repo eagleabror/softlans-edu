@@ -30,3 +30,7 @@ export async function connectDatabase(uri: string) {
     throw error;
   }
 }
+/** Mongoose 9 query filter for a model, so literal enum values type-check in plain filter objects. */
+export type ModelFilter<M> = M extends mongoose.Model<infer T, any, any, any, any, any>
+  ? mongoose.QueryFilter<T>
+  : never;

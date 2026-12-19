@@ -81,7 +81,7 @@ export async function enqueueNotification(
           guardianRevision: guardian.revision,
         },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
   } catch (e) {
     if ((e as { code?: number }).code !== 11000) throw e;
@@ -331,7 +331,7 @@ export async function processNotification(
         leaseUntil: new Date(now.getTime() + 60000),
       },
     },
-    { new: true, sort: { nextAttemptAt: 1 } },
+    { returnDocument: "after", sort: { nextAttemptAt: 1 } },
   ).select("+reportText");
   let pacing = 1100;
   let sendStarted = false;

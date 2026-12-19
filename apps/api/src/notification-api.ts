@@ -1,3 +1,5 @@
+import type { Types } from "mongoose";
+import type { ModelFilter } from "./db.js";
 import { notificationDiagnostics } from "./notification-diagnostics.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
@@ -55,7 +57,7 @@ export function notificationRouter(config: Config) {
     }),
   );
   const scope = (req: Express.Request) => tenantScope(principal(req));
-  const audit = (req: Express.Request, action: string, targetId?: unknown) =>
+  const audit = (req: Express.Request, action: string, targetId?: Types.ObjectId) =>
     NotificationAudit.create({
       ...scope(req),
       actorId: principal(req).userId,
@@ -96,7 +98,7 @@ export function notificationRouter(config: Config) {
     await NotificationSettings.findOneAndUpdate(
       scope(req),
       { $set: input },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: "after", runValidators: true },
     );
     res.json({ settings: input });
   });
@@ -181,7 +183,7 @@ export function notificationRouter(config: Config) {
             tokenExpiresAt: expiresAt,
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: "after" },
       );
       res.status(201).json({
         guardianId: g._id,
@@ -240,7 +242,7 @@ export function notificationRouter(config: Config) {
         .object({ page: z.coerce.number().int().min(1).max(10000).default(1) })
         .strict()
         .parse(req.query);
-      const filter = {
+      const filter: ModelFilter<typeof NotificationJob> = {
         ...scope(req),
         kind: { $in: ["debt", "attendance", "lesson", "test"] },
         ...(failed ? { status: "failed" } : {}),
@@ -322,7 +324,7 @@ export function notificationRouter(config: Config) {
           },
         },
         { $set: { status: "pending", nextAttemptAt: new Date() } },
-        { new: true },
+        { returnDocument: "after" },
       );
       if (!job)
         throw new AppError(

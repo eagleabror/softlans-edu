@@ -153,7 +153,7 @@ function visibility(req: Request) {
   return {
     ...scope(req),
     ...(principal(req).role === "teacher"
-      ? { teacherId: principal(req).userId, status: { $ne: "draft" } }
+      ? { teacherId: principal(req).userId, status: { $ne: "draft" as const } }
       : {}),
   };
 }

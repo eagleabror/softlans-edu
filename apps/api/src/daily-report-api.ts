@@ -1,3 +1,4 @@
+import type { ModelFilter } from "./db.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -65,7 +66,7 @@ export function dailyReportRouter(config: Config) {
       .object({ page: z.coerce.number().int().min(1).max(10000).default(1) })
       .strict()
       .parse(req.query);
-    const filter = {
+    const filter: ModelFilter<typeof NotificationJob> = {
       ...scope(req),
       kind: { $in: ["owner_daily", "owner_test"] },
     };
