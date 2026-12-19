@@ -114,6 +114,11 @@ lesson-based engine, read-only monthly preview, tenant scheduler audit history a
 admin results. API/CLI writes require the new `BILLING_SCHEDULER_ENABLED=true` opt-in;
 default is **off**. This change does not activate production scheduling.
 
+Scheduled GitHub workflows (all opt-in via repository variables, `main` only):
+`tuition-billing.yml` (daily), `payroll-monthly.yml` (hourly close-policy poll) and
+`notifications.yml` (every 10 minutes, Telegram reminders; see
+[notification scheduler setup](docs/render-free-notification-scheduler.md#2a-github-actions-scheduler-recommended-no-extra-account)).
+
 ## Authentication and tenant boundaries
 
 - Public registration accepts `name`, `email`, `password`, `centerName`, and an optional active `planId` for the 14-day trial. Extra fields are rejected. Both tenant and owner are created in one transaction; unique email indexing resolves races without orphan tenants.

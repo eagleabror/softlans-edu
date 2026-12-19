@@ -12,8 +12,8 @@ service is needed for verification.
 - Default automatic close is **the first day of the next month at 00:15**.
   `PAYROLL_CLOSE_DAY` (1–28) and `PAYROLL_CLOSE_TIME` (HH:mm) set an optional
   grace period in the following month. The timezone is deliberately fixed.
-- `.github/workflows/payroll-monthly.yml` polls every 15 minutes. At defaults the
-  due instant is 19:15 UTC on the final calendar day of the payroll month,
+- `.github/workflows/payroll-monthly.yml` polls hourly at minute 20 UTC. At defaults the
+  due instant is 19:15 UTC, picked up by the 19:20 UTC run, on the final calendar day of the payroll month,
   including February and December. GitHub schedule delays are possible: this is
   an eventual closing job, not a guaranteed real-time deadline. Arbitrary close
   minutes run on the next poll. Operators can change poll cadence separately.

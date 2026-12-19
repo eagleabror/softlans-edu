@@ -135,7 +135,8 @@ GitHub read-only tekshiruvida ikki scheduler workflow holati **active**:
 | Workflow | Vaqt | Ishni boshlash sharti |
 | --- | --- | --- |
 | `.github/workflows/tuition-billing.yml` | `5 19 * * *` UTC, Toshkentda 00:05 | `vars.BILLING_SCHEDULER_URL != ''` |
-| `.github/workflows/payroll-monthly.yml` | `*/15 * * * *` UTC | `vars.PAYROLL_SCHEDULER_URL != ''` |
+| `.github/workflows/payroll-monthly.yml` | `20 * * * *` UTC (har soat) | `vars.PAYROLL_SCHEDULER_ENABLED == 'true'` va `vars.PAYROLL_SCHEDULER_URL != ''` |
+| `.github/workflows/notifications.yml` | `*/10 * * * *` UTC | `vars.NOTIFICATION_SCHEDULER_ENABLED == 'true'` va `vars.NOTIFICATION_SCHEDULER_URL != ''` |
 
 Demak URL variable avvaldan to‘ldirilgan bo‘lsa, scheduled job avtomatik
 boshlanishi mumkin. Ishlovchi HTTPS exact path va tegishli GitHub secretini talab

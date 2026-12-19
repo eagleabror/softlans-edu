@@ -1,0 +1,54 @@
+name: Telegram notification automation
+on:
+  schedule:
+    # Every 10 minutes: plans debt, attendance, lesson, owner-daily and SaaS
+    # expiry reminders, then processes the durable NotificationJob queue.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: notification-automation
+  cancel-in-progress: false
+jobs:
+  trigger:
+    # Opt-in only: nothing runs until the repository variables are configured.
+    if: ${{ github.ref == 'refs/heads/main' && vars.NOTIFICATION_SCHEDULER_ENABLED == 'true' && vars.NOTIFICATION_SCHEDULER_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Start the notification processor
+        env:
+          NOTIFICATION_SCHEDULER_URL: ${{ vars.NOTIFICATION_SCHEDULER_URL }}
+          NOTIFICATION_SCHEDULER_SECRET: ${{ secrets.NOTIFICATION_SCHEDULER_SECRET }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const url = new URL(process.env.NOTIFICATION_SCHEDULER_URL);
+          if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
+              url.pathname !== '/api/internal/notifications/run' || !process.env.NOTIFICATION_SCHEDULER_SECRET)
+            throw new Error('Notification scheduler configuration is invalid');
+          let response;
+          // A sleeping free-tier instance can need several attempts to wake up.
+          for (let attempt = 0; attempt < 4; attempt++) {
+            response = undefined;
+            try {
+              response = await fetch(url, {
+                method: 'POST', redirect: 'error', signal: AbortSignal.timeout(60000),
+                headers: { Authorization: `Bearer ${process.env.NOTIFICATION_SCHEDULER_SECRET}`, 'Content-Type': 'application/json' },
+                body: '{}'
+              });
+            } catch (error) { if (attempt === 3) throw error; }
+            if (response && ![429, 500, 502, 503, 504].includes(response.status)) break;
+            if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 30000));
+          }
+          // 202 means admitted (or a run is already active); it is not proof of delivery.
+          if (response?.status !== 202) throw new Error(`Notification scheduler HTTP ${response?.status}`);
+          const body = await response.json();
+          if (!body || !['accepted', 'already_running_or_rate_limited'].includes(body.status))
+            throw new Error('Unverified notification scheduler response');
+          console.log(JSON.stringify({ status: body.status }));
+          JS

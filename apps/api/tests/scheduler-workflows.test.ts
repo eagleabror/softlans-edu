@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 // Execute the actual checked-in workflow JavaScript, with no network, credentials,
 // or database. Timers are immediate; a finite response queue catches cursor loops.
 async function run(
-  name: "tuition-billing" | "payroll-monthly",
+  name: "tuition-billing" | "payroll-monthly" | "notifications",
   replies: (Response | Error)[],
   dryRun = false,
   eventName = "schedule",
@@ -31,6 +31,9 @@ async function run(
         PAYROLL_SCHEDULER_URL:
           "https://synthetic.invalid/api/internal/payroll/run",
         PAYROLL_SCHEDULER_SECRET: "synthetic-only",
+        NOTIFICATION_SCHEDULER_URL:
+          "https://synthetic.invalid/api/internal/notifications/run",
+        NOTIFICATION_SCHEDULER_SECRET: "synthetic-only",
       },
     },
     console: { log: (line: string) => logs.push(line) },
@@ -367,4 +370,56 @@ it.each([
 ])("rejects invalid billing failure acknowledgement %j", async (extra) => {
   const r = await run("tuition-billing", [bill(extra)]);
   await expect(r.promise).rejects.toThrow();
+});
+
+describe("notification automation workflow", () => {
+  const notify = (status: string, code = 202) =>
+    Response.json({ status }, { status: code });
+  it("is opt-in on main and polls every 10 minutes", () => {
+    const yaml = readFileSync(
+      new URL("../../../.github/workflows/notifications.yml", import.meta.url),
+      "utf8",
+    );
+    expect(yaml).toContain("github.ref == 'refs/heads/main'");
+    expect(yaml).toContain("vars.NOTIFICATION_SCHEDULER_ENABLED == 'true'");
+    expect(yaml).toContain("cron: '*/10 * * * *'");
+    expect(yaml).toContain("secrets.NOTIFICATION_SCHEDULER_SECRET");
+  });
+  it("accepts admitted and already-running acknowledgements", async () => {
+    for (const status of ["accepted", "already_running_or_rate_limited"]) {
+      const r = await run("notifications", [notify(status)]);
+      await r.promise;
+      expect(r.calls).toEqual([
+        {
+          url: "https://synthetic.invalid/api/internal/notifications/run",
+          body: {},
+        },
+      ]);
+      expect(r.logs.join()).toContain(status);
+    }
+  });
+  it("retries a sleeping instance but never retries unauthorized requests", async () => {
+    const r = await run("notifications", [
+      new Response(null, { status: 503 }),
+      new Error("socket hang up"),
+      notify("accepted"),
+    ]);
+    await r.promise;
+    expect(r.calls).toHaveLength(3);
+    const denied = await run("notifications", [
+      new Response(null, { status: 401 }),
+    ]);
+    await expect(denied.promise).rejects.toThrow("HTTP 401");
+    expect(denied.calls).toHaveLength(1);
+  });
+  it("rejects unexpected bodies and gives up after four attempts", async () => {
+    const odd = await run("notifications", [notify("completed")]);
+    await expect(odd.promise).rejects.toThrow("Unverified");
+    const down = await run(
+      "notifications",
+      Array.from({ length: 4 }, () => new Response(null, { status: 502 })),
+    );
+    await expect(down.promise).rejects.toThrow("HTTP 502");
+    expect(down.calls).toHaveLength(4);
+  });
 });
