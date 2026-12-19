@@ -1,14 +1,14 @@
-import { StudentPortal } from "./StudentPortal";
-import { Expenses } from "./Expenses";
-import { MfaLoginChallenge, SecuritySettings } from "./MfaSecurity";
-import { PasswordSecurity } from "./PasswordSecurity";
-import { DashboardStudents } from "./DashboardStudents";
-import { PageHeading, Stat } from "./ui";
-import { DashboardAnalytics } from "./DashboardAnalytics";
-import { Onboarding, SetupChecklist } from "./Onboarding";
-import { Registration } from "./Registration";
-import { TenantSubscription, SubscriptionBanner } from "./Saas";
-import { SuperAdminLayout } from "./SuperAdmin";
+import { StudentPortal } from "./features/students/StudentPortal";
+import { Expenses } from "./features/cash/Expenses";
+import { MfaLoginChallenge, SecuritySettings } from "./features/auth/MfaSecurity";
+import { PasswordSecurity } from "./features/auth/PasswordSecurity";
+import { DashboardStudents } from "./components/DashboardStudents";
+import { PageHeading, Stat } from "./components/ui";
+import { DashboardAnalytics } from "./components/DashboardAnalytics";
+import { Onboarding, SetupChecklist } from "./features/saas/Onboarding";
+import { Registration } from "./features/auth/Registration";
+import { TenantSubscription, SubscriptionBanner } from "./features/saas/Saas";
+import { SuperAdminLayout } from "./features/saas/SuperAdmin";
 import {
   LeadsList,
   LeadForm,
@@ -17,15 +17,15 @@ import {
   FollowUps,
   LeadAnalytics,
   LeadKpis,
-} from "./Leads";
-import { StudentImport } from "./StudentImport";
-import { DailyReports } from "./DailyReports";
-import { Notifications } from "./Notifications";
-import { TelegramSettings } from "./Telegram";
-import { PayrollPage, PayrollDetail } from "./Payroll";
-import { Attendance, AttendanceMark, AttendanceStats } from "./Attendance";
-import { Debts, DebtStats } from "./Debts";
-import { Billing, FinancialStats } from "./Billing";
+} from "./features/leads/Leads";
+import { StudentImport } from "./features/students/StudentImport";
+import { DailyReports } from "./features/attendance/DailyReports";
+import { Notifications } from "./features/notifications/Notifications";
+import { TelegramSettings } from "./features/notifications/Telegram";
+import { PayrollPage, PayrollDetail } from "./features/payroll/Payroll";
+import { Attendance, AttendanceMark, AttendanceStats } from "./features/attendance/Attendance";
+import { Debts, DebtStats } from "./features/billing/Debts";
+import { Billing, FinancialStats } from "./features/billing/Billing";
 import {
   createContext,
   lazy,
@@ -82,9 +82,9 @@ import type {
 } from "@softlans/contracts";
 import { api, HttpError } from "./api";
 
-import { ScheduleList, ScheduleForm, Classrooms } from "./Scheduling";
-import { GroupsList, GroupForm, GroupDetail } from "./Groups";
-import { StudentsList, StudentDetail, StudentForm } from "./Students";
+import { ScheduleList, ScheduleForm, Classrooms } from "./features/schedules/Scheduling";
+import { GroupsList, GroupForm, GroupDetail } from "./features/groups/Groups";
+import { StudentsList, StudentDetail, StudentForm } from "./features/students/Students";
 
 const roleNames: Record<Role, string> = {
   super_admin: "Super administrator",
@@ -119,10 +119,10 @@ function uzbekDate(value: Date) {
   return `${part("day")} ${months[Number(part("month")) - 1]}, ${part("year")}`;
 }
 const ManagementReports = lazy(() =>
-  import("./ManagementReports").then((m) => ({ default: m.ManagementReports })),
+  import("./features/reports/ManagementReports").then((m) => ({ default: m.ManagementReports })),
 );
 const FinancialReports = lazy(() =>
-  import("./FinancialReports").then((m) => ({ default: m.FinancialReports })),
+  import("./features/reports/FinancialReports").then((m) => ({ default: m.FinancialReports })),
 );
 const AuthContext = createContext<{
   session: SessionView;

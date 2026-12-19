@@ -83,7 +83,10 @@ apps/api/src/       Express app (app.ts, server.ts) and CLI scripts/
   notifications/    Telegram and notification automation
   monitoring/       readiness, production monitor, alerts
 apps/api/tests/     Unit and real-MongoDB integration tests
-apps/web/src/       React, accessible forms, responsive Tailwind/CSS UI
+apps/web/src/       React app: App.tsx (shell, routes), api.ts, main.tsx
+  features/<area>/  screens with their tests and CSS, same areas as the API
+  components/       shared UI (ui.tsx) and dashboard widgets
+  styles/           Tailwind theme, design system and fonts
 packages/contracts Shared TypeScript response types and roles
 ```
 

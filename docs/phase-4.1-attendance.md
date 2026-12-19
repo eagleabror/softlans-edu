@@ -106,7 +106,7 @@ No deployment or merge was performed. These results use local test databases and
 | `apps/api/src/core/models.ts` | Startup attendance collection/index provisioning |
 | `apps/api/src/schedules/schedules.ts` | Snapshot occurrences before schedule changes |
 | `apps/api/tests/attendance.test.ts` | Replica-set integration/security/concurrency coverage |
-| `apps/web/src/Attendance.tsx`, `Attendance.test.tsx` | Attendance screens and UI interaction tests |
+| `apps/web/src/features/attendance/Attendance.tsx`, `Attendance.test.tsx` | Attendance screens and UI interaction tests |
 | `apps/web/src/App.tsx`, `styles.css` | Role-aware navigation/routes, KPIs and scoped responsive styles |
 | `packages/contracts/src/index.ts` | Shared attendance DTOs |
 | `docs/phase-4.1-attendance.md` | Architecture, API, verification, limits and acceptance checklist |

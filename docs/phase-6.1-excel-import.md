@@ -81,11 +81,11 @@ ExcelJS ichki `uuid` qaramligi uchun root `overrides` orqali xavfsizlik tuzatmas
 | `apps/api/src/students/students.ts` | Oddiy yaratishni import bilan bir xil tenant lock ostida bajarish |
 | `apps/api/tests/student-imports.test.ts` | 20 backend testi |
 | `apps/api/package.json` | Parser qaramliklari |
-| `apps/web/src/StudentImport.tsx` | O‘zbekcha import wizard va tarix |
-| `apps/web/src/StudentImport.test.tsx` | 4 UI testi |
-| `apps/web/src/Students.tsx` | Excel import havolasi |
+| `apps/web/src/features/students/StudentImport.tsx` | O‘zbekcha import wizard va tarix |
+| `apps/web/src/features/students/StudentImport.test.tsx` | 4 UI testi |
+| `apps/web/src/features/students/Students.tsx` | Excel import havolasi |
 | `apps/web/src/App.tsx` | Ruxsat bilan himoyalangan sahifa yo‘li |
-| `apps/web/src/styles.css` | Faqat importga tegishli responsive va accessible uslublar |
+| `apps/web/src/styles/styles.css` | Faqat importga tegishli responsive va accessible uslublar |
 | `package.json` | uuid xavfsizlik override’i |
 | `package-lock.json` | Qaramliklarning aniq versiyalari |
 | `docs/phase-6.1-excel-import.md` | Ushbu foydalanish va texnik hisobot |

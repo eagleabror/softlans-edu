@@ -140,6 +140,6 @@ Changed files:
 - `apps/api/tests/telegram.test.ts`: security/integration/delivery regression coverage.
 - `apps/api/package.json`, root `package-lock.json`: grammY and dispatch/test scripts.
 - `apps/api/.env.example`: three backend-only Telegram variables.
-- `apps/web/src/Telegram.tsx`, `Telegram.test.tsx`: Uzbek settings UI and interaction tests.
+- `apps/web/src/features/notifications/Telegram.tsx`, `Telegram.test.tsx`: Uzbek settings UI and interaction tests.
 - `apps/web/src/App.tsx`, `styles.css`: tenant navigation/route and scoped layout styles.
 - `README.md`, `docs/telegram-phase-5.1.md`: setup, operations, verification and manual checklist.

@@ -66,6 +66,6 @@ No Render/Atlas variables, deployments, live student records or production seeds
 Changed files:
 
 - API: `apps/api/package.json`, `apps/api/src/app.ts`, `apps/api/src/core/models.ts`, `apps/api/src/students/student-validation.ts`, `apps/api/src/students/students.ts`, `apps/api/tests/students.test.ts`.
-- Frontend: `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`, `apps/web/src/Students.tsx`, `apps/web/src/Students.test.tsx`, `apps/web/src/styles.css`.
+- Frontend: `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`, `apps/web/src/features/students/Students.tsx`, `apps/web/src/features/students/Students.test.tsx`, `apps/web/src/styles/styles.css`.
 - Shared contracts: `packages/contracts/src/index.ts`.
 - Documentation: `docs/phase-2-students.md`.

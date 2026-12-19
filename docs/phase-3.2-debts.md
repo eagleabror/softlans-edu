@@ -69,10 +69,10 @@ Files changed:
 - `apps/api/src/app.ts`: authenticated routes and dashboard integration.
 - `apps/api/package.json`: includes debts in integration test command.
 - `apps/api/tests/debts.test.ts`: synthetic financial/security integration tests.
-- `apps/web/src/Debts.tsx`: Uzbek debt pages and dashboard cards.
-- `apps/web/src/Debts.test.tsx`: UI regression tests.
+- `apps/web/src/features/billing/Debts.tsx`: Uzbek debt pages and dashboard cards.
+- `apps/web/src/features/billing/Debts.test.tsx`: UI regression tests.
 - `apps/web/src/App.tsx`: guarded navigation/routes and dashboard cards.
-- `apps/web/src/styles.css`: responsive debt tables and controls.
+- `apps/web/src/styles/styles.css`: responsive debt tables and controls.
 - `packages/contracts/src/index.ts`: debt response contracts.
 - `docs/phase-3.2-debts.md`: accounting policy, APIs, limits, verification and manual checklist.
 

@@ -127,10 +127,10 @@ The wrapper should `cd` to the checked-out release and execute `npm run telegram
 - `apps/api/src/core/models.ts`: startup index registration.
 - `apps/api/package.json`: automation command.
 - `apps/api/tests/notifications.test.ts`: queue/security/reminder integration tests.
-- `apps/web/src/Notifications.tsx`: Uzbek overview, links, reminders and history tabs.
-- `apps/web/src/Notifications.test.tsx`: role visibility, settings, invitation prerequisites and error states.
+- `apps/web/src/features/notifications/Notifications.tsx`: Uzbek overview, links, reminders and history tabs.
+- `apps/web/src/features/notifications/Notifications.test.tsx`: role visibility, settings, invitation prerequisites and error states.
 - `apps/web/src/App.tsx`: permission-aware navigation and route.
-- `apps/web/src/Telegram.tsx`: retain personal linking with updated explanatory copy.
+- `apps/web/src/features/notifications/Telegram.tsx`: retain personal linking with updated explanatory copy.
 - `docs/telegram-phase-5.2.md`: API, architecture, operational limits, scheduler setup, validation and manual checklist.
 
 For missing attendance deliveries, see [the investigation and live verification runbook](attendance-notification-troubleshooting.md).
