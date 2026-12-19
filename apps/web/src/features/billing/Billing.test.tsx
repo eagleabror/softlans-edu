@@ -229,3 +229,34 @@ it("opens immutable billing calculation in a readable dialog", async () => {
   await userEvent.click(within(dialog).getByRole("button", { name: "Yopish" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
+it("creates an online payment link for the remaining balance when a center gateway is enabled", async () => {
+  const fallback = vi.mocked(api).getMockImplementation()!;
+  vi.mocked(api).mockImplementation(async (path, init) => {
+    if (path === "/tuition-payments/providers")
+      return { providers: [{ provider: "payme", sandbox: false }] };
+    if (path === "/tuition-payments/orders")
+      return {
+        order: { id: "d".repeat(24) },
+        checkoutUrl: "https://checkout.paycom.uz/abc",
+      };
+    return fallback(path, init);
+  });
+  render(
+    <MemoryRouter>
+      <Billing owner={false} />
+    </MemoryRouter>,
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Payme havolasi" }),
+  );
+  const call = vi
+    .mocked(api)
+    .mock.calls.find(([p]) => p === "/tuition-payments/orders")!;
+  expect(JSON.parse(String(call[1]!.body))).toMatchObject({
+    chargeId: charge.id,
+    provider: "payme",
+  });
+  expect(
+    await screen.findByRole("link", { name: "https://checkout.paycom.uz/abc" }),
+  ).toBeVisible();
+});

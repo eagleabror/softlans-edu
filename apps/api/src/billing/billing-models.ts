@@ -139,7 +139,13 @@ const paymentSchema = new Schema(
     amount: { ...money, min: 1, immutable: true },
     method: {
       type: String,
-      enum: ["cash", "bank_transfer", "click_manual"],
+      enum: [
+        "cash",
+        "bank_transfer",
+        "click_manual",
+        "payme_online",
+        "click_online",
+      ],
       required: true,
       immutable: true,
     },

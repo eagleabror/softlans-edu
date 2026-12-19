@@ -400,3 +400,79 @@ it("does not allow account creation for archived students", async () => {
     screen.queryByRole("button", { name: "Kabinet ochish" }),
   ).not.toBeInTheDocument();
 });
+it("starts an online payment for the remaining balance and shows the returned order status", async () => {
+  const charge = {
+    id: "a".repeat(24),
+    groupName: "IELTS-03",
+    dueDate: "2026-11-10T18:59:59Z",
+    finalAmount: 300000,
+    paidAmount: 100000,
+    remainingAmount: 200000,
+    status: "partial",
+  };
+  const fetcher = vi.fn((url: string, init?: RequestInit) =>
+    response(
+      url === "/api/auth/me"
+        ? session
+        : url === "/api/student/online-payments"
+          ? { providers: [{ provider: "payme", sandbox: false }] }
+          : url.startsWith("/api/student/online-payments/orders/")
+            ? { order: { status: "paid" }, checkoutUrl: null }
+            : url === "/api/student/online-payments/orders"
+              ? init?.method === "POST"
+                ? { order: { id: "b".repeat(24) }, checkoutUrl: null }
+                : {}
+              : url.startsWith("/api/student/charges")
+                ? {
+                    month: "2026-11",
+                    total: 1,
+                    page: 1,
+                    pageSize: 20,
+                    summary: {
+                      billed: 300000,
+                      paid: 100000,
+                      remaining: 200000,
+                    },
+                    charges: [
+                      charge,
+                      {
+                        ...charge,
+                        id: "c".repeat(24),
+                        paidAmount: 300000,
+                        remainingAmount: 0,
+                        status: "paid",
+                      },
+                    ],
+                  }
+                : {
+                    month: "2026-11",
+                    total: 0,
+                    page: 1,
+                    pageSize: 20,
+                    payments: [],
+                  },
+    ),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  renderPortal(`/student/payments?tuitionOrder=${"b".repeat(24)}`);
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "To‘lov qabul qilindi",
+  );
+  const buttons = await screen.findAllByRole("button", {
+    name: "Payme orqali to‘lash",
+  });
+  // Only the charge with a remaining balance can be paid.
+  expect(buttons).toHaveLength(1);
+  await userEvent.click(buttons[0]!);
+  const post = fetcher.mock.calls.find(
+    ([url, init]) =>
+      url === "/api/student/online-payments/orders" && init?.method === "POST",
+  )!;
+  expect(JSON.parse(post[1]!.body as string)).toMatchObject({
+    chargeId: charge.id,
+    provider: "payme",
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "To‘lov havolasi hozircha tayyor emas.",
+  );
+});

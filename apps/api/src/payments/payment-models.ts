@@ -84,7 +84,7 @@ orderSchema.index({ environment: 1, status: 1, createdAt: -1 });
 export const PaymentOrder = mongoose.model("SaasPaymentOrder", orderSchema);
 export type Order = InstanceType<typeof PaymentOrder>;
 
-const transactionSchema = new Schema(
+export const transactionSchema = new Schema(
   {
     gatewayId: { type: Schema.Types.ObjectId, required: true },
     orderId: { type: Schema.Types.ObjectId, required: true },

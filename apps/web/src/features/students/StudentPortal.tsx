@@ -113,6 +113,8 @@ const paymentMethods = {
   cash: "Naqd",
   bank_transfer: "Bank o‘tkazmasi",
   click_manual: "Click (qo‘lda)",
+  payme_online: "Payme (onlayn)",
+  click_online: "Click (onlayn)",
 };
 function usePortalData<T>(path: string) {
   const [state, setState] = useState<{
@@ -534,6 +536,92 @@ function StudentAttendance() {
     </>
   );
 }
+type OnlineProvider = { provider: "payme" | "click"; sandbox: boolean };
+const providerNames = { payme: "Payme", click: "Click" };
+const orderStatuses: Record<string, string> = {
+  pending: "To‘lov kutilmoqda",
+  expired: "Muddati o‘tgan",
+  paid: "To‘lov qabul qilindi",
+  cancelled: "Bekor qilingan",
+  refunded: "Qaytarilgan",
+};
+function OnlinePay({
+  chargeId,
+  providers,
+}: {
+  chargeId: string;
+  providers: OnlineProvider[];
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  async function pay(provider: OnlineProvider["provider"]) {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{ checkoutUrl: string | null }>(
+        "/student/online-payments/orders",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            chargeId,
+            provider,
+            idempotencyKey: crypto.randomUUID(),
+          }),
+        },
+      );
+      if (result.checkoutUrl) window.location.assign(result.checkoutUrl);
+      else setError("To‘lov havolasi hozircha tayyor emas.");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="portal-pay">
+      {providers.map((p) => (
+        <button
+          key={p.provider}
+          type="button"
+          className="button light"
+          disabled={busy}
+          onClick={() => void pay(p.provider)}
+        >
+          {providerNames[p.provider]} orqali to‘lash
+          {p.sandbox ? " (test)" : ""}
+        </button>
+      ))}
+      {error && (
+        <p className="portal-pay-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+function ReturnedOrder() {
+  const orderId = new URLSearchParams(useLocation().search).get("tuitionOrder");
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    if (!orderId || !/^[a-f0-9]{24}$/i.test(orderId)) return;
+    let active = true;
+    api<{ order: { status: string } }>(
+      `/student/online-payments/orders/${orderId}`,
+    )
+      .then((r) => active && setStatus(r.order.status))
+      .catch(() => active && setStatus(""));
+    return () => {
+      active = false;
+    };
+  }, [orderId]);
+  if (!status) return null;
+  return (
+    <p className="portal-pay-status" role="status">
+      Onlayn to‘lov holati: {orderStatuses[status] ?? status}. Hisob to‘lov
+      tizimi tasdiqlagandan so‘ng yangilanadi.
+    </p>
+  );
+}
 function StudentPayments() {
   const [month, setMonth] = useState(() => localDate().slice(0, 7)),
     [chargesPage, setChargesPage] = useState(1),
@@ -544,6 +632,10 @@ function StudentPayments() {
   const payments = usePortalData<StudentPaymentsView>(
     `/student/payments?month=${month}&page=${paymentsPage}`,
   );
+  const online = usePortalData<{ providers: OnlineProvider[] }>(
+    "/student/online-payments",
+  );
+  const providers = online.data?.providers ?? [];
   return (
     <>
       <PageHeading
@@ -560,6 +652,7 @@ function StudentPayments() {
           }}
         />
       </PageHeading>
+      <ReturnedOrder />
       <DataState resource={charges}>
         {(data) => (
           <>
@@ -596,6 +689,7 @@ function StudentPayments() {
                     "To‘langan",
                     "Qolgan",
                     "Holat",
+                    ...(providers.length ? ["Onlayn to‘lov"] : []),
                   ]}
                 >
                   {data.charges.map((charge) => (
@@ -612,6 +706,19 @@ function StudentPayments() {
                           {chargeStatuses[charge.status]}
                         </StatusBadge>
                       </td>
+                      {providers.length > 0 && (
+                        <td>
+                          {charge.remainingAmount > 0 &&
+                          charge.status !== "cancelled" ? (
+                            <OnlinePay
+                              chargeId={charge.id}
+                              providers={providers}
+                            />
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </DataTable>

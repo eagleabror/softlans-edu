@@ -34,6 +34,8 @@ const methodNames: Record<string, string> = {
   cash: "Naqd",
   bank_transfer: "Bank o‘tkazmasi",
   click_manual: "Click (qo‘lda)",
+  payme_online: "Payme (onlayn)",
+  click_online: "Click (onlayn)",
 };
 const agingNames: Record<string, string> = {
   upcoming: "Muddati kelmagan",

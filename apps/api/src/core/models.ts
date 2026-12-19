@@ -36,6 +36,7 @@ import {
 import mongoose, { Schema, type InferSchemaType } from "mongoose";
 import { saasModels } from "../saas/saas-models.js";
 import { paymentModels } from "../payments/payment-models.js";
+import { tuitionPaymentModels } from "../payments/tuition-models.js";
 import { SaasReminder } from "../saas/saas-reminders-models.js";
 import { ensureSaasDefaults } from "../saas/saas-service.js";
 import { Classroom, Schedule } from "../schedules/schedule-models.js";
@@ -221,6 +222,7 @@ export async function ensureIndexes() {
     ...cashModels,
     ...saasModels,
     ...paymentModels,
+    ...tuitionPaymentModels,
     SaasReminder,
     PlatformAudit,
     StudentImportLog,

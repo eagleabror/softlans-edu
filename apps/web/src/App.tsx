@@ -43,6 +43,7 @@ import {
   TrendingUp,
   UserPlus,
   UsersRound,
+  Smartphone,
   Wallet,
   ArrowUpRight,
   BookOpen,
@@ -166,6 +167,10 @@ const DailyReports = lazyNamed(
   "DailyReports",
 );
 const billing = () => import("./features/billing/Billing");
+const TuitionPayments = lazyNamed(
+  () => import("./features/payments/TuitionPayments"),
+  "TuitionPayments",
+);
 const Billing = lazyNamed(billing, "Billing");
 const FinancialStats = lazyNamed(billing, "FinancialStats");
 const debts = () => import("./features/billing/Debts");
@@ -644,6 +649,12 @@ function Shell() {
           show: canManage,
         },
         {
+          to: "/billing/online",
+          label: "Onlayn to‘lovlar",
+          icon: <Smartphone size={19} />,
+          show: canManage,
+        },
+        {
           to: "/debts",
           label: "Qarzdorlar",
           icon: <HandCoins size={19} />,
@@ -1073,6 +1084,14 @@ function Shell() {
                     path="/billing"
                     element={
                       <Billing owner={session.user.role === "business_owner"} />
+                    }
+                  />
+                  <Route
+                    path="/billing/online"
+                    element={
+                      <TuitionPayments
+                        owner={session.user.role === "business_owner"}
+                      />
                     }
                   />
                   <Route

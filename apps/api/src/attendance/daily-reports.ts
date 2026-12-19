@@ -233,7 +233,13 @@ export async function generateDailyReport(
           transactions: safeTotal(payments.map((r) => r.count)),
           outstanding: debt?.outstanding ?? 0,
           overdue: debt?.overdue ?? 0,
-          methods: ["cash", "bank_transfer", "click_manual"].map((method) => ({
+          methods: [
+            "cash",
+            "bank_transfer",
+            "click_manual",
+            "payme_online",
+            "click_online",
+          ].map((method) => ({
             method,
             amount: payments.find((r) => r._id === method)?.amount ?? 0,
             count: payments.find((r) => r._id === method)?.count ?? 0,
@@ -288,10 +294,12 @@ export function formatDailyReport(r: DailyReport, sections: readonly string[]) {
       `\n💰 Bugungi tushum: ${money(r.financial.received)} (${r.financial.transactions} ta)`,
       `📌 Hozirgi ochiq qarz: ${money(r.financial.outstanding)}`,
       `⏳ Muddati o‘tgan: ${money(r.financial.overdue)}`,
-      ...r.financial.methods.map(
-        (m) =>
-          `${({ cash: "Naqd", bank_transfer: "Bank", click_manual: "Click (qo‘lda)" } as Record<string, string>)[m.method]}: ${money(m.amount)} (${m.count} ta)`,
-      ),
+      ...r.financial.methods
+        .filter((m) => m.count || !m.method.endsWith("_online"))
+        .map(
+          (m) =>
+            `${({ cash: "Naqd", bank_transfer: "Bank", click_manual: "Click (qo‘lda)", payme_online: "Payme (onlayn)", click_online: "Click (onlayn)" } as Record<string, string>)[m.method]}: ${money(m.amount)} (${m.count} ta)`,
+        ),
     );
   if (sections.includes("attendance"))
     lines.push(

@@ -36,6 +36,12 @@ const methods = {
   bank_transfer: "Bank o‘tkazmasi",
   click_manual: "Click (qo‘lda)",
 };
+// Online methods are recorded only by provider callbacks, never chosen manually.
+const methodLabels: Record<string, string> = {
+  ...methods,
+  payme_online: "Payme (onlayn)",
+  click_online: "Click (onlayn)",
+};
 export function FinancialStats({ data }: { data: BillingSummary }) {
   return (
     <>
@@ -86,6 +92,45 @@ export function Billing({
     [reverse, setReverse] = useState<PaymentView | null>(null),
     [generate, setGenerate] = useState(false),
     [inspect, setInspect] = useState<ChargeView | null>(null);
+  const [online, setOnline] = useState<
+      { provider: "payme" | "click"; sandbox: boolean }[]
+    >([]),
+    [link, setLink] = useState<{ student: string; url: string } | null>(null);
+  useEffect(() => {
+    let active = true;
+    api<{ providers: { provider: "payme" | "click"; sandbox: boolean }[] }>(
+      "/tuition-payments/providers",
+    )
+      .then((d) => active && setOnline(d?.providers ?? []))
+      .catch(() => active && setOnline([]));
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function createLink(c: ChargeView, provider: "payme" | "click") {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await api<{ checkoutUrl: string | null }>(
+        "/tuition-payments/orders",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            chargeId: c.id,
+            provider,
+            idempotencyKey: crypto.randomUUID(),
+          }),
+        },
+      );
+      if (r.checkoutUrl)
+        setLink({ student: c.studentName, url: r.checkoutUrl });
+      else setError("To‘lov havolasi hozircha tayyor emas.");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     let active = true;
     api<GroupsView>(`/groups?pageSize=100&page=${groupPage}`)
@@ -236,6 +281,29 @@ export function Billing({
           {success}
         </div>
       )}
+      {link && (
+        <div className="success-note" role="status">
+          {link.student} uchun to‘lov havolasi (12 soat amal qiladi). Ota-onaga
+          yuboring:{" "}
+          <a href={link.url} target="_blank" rel="noreferrer">
+            {link.url}
+          </a>{" "}
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => void navigator.clipboard?.writeText(link.url)}
+          >
+            Nusxalash
+          </button>{" "}
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => setLink(null)}
+          >
+            Yopish
+          </button>
+        </div>
+      )}
       <section className="panel">
         <form className="billing-filters" onSubmit={(e) => e.preventDefault()}>
           <label>
@@ -380,6 +448,18 @@ export function Billing({
                           To‘lov qo‘shish
                         </button>
                       )}
+                      {c.remainingAmount > 0 &&
+                        online.map((o) => (
+                          <button
+                            key={o.provider}
+                            className="text-button"
+                            disabled={busy}
+                            onClick={() => void createLink(c, o.provider)}
+                          >
+                            {o.provider === "payme" ? "Payme" : "Click"}{" "}
+                            havolasi
+                          </button>
+                        ))}
                       {owner && (
                         <button
                           className="text-button"
@@ -419,7 +499,7 @@ export function Billing({
                       </p>
                     </td>
                     <td>{uzs(p.amount)}</td>
-                    <td>{methods[p.method]}</td>
+                    <td>{methodLabels[p.method] ?? p.method}</td>
                     <td>
                       {p.note}
                       <p>{p.reference}</p>

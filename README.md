@@ -114,6 +114,9 @@ lesson-based engine, read-only monthly preview, tenant scheduler audit history a
 admin results. API/CLI writes require the new `BILLING_SCHEDULER_ENABLED=true` opt-in;
 default is **off**. This change does not activate production scheduling.
 
+Tuition online payments: students/parents pay charges through the center's own
+Payme/Click merchant; see [tuition online payments](docs/tuition-online-payments.md).
+
 Scheduled GitHub workflows (all opt-in via repository variables, `main` only):
 `tuition-billing.yml` (daily), `payroll-monthly.yml` (hourly close-policy poll) and
 `notifications.yml` (every 10 minutes, Telegram reminders; see

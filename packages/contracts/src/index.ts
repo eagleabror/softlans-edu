@@ -293,7 +293,8 @@ export interface PaymentView {
   studentId: string;
   chargeId: string;
   amount: number;
-  method: "cash" | "bank_transfer" | "click_manual";
+  method:
+    "cash" | "bank_transfer" | "click_manual" | "payme_online" | "click_online";
   paidAt: string;
   reference: string;
   note: string;
