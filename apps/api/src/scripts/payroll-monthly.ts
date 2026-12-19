@@ -6,6 +6,7 @@ import { ensureIndexes } from "../core/models.js";
 import {
   runPayrollScheduler,
   payrollCursor,
+  assertPayrollSchedulerEnabled,
 } from "../payroll/payroll-automation.js";
 import { billingMonth } from "../billing/billing-validation.js";
 // Uses the same closing policy and durable cursor protocol as the HTTP scheduler.
@@ -15,16 +16,25 @@ try {
   const selectedMonth = billingMonth
     .optional()
     .parse(process.env.PAYROLL_MONTH);
+  const dryRun =
+    z
+      .enum(["true", "false"])
+      .default("true")
+      .parse(process.env.PAYROLL_DRY_RUN) === "true";
+  assertPayrollSchedulerEnabled(config, dryRun);
+  if (dryRun) mongoose.set("autoCreate", false);
   await connectDatabase(config.MONGODB_URI);
-  await ensureIndexes();
+  if (!dryRun) await ensureIndexes();
   let cursor: z.infer<typeof payrollCursor> | undefined;
   let month = selectedMonth;
   let failed = false;
   do {
-    const result = await runPayrollScheduler(config, { month, cursor });
+    const result = await runPayrollScheduler(config, { month, cursor, dryRun });
     console.info(
       JSON.stringify({
         event: "payroll_monthly",
+        dryRun,
+        wouldCreate: "wouldCreate" in result ? result.wouldCreate : 0,
         month: result.month,
         status: result.status,
         created: result.created,

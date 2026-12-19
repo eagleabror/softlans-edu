@@ -24,6 +24,7 @@ async function run(
       env: {
         GITHUB_EVENT_NAME: eventName,
         BILLING_DRY_RUN: String(dryRun),
+        PAYROLL_DRY_RUN: String(dryRun),
         BILLING_SCHEDULER_URL:
           "https://synthetic.invalid/api/internal/billing/run",
         BILLING_SCHEDULER_SECRET: "synthetic-only",
@@ -74,6 +75,7 @@ const payroll = (extra = {}, status = 200) =>
     {
       month: "2026-10",
       status: "completed",
+      dryRun: false,
       created: 1,
       preserved: 0,
       exceptions: 0,
@@ -239,8 +241,8 @@ describe("payroll workflow completion", () => {
     ]);
     await r.promise;
     expect(r.calls.map((c) => c.body)).toEqual([
-      {},
-      { month: "2026-10", cursor: nextCursor },
+      { dryRun: false },
+      { dryRun: false, month: "2026-10", cursor: nextCursor },
     ]);
     expect(
       r.calls.every((c) => c.url.endsWith("/api/internal/payroll/run")),
@@ -261,7 +263,10 @@ describe("payroll workflow completion", () => {
       payroll(),
     ]);
     await r.promise;
-    expect(r.calls.map((c) => c.body)).toEqual([{}, {}]);
+    expect(r.calls.map((c) => c.body)).toEqual([
+      { dryRun: false },
+      { dryRun: false },
+    ]);
   });
   it("treats not_due as a valid no-op rather than proof of draft creation", async () => {
     const r = await run("payroll-monthly", [
@@ -272,6 +277,65 @@ describe("payroll workflow completion", () => {
   });
 });
 
+describe("Phase C payroll workflow safety", () => {
+  it("requires main + explicit enablement and defaults manual dispatch to preview", () => {
+    const yaml = readFileSync(
+      new URL(
+        "../../../.github/workflows/payroll-monthly.yml",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(yaml).toContain("github.ref == 'refs/heads/main'");
+    expect(yaml).toContain("vars.PAYROLL_SCHEDULER_ENABLED == 'true'");
+    expect(yaml).toContain("default: true");
+  });
+  it("propagates dry-run through tenant/teacher cursors and refuses a write acknowledgement", async () => {
+    const nextCursor = { tenantId: cursor, afterTeacher: "b".repeat(24) };
+    const r = await run(
+      "payroll-monthly",
+      [
+        payroll({ dryRun: true, created: 0, status: "processing", nextCursor }),
+        payroll({ dryRun: true, created: 0 }),
+      ],
+      true,
+    );
+    await r.promise;
+    expect(r.calls.map((c) => c.body)).toEqual([
+      { dryRun: true },
+      { dryRun: true, month: "2026-10", cursor: nextCursor },
+    ]);
+    const bad = await run("payroll-monthly", [payroll()], true);
+    await expect(bad.promise).rejects.toThrow();
+  });
+  it("stops repeated cursors and invalid month transitions", async () => {
+    const nextCursor = { tenantId: cursor };
+    for (const second of [
+      payroll({ nextCursor }),
+      payroll({ month: "2026-11" }),
+    ]) {
+      const r = await run("payroll-monthly", [payroll({ nextCursor }), second]);
+      await expect(r.promise).rejects.toThrow();
+      expect(r.calls).toHaveLength(2);
+    }
+  });
+  it("retries 503 at the same cursor but never retries unauthorized requests", async () => {
+    const r = await run("payroll-monthly", [
+      new Response(null, { status: 503 }),
+      payroll(),
+    ]);
+    await r.promise;
+    expect(r.calls.map((c) => c.body)).toEqual([
+      { dryRun: false },
+      { dryRun: false },
+    ]);
+    const unauthorized = await run("payroll-monthly", [
+      new Response(null, { status: 401 }),
+    ]);
+    await expect(unauthorized.promise).rejects.toThrow();
+    expect(unauthorized.calls).toHaveLength(1);
+  });
+});
 it("billing follows partial batches but fails visibly after finishing healthy tenants", async () => {
   const r = await run("tuition-billing", [
     bill({

@@ -24,6 +24,10 @@ const schema = z
         }
       }, "Use an exact HTTP(S) origin without a trailing slash"),
     MONGODB_URI: z.string().regex(/^mongodb(?:\+srv)?:\/\//),
+    PAYROLL_SCHEDULER_ENABLED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
     PAYROLL_SCHEDULER_SECRET: z
       .string()
       .regex(/^[A-Za-z0-9_+/=-]{43,128}$/)

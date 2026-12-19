@@ -224,6 +224,17 @@ it("completes manual enrollment, billing, debt and owner payroll with all schedu
       201,
     );
   }
+  // Zero collections are valid with an actual calculation group; an unassigned
+  // percentage rule is now an explicit Phase C group exception.
+  await Group.create({
+    tenantId: tenant._id,
+    teacherId: collected.user._id,
+    name: "Sintetik tushumsiz guruh",
+    courseName: "Matematika",
+    capacity: 10,
+    monthlyFee: 300000,
+    startDate: "2026-10-01",
+  });
   ok(await payroll(owner.cookie, "2026-10"), 409); // Still open at October 16.
   vi.setSystemTime(new Date("2026-11-02T12:00:00+05:00"));
   for (const a of [owner, admin, teacher, foreign])

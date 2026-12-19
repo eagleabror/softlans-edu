@@ -2,6 +2,7 @@ import { TuitionRun } from "../billing/tuition-run-model.js";
 import {
   PayrollRun,
   PayrollRunItem,
+  PayrollAttempt,
 } from "../payroll/payroll-automation-models.js";
 import { cashModels } from "../cash/cash-models.js";
 import { securityModels } from "../auth/security-models.js";
@@ -231,6 +232,7 @@ export async function ensureIndexes() {
     TuitionRun,
     PayrollRun,
     PayrollRunItem,
+    PayrollAttempt,
     SalaryRule,
     Payroll,
     SalaryPayout,
