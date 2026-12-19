@@ -43,10 +43,10 @@ staging/backup cheklovlari qo‘llanadi.
 ## 2. Billing scheduler
 
 Manbalar: [workflow](../.github/workflows/tuition-billing.yml),
-[router](../apps/api/src/tuition-scheduler.ts),
-[batch/charge service](../apps/api/src/tuition-service.ts),
-[calendar](../apps/api/src/billing-validation.ts),
-[proration](../apps/api/src/billing-calculation.ts).
+[router](../apps/api/src/billing/tuition-scheduler.ts),
+[batch/charge service](../apps/api/src/billing/tuition-service.ts),
+[calendar](../apps/api/src/billing/billing-validation.ts),
+[proration](../apps/api/src/billing/billing-calculation.ts).
 
 | Tekshiruv | Dalil / natija |
 | --- | --- |
@@ -90,9 +90,9 @@ Kuzatilgan tashqi billing run
 ## 3. Payroll scheduler
 
 Manbalar: [workflow](../.github/workflows/payroll-monthly.yml),
-[router](../apps/api/src/payroll-scheduler.ts),
-[automation](../apps/api/src/payroll-automation.ts),
-[manual API](../apps/api/src/payroll.ts),
+[router](../apps/api/src/payroll/payroll-scheduler.ts),
+[automation](../apps/api/src/payroll/payroll-automation.ts),
+[manual API](../apps/api/src/payroll/payroll.ts),
 [CLI](../apps/api/src/scripts/payroll-monthly.ts).
 
 - `*/15 * * * *` — har 15 daqiqada yopilish siyosatini tekshiradi. Default:
@@ -136,11 +136,11 @@ uning qiymatini olishga urinish qilinmadi.
 
 ## 4. Telegram: qabul, completion va delivery alohida
 
-Manbalar: [HTTP trigger](../apps/api/src/notification-scheduler.ts),
-[automation](../apps/api/src/notification-automation.ts),
-[queue](../apps/api/src/notifications.ts),
-[legacy staff queue](../apps/api/src/telegram-delivery.ts),
-[diagnostics](../apps/api/src/notification-diagnostics.ts),
+Manbalar: [HTTP trigger](../apps/api/src/notifications/notification-scheduler.ts),
+[automation](../apps/api/src/notifications/notification-automation.ts),
+[queue](../apps/api/src/notifications/notifications.ts),
+[legacy staff queue](../apps/api/src/notifications/telegram-delivery.ts),
+[diagnostics](../apps/api/src/notifications/notification-diagnostics.ts),
 [recovery runbook](runbooks/notification-recovery.md).
 
 Tashqi scheduler mavjud `POST /api/internal/notifications/run`ni chaqira oladi:
@@ -179,9 +179,9 @@ o‘qilmadi, tashqi completion **NOT VERIFIED**.
 
 ## 5. Password recovery email
 
-Manbalar: [adapter](../apps/api/src/password-email.ts),
-[security](../apps/api/src/password-security.ts),
-[config](../apps/api/src/config.ts),
+Manbalar: [adapter](../apps/api/src/auth/password-email.ts),
+[security](../apps/api/src/auth/password-security.ts),
+[config](../apps/api/src/core/config.ts),
 [batafsil contract](phase-6-4-3-1-password-security.md).
 
 Provayder tanlanmadi yoki xarid qilinmadi. Amaldagi contract:

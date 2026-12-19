@@ -57,6 +57,6 @@ Verified results:
 - `npm audit`: **0 vulnerabilities** across all severities.
 - `git diff --check`: passed.
 
-Changed files: `apps/api/src/{app,models,group-models,group-validation,groups}.ts`, `apps/api/tests/groups.test.ts`, `apps/web/src/{App,Groups,Groups.test}.tsx`, `apps/web/src/styles.css`, `packages/contracts/src/index.ts`, and this report.
+Changed files: `apps/api/src/{app,models,group-models,group-validation,groups}.ts`, `apps/api/tests/groups.test.ts`, `apps/web/src/{App,Groups,Groups.test}.tsx`, `apps/web/src/styles/styles.css`, `packages/contracts/src/index.ts`, and this report.
 
 Limits: no live Atlas/Render changes or deployment verification; manual browser acceptance remains for reviewers. Search uses bounded escaped regular expressions, following the existing student module, rather than Atlas Search. No lesson scheduling, attendance, payroll or payment features are included.

@@ -6,19 +6,19 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { createApp } from "../apps/api/src/app.js";
-import { parseConfig } from "../apps/api/src/config.js";
-import { connectDatabase } from "../apps/api/src/db.js";
-import { ensureIndexes, Tenant, User } from "../apps/api/src/models.js";
-import { Charge } from "../apps/api/src/billing-models.js";
-import { Group } from "../apps/api/src/group-models.js";
+import { parseConfig } from "../apps/api/src/core/config.js";
+import { connectDatabase } from "../apps/api/src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../apps/api/src/core/models.js";
+import { Charge } from "../apps/api/src/billing/billing-models.js";
+import { Group } from "../apps/api/src/groups/group-models.js";
 import {
   SalaryRule,
   Payroll,
   SalaryPayout,
-} from "../apps/api/src/payroll-models.js";
-import { generatePayrollBatch } from "../apps/api/src/payroll-automation.js";
-import { createInitialTrial } from "../apps/api/src/saas-service.js";
-import { createSession } from "../apps/api/src/security.js";
+} from "../apps/api/src/payroll/payroll-models.js";
+import { generatePayrollBatch } from "../apps/api/src/payroll/payroll-automation.js";
+import { createInitialTrial } from "../apps/api/src/saas/saas-service.js";
+import { createSession } from "../apps/api/src/auth/security.js";
 
 // Hardcoded disposable replica set only. Never reads an external MONGODB_URI.
 process.env.MONGOMS_DOWNLOAD_DIR ??= resolve("apps/work/mongodb-binaries");

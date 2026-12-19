@@ -1,9 +1,9 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
-import { parseConfig } from "../config.js";
-import { connectDatabase } from "../db.js";
-import { ensureIndexes, Tenant, User } from "../models.js";
-import { passwordSchema } from "../validation.js";
+import { parseConfig } from "../core/config.js";
+import { connectDatabase } from "../core/db.js";
+import { ensureIndexes, Tenant, User } from "../core/models.js";
+import { passwordSchema } from "../core/validation.js";
 
 try {
   const config = parseConfig(process.env);

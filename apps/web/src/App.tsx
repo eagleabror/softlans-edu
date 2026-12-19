@@ -1,30 +1,9 @@
-import { Expenses } from "./Expenses";
-import { MfaLoginChallenge, SecuritySettings } from "./MfaSecurity";
-import { PasswordSecurity } from "./PasswordSecurity";
-import { DashboardStudents } from "./DashboardStudents";
-import { PageHeading, Stat } from "./ui";
-import { DashboardAnalytics } from "./DashboardAnalytics";
-import { Onboarding, SetupChecklist } from "./Onboarding";
-import { Registration } from "./Registration";
-import { TenantSubscription, SubscriptionBanner } from "./Saas";
-import { SuperAdminLayout } from "./SuperAdmin";
 import {
-  LeadsList,
-  LeadForm,
-  LeadDetail,
-  TrialLessons,
-  FollowUps,
-  LeadAnalytics,
-  LeadKpis,
-} from "./Leads";
-import { StudentImport } from "./StudentImport";
-import { DailyReports } from "./DailyReports";
-import { Notifications } from "./Notifications";
-import { TelegramSettings } from "./Telegram";
-import { PayrollPage, PayrollDetail } from "./Payroll";
-import { Attendance, AttendanceMark, AttendanceStats } from "./Attendance";
-import { Debts, DebtStats } from "./Debts";
-import { Billing, FinancialStats } from "./Billing";
+  MfaLoginChallenge,
+  SecuritySettings,
+} from "./features/auth/MfaSecurity";
+import { PasswordSecurity } from "./features/auth/PasswordSecurity";
+import { PageHeading, Stat } from "./components/ui";
 import {
   createContext,
   lazy,
@@ -33,6 +12,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentType,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -81,15 +61,12 @@ import type {
 } from "@softlans/contracts";
 import { api, HttpError } from "./api";
 
-import { ScheduleList, ScheduleForm, Classrooms } from "./Scheduling";
-import { GroupsList, GroupForm, GroupDetail } from "./Groups";
-import { StudentsList, StudentDetail, StudentForm } from "./Students";
-
 const roleNames: Record<Role, string> = {
   super_admin: "Super administrator",
   business_owner: "Markaz egasi",
   admin: "Administrator",
   teacher: "O‘qituvchi",
+  student: "O‘quvchi",
 };
 function uzbekDate(value: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -117,11 +94,103 @@ function uzbekDate(value: Date) {
   return `${part("day")} ${months[Number(part("month")) - 1]}, ${part("year")}`;
 }
 const ManagementReports = lazy(() =>
-  import("./ManagementReports").then((m) => ({ default: m.ManagementReports })),
+  import("./features/reports/ManagementReports").then((m) => ({
+    default: m.ManagementReports,
+  })),
 );
 const FinancialReports = lazy(() =>
-  import("./FinancialReports").then((m) => ({ default: m.FinancialReports })),
+  import("./features/reports/FinancialReports").then((m) => ({
+    default: m.FinancialReports,
+  })),
 );
+/** Loads one named export on demand so each screen ships in its own chunk. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- props are inferred per component
+function lazyNamed<M extends Record<K, ComponentType<any>>, K extends keyof M>(
+  load: () => Promise<M>,
+  name: K,
+) {
+  return lazy<M[K]>(async () => ({ default: (await load())[name] }));
+}
+const students = () => import("./features/students/Students");
+const StudentsList = lazyNamed(students, "StudentsList");
+const StudentDetail = lazyNamed(students, "StudentDetail");
+const StudentForm = lazyNamed(students, "StudentForm");
+const StudentImport = lazyNamed(
+  () => import("./features/students/StudentImport"),
+  "StudentImport",
+);
+const StudentPortal = lazyNamed(
+  () => import("./features/students/StudentPortal"),
+  "StudentPortal",
+);
+const groups = () => import("./features/groups/Groups");
+const GroupsList = lazyNamed(groups, "GroupsList");
+const GroupForm = lazyNamed(groups, "GroupForm");
+const GroupDetail = lazyNamed(groups, "GroupDetail");
+const scheduling = () => import("./features/schedules/Scheduling");
+const ScheduleList = lazyNamed(scheduling, "ScheduleList");
+const ScheduleForm = lazyNamed(scheduling, "ScheduleForm");
+const Classrooms = lazyNamed(scheduling, "Classrooms");
+const attendance = () => import("./features/attendance/Attendance");
+const Attendance = lazyNamed(attendance, "Attendance");
+const AttendanceMark = lazyNamed(attendance, "AttendanceMark");
+const AttendanceStats = lazyNamed(attendance, "AttendanceStats");
+const DailyReports = lazyNamed(
+  () => import("./features/attendance/DailyReports"),
+  "DailyReports",
+);
+const billing = () => import("./features/billing/Billing");
+const Billing = lazyNamed(billing, "Billing");
+const FinancialStats = lazyNamed(billing, "FinancialStats");
+const debts = () => import("./features/billing/Debts");
+const Debts = lazyNamed(debts, "Debts");
+const DebtStats = lazyNamed(debts, "DebtStats");
+const Expenses = lazyNamed(
+  () => import("./features/cash/Expenses"),
+  "Expenses",
+);
+const payroll = () => import("./features/payroll/Payroll");
+const PayrollPage = lazyNamed(payroll, "PayrollPage");
+const PayrollDetail = lazyNamed(payroll, "PayrollDetail");
+const leads = () => import("./features/leads/Leads");
+const LeadsList = lazyNamed(leads, "LeadsList");
+const LeadForm = lazyNamed(leads, "LeadForm");
+const LeadDetail = lazyNamed(leads, "LeadDetail");
+const TrialLessons = lazyNamed(leads, "TrialLessons");
+const FollowUps = lazyNamed(leads, "FollowUps");
+const LeadAnalytics = lazyNamed(leads, "LeadAnalytics");
+const LeadKpis = lazyNamed(leads, "LeadKpis");
+const saas = () => import("./features/saas/Saas");
+const TenantSubscription = lazyNamed(saas, "TenantSubscription");
+const SubscriptionBanner = lazyNamed(saas, "SubscriptionBanner");
+const onboarding = () => import("./features/saas/Onboarding");
+const Onboarding = lazyNamed(onboarding, "Onboarding");
+const SetupChecklist = lazyNamed(onboarding, "SetupChecklist");
+const SuperAdminLayout = lazyNamed(
+  () => import("./features/saas/SuperAdmin"),
+  "SuperAdminLayout",
+);
+const Registration = lazyNamed(
+  () => import("./features/auth/Registration"),
+  "Registration",
+);
+const Notifications = lazyNamed(
+  () => import("./features/notifications/Notifications"),
+  "Notifications",
+);
+const TelegramSettings = lazyNamed(
+  () => import("./features/notifications/Telegram"),
+  "TelegramSettings",
+);
+const DashboardAnalytics = lazyNamed(
+  () => import("./components/DashboardAnalytics"),
+  "DashboardAnalytics",
+);
+const DashboardStudents = lazyNamed(
+  () => import("./components/DashboardStudents"),
+  "DashboardStudents",
+);
+const routeFallback = <p role="status">Yuklanmoqda…</p>;
 const AuthContext = createContext<{
   session: SessionView;
   setSession: (s: SessionView | null) => void;
@@ -213,7 +282,10 @@ function AuthPage({
         register ? "/auth/register" : "/auth/login",
         { method: "POST", body: JSON.stringify(data) },
       );
-      if ("mfaRequired" in result) { setChallenge(true); return; }
+      if ("mfaRequired" in result) {
+        setChallenge(true);
+        return;
+      }
       onSession(result);
       navigate("/");
     } catch (e) {
@@ -222,7 +294,16 @@ function AuthPage({
       setBusy(false);
     }
   }
-  if (challenge) return <MfaLoginChallenge onCancel={() => setChallenge(false)} onSession={s => { onSession(s); navigate("/"); }} />;
+  if (challenge)
+    return (
+      <MfaLoginChallenge
+        onCancel={() => setChallenge(false)}
+        onSession={(s) => {
+          onSession(s);
+          navigate("/");
+        }}
+      />
+    );
   return (
     <main className="auth-page">
       <section className="auth-story">
@@ -315,69 +396,87 @@ function AuthPage({
               ? "Markazingiz uchun hisob oching va jamoangizni birlashtiring."
               : "Hisobingizga kiring va markazingiz ishini davom ettiring."}
           </p>
-          {!register && passwordUpdated && <div className="success-note" role="status">Parolingiz yangilandi. Barcha sessiyalar tugatildi. Yangi parol bilan kiring.</div>}
-          {register ? <Registration onSession={s => { onSession(s); navigate("/onboarding"); }} /> : <form onSubmit={submit} className="auth-form">
-            {register && (
-              <>
-                <label htmlFor="centerName">O‘quv markazi nomi</label>
-                <div className="input-wrap">
-                  <Building2 size={17} />
-                  <input
-                    id="centerName"
-                    name="centerName"
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    autoComplete="organization"
-                    placeholder="Masalan, Kelajak Academy"
-                  />
-                </div>
-                <label htmlFor="name">Ism va familiya</label>
-                <div className="input-wrap">
-                  <Users size={17} />
-                  <input
-                    id="name"
-                    name="name"
-                    required
-                    minLength={2}
-                    maxLength={100}
-                    autoComplete="name"
-                    placeholder="Ism va familiyangiz"
-                  />
-                </div>
-              </>
-            )}
-            <label htmlFor="email">Email manzili</label>
-            <div className="input-wrap">
-              <Mail size={17} />
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                maxLength={254}
-                autoComplete="email"
-                placeholder="siz@markaz.uz"
-              />
+          {!register && passwordUpdated && (
+            <div className="success-note" role="status">
+              Parolingiz yangilandi. Barcha sessiyalar tugatildi. Yangi parol
+              bilan kiring.
             </div>
-            <label htmlFor="password">Parol</label>
-            <Password
-              minLength={register ? 12 : undefined}
-              autoComplete={register ? "new-password" : "current-password"}
-            />
-            {!register && <Link to="/forgot-password">Parolni unutdingizmi?</Link>}
-            {error && <Notice>{error}</Notice>}
-            <button className="button primary auth-submit" disabled={busy}>
-              {busy ? (
-                <Spinner />
-              ) : (
+          )}
+          {register ? (
+            <Suspense fallback={routeFallback}>
+              <Registration
+                onSession={(s) => {
+                  onSession(s);
+                  navigate("/onboarding");
+                }}
+              />
+            </Suspense>
+          ) : (
+            <form onSubmit={submit} className="auth-form">
+              {register && (
                 <>
-                  {register ? "Markaz hisobini yaratish" : "Hisobga kirish"}
-                  <ArrowRight size={18} />
+                  <label htmlFor="centerName">O‘quv markazi nomi</label>
+                  <div className="input-wrap">
+                    <Building2 size={17} />
+                    <input
+                      id="centerName"
+                      name="centerName"
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      autoComplete="organization"
+                      placeholder="Masalan, Kelajak Academy"
+                    />
+                  </div>
+                  <label htmlFor="name">Ism va familiya</label>
+                  <div className="input-wrap">
+                    <Users size={17} />
+                    <input
+                      id="name"
+                      name="name"
+                      required
+                      minLength={2}
+                      maxLength={100}
+                      autoComplete="name"
+                      placeholder="Ism va familiyangiz"
+                    />
+                  </div>
                 </>
               )}
-            </button>
-          </form>}
+              <label htmlFor="email">Email manzili</label>
+              <div className="input-wrap">
+                <Mail size={17} />
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  maxLength={254}
+                  autoComplete="email"
+                  placeholder="siz@markaz.uz"
+                />
+              </div>
+              <label htmlFor="password">Parol</label>
+              <Password
+                minLength={register ? 12 : undefined}
+                autoComplete={register ? "new-password" : "current-password"}
+              />
+              {!register && (
+                <Link to="/forgot-password">Parolni unutdingizmi?</Link>
+              )}
+              {error && <Notice>{error}</Notice>}
+              <button className="button primary auth-submit" disabled={busy}>
+                {busy ? (
+                  <Spinner />
+                ) : (
+                  <>
+                    {register ? "Markaz hisobini yaratish" : "Hisobga kirish"}
+                    <ArrowRight size={18} />
+                  </>
+                )}
+              </button>
+            </form>
+          )}
           <div className="secure-note">
             <ShieldCheck size={16} />
             <span>
@@ -475,7 +574,9 @@ function Shell() {
   }
   return (
     <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
-      <a className="skip-content" href="#main-content">Asosiy mazmunga o‘tish</a>
+      <a className="skip-content" href="#main-content">
+        Asosiy mazmunga o‘tish
+      </a>
       {open && (
         <button
           className="sidebar-overlay"
@@ -518,127 +619,216 @@ function Shell() {
         </div>
         <span className="nav-label">ASOSIY MENYU</span>
         <nav aria-label="Asosiy menyu">
-          <NavLink to="/" aria-label="Bosh sahifa" end onClick={() => setOpen(false)}>
+          <NavLink
+            to="/"
+            aria-label="Bosh sahifa"
+            end
+            onClick={() => setOpen(false)}
+          >
             <LayoutDashboard size={19} />
             Bosh sahifa
           </NavLink>
           {canManage && (
-            <NavLink to="/billing" aria-label="To‘lovlar" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/billing"
+              aria-label="To‘lovlar"
+              onClick={() => setOpen(false)}
+            >
               <Layers size={19} />
               To‘lovlar
             </NavLink>
           )}
           {canManage && (
-            <NavLink to="/expenses" aria-label="Xarajatlar" onClick={() => setOpen(false)}>
-              <Layers size={19} />Xarajatlar
+            <NavLink
+              to="/expenses"
+              aria-label="Xarajatlar"
+              onClick={() => setOpen(false)}
+            >
+              <Layers size={19} />
+              Xarajatlar
             </NavLink>
           )}
           {session.user.role === "business_owner" && (
-            <NavLink to="/cash/accounts" aria-label="Kassa va bank hisoblari" onClick={() => setOpen(false)}>
-              <Layers size={19} />Kassa va bank hisoblari
+            <NavLink
+              to="/cash/accounts"
+              aria-label="Kassa va bank hisoblari"
+              onClick={() => setOpen(false)}
+            >
+              <Layers size={19} />
+              Kassa va bank hisoblari
             </NavLink>
           )}
           {session.user.role === "business_owner" && (
             <NavLink to="/reports/management" onClick={() => setOpen(false)}>
-              <Layers size={19} />Foyda va pul oqimi
+              <Layers size={19} />
+              Foyda va pul oqimi
             </NavLink>
           )}
           {canManage && (
-            <NavLink to="/reports" end aria-label="Moliyaviy hisobotlar" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/reports"
+              end
+              aria-label="Moliyaviy hisobotlar"
+              onClick={() => setOpen(false)}
+            >
               <Layers size={19} />
               Moliyaviy hisobotlar
             </NavLink>
           )}
           {canManage && (
-            <NavLink to="/debts" aria-label="Qarzdorlar" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/debts"
+              aria-label="Qarzdorlar"
+              onClick={() => setOpen(false)}
+            >
               <Layers size={19} />
               Qarzdorlar
             </NavLink>
           )}
           {canManage && (
-            <NavLink to="/team" aria-label="Jamoa" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/team"
+              aria-label="Jamoa"
+              onClick={() => setOpen(false)}
+            >
               <Users size={19} />
               Jamoa
             </NavLink>
           )}
           {canManage && (
-            <NavLink to="/leads" aria-label="Lead CRM" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/leads"
+              aria-label="Lead CRM"
+              onClick={() => setOpen(false)}
+            >
               <Users size={19} />
               Lead CRM
             </NavLink>
           )}
           {canManage && (
-            <NavLink to="/students" aria-label="O‘quvchilar" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/students"
+              aria-label="O‘quvchilar"
+              onClick={() => setOpen(false)}
+            >
               <GraduationCap size={19} />
               O‘quvchilar
             </NavLink>
           )}
           {session.tenant && (
-            <NavLink to="/groups" aria-label="Guruhlar" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/groups"
+              aria-label="Guruhlar"
+              onClick={() => setOpen(false)}
+            >
               <Users size={19} />
               Guruhlar
             </NavLink>
           )}
           {session.tenant && (
-            <NavLink to="/center" aria-label="Markaz ma’lumotlari" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/center"
+              aria-label="Markaz ma’lumotlari"
+              onClick={() => setOpen(false)}
+            >
               <Building2 size={19} />
               Markaz ma’lumotlari
             </NavLink>
           )}
           {session.tenant && (
-            <NavLink to="/attendance" aria-label="Davomat" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/attendance"
+              aria-label="Davomat"
+              onClick={() => setOpen(false)}
+            >
               <CheckCheck size={19} />
               Davomat
             </NavLink>
           )}
           {session.tenant && (
-            <NavLink to="/schedules" aria-label="Dars jadvali" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/schedules"
+              aria-label="Dars jadvali"
+              onClick={() => setOpen(false)}
+            >
               <Layers size={19} />
               Dars jadvali
             </NavLink>
           )}
           {session.tenant && (
-            <NavLink to="/schedules/weekly" aria-label="Haftalik kalendar" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/schedules/weekly"
+              aria-label="Haftalik kalendar"
+              onClick={() => setOpen(false)}
+            >
               <Layers size={19} />
               Haftalik kalendar
             </NavLink>
           )}
           {canManage && (
-            <NavLink to="/classrooms" aria-label="Xonalar" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/classrooms"
+              aria-label="Xonalar"
+              onClick={() => setOpen(false)}
+            >
               <Building2 size={19} />
               Xonalar
             </NavLink>
           )}
           {["business_owner", "teacher"].includes(session.user.role) && (
-            <NavLink to="/payroll" aria-label="O‘qituvchilar maoshi" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/payroll"
+              aria-label="O‘qituvchilar maoshi"
+              onClick={() => setOpen(false)}
+            >
               <Users size={18} /> O‘qituvchilar maoshi
             </NavLink>
           )}
           {session.user.role === "business_owner" && (
-            <NavLink to="/daily-reports" aria-label="Kunlik hisobotlar" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/daily-reports"
+              aria-label="Kunlik hisobotlar"
+              onClick={() => setOpen(false)}
+            >
               Kunlik hisobotlar
             </NavLink>
           )}
           {session.tenant && (
             <>
               {canManage && (
-                <NavLink to="/notifications" aria-label="Telegram xabarnomalari" onClick={() => setOpen(false)}>
+                <NavLink
+                  to="/notifications"
+                  aria-label="Telegram xabarnomalari"
+                  onClick={() => setOpen(false)}
+                >
                   Telegram xabarnomalari
                 </NavLink>
               )}
-              <NavLink to="/settings/telegram" aria-label="Sozlamalar · Telegram" onClick={() => setOpen(false)}>
+              <NavLink
+                to="/settings/telegram"
+                aria-label="Sozlamalar · Telegram"
+                onClick={() => setOpen(false)}
+              >
                 <Settings2 size={19} />
                 Sozlamalar · Telegram
               </NavLink>
             </>
           )}
           {session.user.role === "business_owner" && (
-            <NavLink to="/settings/subscription" aria-label="Obuna" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/settings/subscription"
+              aria-label="Obuna"
+              onClick={() => setOpen(false)}
+            >
               <Layers size={19} />
               Sozlamalar · Obuna va tariflar
             </NavLink>
           )}
-          <NavLink to="/account" aria-label="Hisobim" onClick={() => setOpen(false)}>
+          <NavLink
+            to="/account"
+            aria-label="Hisobim"
+            onClick={() => setOpen(false)}
+          >
             <Settings2 size={19} />
             Hisobim
           </NavLink>
@@ -678,8 +868,21 @@ function Shell() {
       <div className="app-main" inert={mobile && open}>
         <header className="topbar">
           <div className="topbar-left">
-            <button type="button" className="desktop-collapse icon-button" aria-controls="app-sidebar" aria-expanded={!collapsed} aria-label={collapsed ? "Menyuni kengaytirish" : "Menyuni yig‘ish"} onClick={() => setCollapsed(!collapsed)}>
-              {collapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+            <button
+              type="button"
+              className="desktop-collapse icon-button"
+              aria-controls="app-sidebar"
+              aria-expanded={!collapsed}
+              aria-label={
+                collapsed ? "Menyuni kengaytirish" : "Menyuni yig‘ish"
+              }
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              {collapsed ? (
+                <ChevronRight size={20} />
+              ) : (
+                <ChevronLeft size={20} />
+              )}
             </button>
             <button
               ref={menuButton}
@@ -704,233 +907,303 @@ function Shell() {
           </span>
         </header>
         <main id="main-content" className="page-content" tabIndex={-1}>
-          {session.tenant && <SubscriptionBanner owner={session.user.role === "business_owner"} />}
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            {canManage && ["/expenses", "/expenses/new", "/expenses/:id"].map(path => (
-              <Route key={path} path={path} element={<Expenses owner={session.user.role === "business_owner"} />} />
-            ))}
-            {session.user.role === "business_owner" && [
-              "/expenses/categories", "/cash/accounts", "/cash/movements", "/cash/daily",
-            ].map(path => <Route key={path} path={path} element={<Expenses owner />} />)}
-            {session.user.role === "business_owner" && (
-              <Route path="/onboarding" element={
-                <Onboarding onCenterSaved={name => setSession({
-                  ...session,
-                  tenant: session.tenant ? { ...session.tenant, name } : null,
-                })} />
-              } />
-            )}
-            <Route
-              path="/super-admin/*"
-              element={
-                <section className="panel">
-                  <h1>Bu sahifaga kirish uchun ruxsat yo‘q.</h1>
-                  <Link className="button light" to="/">
-                    Bosh sahifaga qaytish
-                  </Link>
-                </section>
-              }
-            />
-            {canManage && (
-              <>
-                <Route path="/leads" element={<LeadsList />} />
-                <Route
-                  path="/leads/pipeline"
-                  element={<LeadsList pipeline />}
-                />
-                <Route path="/leads/new" element={<LeadForm />} />
-                <Route path="/leads/:id/edit" element={<LeadForm edit />} />
-                <Route path="/leads/:id" element={<LeadDetail />} />
-                <Route path="/leads/analytics" element={<LeadAnalytics />} />
-                <Route path="/trial-lessons" element={<TrialLessons />} />
-                <Route path="/follow-ups" element={<FollowUps />} />
-              </>
-            )}
-            {["business_owner", "teacher"].includes(session.user.role) && (
-              <>
-                <Route
-                  path="/payroll"
-                  element={
-                    <PayrollPage
-                      owner={session.user.role === "business_owner"}
-                    />
-                  }
-                />
-                <Route
-                  path="/payroll/:id"
-                  element={
-                    <PayrollDetail
-                      owner={session.user.role === "business_owner"}
-                    />
-                  }
-                />
-              </>
-            )}
-            {session.user.role === "business_owner" && (
-              <Route
-                path="/payroll/settings"
-                element={<PayrollPage owner settings />}
+          {session.tenant && (
+            <Suspense fallback={null}>
+              <SubscriptionBanner
+                owner={session.user.role === "business_owner"}
               />
-            )}
-            {session.tenant && (
-              <>
-                <Route path="/attendance" element={<Attendance />} />
-                <Route path="/attendance/today" element={<Attendance />} />
-                <Route
-                  path="/attendance/history"
-                  element={<Attendance history />}
-                />
-                <Route
-                  path="/attendance/groups/:groupId"
-                  element={<Attendance history />}
-                />
-                <Route
-                  path="/attendance/students/:studentId"
-                  element={<Attendance history />}
-                />
-                <Route
-                  path="/attendance/sessions/:id"
-                  element={<AttendanceMark manage={canManage} />}
-                />
-              </>
-            )}
-
-            {session.user.role === "business_owner" && (
-              <Route
-                path="/reports/management"
-                element={
-                  <Suspense fallback={<p role="status">Yuklanmoqda…</p>}>
-                    <ManagementReports />
-                  </Suspense>
-                }
-              />
-            )}
-            {canManage && (
-              <>
-                <Route
-                  path="/reports"
-                  element={
-                    <Suspense fallback={<p role="status">Yuklanmoqda…</p>}>
-                      <FinancialReports />
-                    </Suspense>
-                  }
-                />
-                <Route path="/debts" element={<Debts />} />
-                <Route path="/debts/overdue" element={<Debts overdue />} />
-                <Route path="/debts/groups" element={<Debts groups />} />
-                <Route path="/debts/students/:id" element={<Debts />} />
-                <Route
-                  path="/billing"
-                  element={
-                    <Billing owner={session.user.role === "business_owner"} />
-                  }
-                />
-                <Route
-                  path="/billing/history"
-                  element={
-                    <Billing
-                      owner={session.user.role === "business_owner"}
-                      history
-                    />
-                  }
-                />
-                <Route
-                  path="/students/:id/finance"
-                  element={
-                    <Billing owner={session.user.role === "business_owner"} />
-                  }
-                />
-                <Route
-                  path="/students/:id/finance/history"
-                  element={
-                    <Billing
-                      owner={session.user.role === "business_owner"}
-                      history
-                    />
-                  }
-                />
-              </>
-            )}
-            {canManage && <Route path="/team" element={<Team />} />}
-            {canManage && (
-              <>
-                <Route path="/students" element={<StudentsList />} />
-                <Route path="/students/import" element={<StudentImport />} />
-                <Route path="/students/new" element={<StudentForm />} />
-                <Route path="/students/:id" element={<StudentDetail />} />
-                <Route
-                  path="/students/:id/edit"
-                  element={<StudentForm edit />}
-                />
-              </>
-            )}
-            {session.tenant && (
-              <Route
-                path="/groups"
-                element={<GroupsList manage={canManage} />}
-              />
-            )}
-            {session.tenant && (
-              <Route
-                path="/groups/:id"
-                element={<GroupDetail manage={canManage} />}
-              />
-            )}
-            {canManage && <Route path="/groups/new" element={<GroupForm />} />}
-            {canManage && (
-              <Route path="/groups/:id/edit" element={<GroupForm edit />} />
-            )}
-            {session.tenant && <Route path="/center" element={<Center />} />}
-            {session.tenant && (
-              <Route
-                path="/schedules"
-                element={<ScheduleList manage={canManage} />}
-              />
-            )}
-            {session.tenant && (
-              <Route
-                path="/schedules/weekly"
-                element={<ScheduleList manage={canManage} weekly />}
-              />
-            )}
-            {canManage && (
-              <Route path="/schedules/new" element={<ScheduleForm />} />
-            )}
-            {canManage && (
-              <Route
-                path="/schedules/:id/edit"
-                element={<ScheduleForm edit />}
-              />
-            )}
-            {canManage && <Route path="/classrooms" element={<Classrooms />} />}
-            {session.tenant && (
-              <>
-                {canManage && (
+            </Suspense>
+          )}
+          <Suspense fallback={routeFallback}>
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              {canManage &&
+                ["/expenses", "/expenses/new", "/expenses/:id"].map((path) => (
                   <Route
-                    path="/notifications"
+                    key={path}
+                    path={path}
                     element={
-                      <Notifications
+                      <Expenses
                         owner={session.user.role === "business_owner"}
                       />
                     }
                   />
-                )}
+                ))}
+              {session.user.role === "business_owner" &&
+                [
+                  "/expenses/categories",
+                  "/cash/accounts",
+                  "/cash/movements",
+                  "/cash/daily",
+                ].map((path) => (
+                  <Route key={path} path={path} element={<Expenses owner />} />
+                ))}
+              {session.user.role === "business_owner" && (
                 <Route
-                  path="/settings/telegram"
-                  element={<TelegramSettings />}
+                  path="/onboarding"
+                  element={
+                    <Onboarding
+                      onCenterSaved={(name) =>
+                        setSession({
+                          ...session,
+                          tenant: session.tenant
+                            ? { ...session.tenant, name }
+                            : null,
+                        })
+                      }
+                    />
+                  }
                 />
-              </>
-            )}
-            {session.user.role === "business_owner" && (
-              <Route path="/daily-reports" element={<DailyReports />} />
-            )}
-            <Route path="/settings/subscription" element={session.user.role === "business_owner" ? <TenantSubscription /> : <section className="panel"><h1>Obunani faqat markaz egasi boshqaradi.</h1><Link className="button light" to="/account">Hisobimga qaytish</Link></section>} />
-            <Route path="/account" element={<Account />} />
-            <Route path="/account/security" element={<SecuritySettings onSignedOut={() => setSession(null)} />} />
-            <Route path="/account/change-password" element={<><PageHeading eyebrow="SHAXSIY MAYDON" title="Hisob xavfsizligi" description="Parolingiz va hisobingizni himoyalang." /><PasswordSecurity mode="change" onSignedOut={onPasswordUpdated} /></>} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              )}
+              <Route
+                path="/super-admin/*"
+                element={
+                  <section className="panel">
+                    <h1>Bu sahifaga kirish uchun ruxsat yo‘q.</h1>
+                    <Link className="button light" to="/">
+                      Bosh sahifaga qaytish
+                    </Link>
+                  </section>
+                }
+              />
+              {canManage && (
+                <>
+                  <Route path="/leads" element={<LeadsList />} />
+                  <Route
+                    path="/leads/pipeline"
+                    element={<LeadsList pipeline />}
+                  />
+                  <Route path="/leads/new" element={<LeadForm />} />
+                  <Route path="/leads/:id/edit" element={<LeadForm edit />} />
+                  <Route path="/leads/:id" element={<LeadDetail />} />
+                  <Route path="/leads/analytics" element={<LeadAnalytics />} />
+                  <Route path="/trial-lessons" element={<TrialLessons />} />
+                  <Route path="/follow-ups" element={<FollowUps />} />
+                </>
+              )}
+              {["business_owner", "teacher"].includes(session.user.role) && (
+                <>
+                  <Route
+                    path="/payroll"
+                    element={
+                      <PayrollPage
+                        owner={session.user.role === "business_owner"}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/payroll/:id"
+                    element={
+                      <PayrollDetail
+                        owner={session.user.role === "business_owner"}
+                      />
+                    }
+                  />
+                </>
+              )}
+              {session.user.role === "business_owner" && (
+                <Route
+                  path="/payroll/settings"
+                  element={<PayrollPage owner settings />}
+                />
+              )}
+              {session.tenant && (
+                <>
+                  <Route path="/attendance" element={<Attendance />} />
+                  <Route path="/attendance/today" element={<Attendance />} />
+                  <Route
+                    path="/attendance/history"
+                    element={<Attendance history />}
+                  />
+                  <Route
+                    path="/attendance/groups/:groupId"
+                    element={<Attendance history />}
+                  />
+                  <Route
+                    path="/attendance/students/:studentId"
+                    element={<Attendance history />}
+                  />
+                  <Route
+                    path="/attendance/sessions/:id"
+                    element={<AttendanceMark manage={canManage} />}
+                  />
+                </>
+              )}
+
+              {session.user.role === "business_owner" && (
+                <Route
+                  path="/reports/management"
+                  element={
+                    <Suspense fallback={<p role="status">Yuklanmoqda…</p>}>
+                      <ManagementReports />
+                    </Suspense>
+                  }
+                />
+              )}
+              {canManage && (
+                <>
+                  <Route
+                    path="/reports"
+                    element={
+                      <Suspense fallback={<p role="status">Yuklanmoqda…</p>}>
+                        <FinancialReports />
+                      </Suspense>
+                    }
+                  />
+                  <Route path="/debts" element={<Debts />} />
+                  <Route path="/debts/overdue" element={<Debts overdue />} />
+                  <Route path="/debts/groups" element={<Debts groups />} />
+                  <Route path="/debts/students/:id" element={<Debts />} />
+                  <Route
+                    path="/billing"
+                    element={
+                      <Billing owner={session.user.role === "business_owner"} />
+                    }
+                  />
+                  <Route
+                    path="/billing/history"
+                    element={
+                      <Billing
+                        owner={session.user.role === "business_owner"}
+                        history
+                      />
+                    }
+                  />
+                  <Route
+                    path="/students/:id/finance"
+                    element={
+                      <Billing owner={session.user.role === "business_owner"} />
+                    }
+                  />
+                  <Route
+                    path="/students/:id/finance/history"
+                    element={
+                      <Billing
+                        owner={session.user.role === "business_owner"}
+                        history
+                      />
+                    }
+                  />
+                </>
+              )}
+              {canManage && <Route path="/team" element={<Team />} />}
+              {canManage && (
+                <>
+                  <Route path="/students" element={<StudentsList />} />
+                  <Route path="/students/import" element={<StudentImport />} />
+                  <Route path="/students/new" element={<StudentForm />} />
+                  <Route path="/students/:id" element={<StudentDetail />} />
+                  <Route
+                    path="/students/:id/edit"
+                    element={<StudentForm edit />}
+                  />
+                </>
+              )}
+              {session.tenant && (
+                <Route
+                  path="/groups"
+                  element={<GroupsList manage={canManage} />}
+                />
+              )}
+              {session.tenant && (
+                <Route
+                  path="/groups/:id"
+                  element={<GroupDetail manage={canManage} />}
+                />
+              )}
+              {canManage && (
+                <Route path="/groups/new" element={<GroupForm />} />
+              )}
+              {canManage && (
+                <Route path="/groups/:id/edit" element={<GroupForm edit />} />
+              )}
+              {session.tenant && <Route path="/center" element={<Center />} />}
+              {session.tenant && (
+                <Route
+                  path="/schedules"
+                  element={<ScheduleList manage={canManage} />}
+                />
+              )}
+              {session.tenant && (
+                <Route
+                  path="/schedules/weekly"
+                  element={<ScheduleList manage={canManage} weekly />}
+                />
+              )}
+              {canManage && (
+                <Route path="/schedules/new" element={<ScheduleForm />} />
+              )}
+              {canManage && (
+                <Route
+                  path="/schedules/:id/edit"
+                  element={<ScheduleForm edit />}
+                />
+              )}
+              {canManage && (
+                <Route path="/classrooms" element={<Classrooms />} />
+              )}
+              {session.tenant && (
+                <>
+                  {canManage && (
+                    <Route
+                      path="/notifications"
+                      element={
+                        <Notifications
+                          owner={session.user.role === "business_owner"}
+                        />
+                      }
+                    />
+                  )}
+                  <Route
+                    path="/settings/telegram"
+                    element={<TelegramSettings />}
+                  />
+                </>
+              )}
+              {session.user.role === "business_owner" && (
+                <Route path="/daily-reports" element={<DailyReports />} />
+              )}
+              <Route
+                path="/settings/subscription"
+                element={
+                  session.user.role === "business_owner" ? (
+                    <TenantSubscription />
+                  ) : (
+                    <section className="panel">
+                      <h1>Obunani faqat markaz egasi boshqaradi.</h1>
+                      <Link className="button light" to="/account">
+                        Hisobimga qaytish
+                      </Link>
+                    </section>
+                  )
+                }
+              />
+              <Route path="/account" element={<Account />} />
+              <Route
+                path="/account/security"
+                element={
+                  <SecuritySettings onSignedOut={() => setSession(null)} />
+                }
+              />
+              <Route
+                path="/account/change-password"
+                element={
+                  <>
+                    <PageHeading
+                      eyebrow="SHAXSIY MAYDON"
+                      title="Hisob xavfsizligi"
+                      description="Parolingiz va hisobingizni himoyalang."
+                    />
+                    <PasswordSecurity
+                      mode="change"
+                      onSignedOut={onPasswordUpdated}
+                    />
+                  </>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
           <footer className="page-footer">
             <Logo />
             <span>Ta’limni rivojlantirish uchun yaratilgan.</span>
@@ -972,7 +1245,11 @@ function Dashboard() {
       >
         <span className="date-chip">{date}</span>
       </PageHeading>
-      {session.user.role === "business_owner" && <SetupChecklist />}
+      {session.user.role === "business_owner" && (
+        <Suspense fallback={null}>
+          <SetupChecklist />
+        </Suspense>
+      )}
       {error ? (
         <Notice>
           {error}{" "}
@@ -986,131 +1263,175 @@ function Dashboard() {
         </div>
       ) : (
         <div className="stats-grid dashboard-primary-stats">
-          <Stat title="Faol o‘quvchilar" value={data.students?.active} icon={<GraduationCap size={24} />} note="Ta’limni davom ettirayotganlar" />
-          <Stat title="Faol guruhlar" value={data.groups?.active} icon={<Users size={24} />} note="Amaldagi guruhlar" />
-          <Stat title="Bugungi darslar" value={data.scheduling?.todayLessons} icon={<BookOpen size={24} />} note="Asia/Tashkent · bugun" />
-          {owner && <Stat title="Oylik tushum" value={data.financial ? new Intl.NumberFormat('uz-UZ', {notation:'compact'}).format(data.financial.receivedAmount) + ' UZS' : null} icon={<Layers size={24} />} note={data.financial?.month ?? 'Joriy oy'} />}
-        </div>
-      )}
-      {data && <DashboardAnalytics financial={owner && !!data.financial} attendance={data.attendance} />}
-      {owner && data?.students && <DashboardStudents />}
-      {data && <details className="dashboard-details panel"><summary>Barcha ko‘rsatkichlar · jamoa, o‘quvchilar va moliya</summary>
-        <div className="stats-grid">
-          <Stat
-            title={platform ? "Faol markazlar" : "Jamoa a’zolari"}
-            value={platform ? data.tenantCount : data.teamCount}
-            icon={<Users size={21} />}
-            note={
-              platform
-                ? "Platformadagi o‘quv markazlari"
-                : owner
-                  ? "Markazingizdagi faol hisoblar"
-                  : "Jamoa ma’lumotlari rahbariyat uchun"
-            }
-          />
-          <Stat
-            title={platform ? "Faol foydalanuvchilar" : "Administratorlar"}
-            value={platform ? data.teamCount : data.adminCount}
-            icon={<ShieldCheck size={21} />}
-            note={
-              platform
-                ? "Markazlardagi faol hisoblar"
-                : "Markaz boshqaruvi jamoasi"
-            }
-          />
-          <Stat
-            title={platform ? "Sizning rolingiz" : "O‘qituvchilar"}
-            value={platform ? "Super admin" : data.teacherCount}
-            icon={<GraduationCap size={23} />}
-            note={
-              platform
-                ? "Platforma darajasidagi kirish"
-                : "Ta’lim beruvchi jamoa"
-            }
-          />
-        </div>
-      {owner && data?.students && (
-        <div className="stats-grid student-stats">
-          <Stat
-            title="Jami o‘quvchilar"
-            value={data.students.total}
-            icon={<GraduationCap size={21} />}
-            note="Arxivlanganlar bilan birga"
-          />
           <Stat
             title="Faol o‘quvchilar"
-            value={data.students.active}
-            icon={<Users size={21} />}
+            value={data.students?.active}
+            icon={<GraduationCap size={24} />}
             note="Ta’limni davom ettirayotganlar"
           />
           <Stat
-            title="To‘xtatilgan o‘quvchilar"
-            value={data.students.paused}
-            icon={<Users size={21} />}
-            note="Vaqtincha tanaffusdagi o‘quvchilar"
-          />
-          <Stat
-            title="Yaqinda qabul qilinganlar"
-            value={data.students.recent}
-            icon={<Plus size={21} />}
-            note="Oxirgi 30 kun ichida"
-          />
-        </div>
-      )}
-      {owner && data?.groups && (
-        <div className="stats-grid">
-          <Stat
-            title="Jami guruhlar"
-            value={data.groups.total}
-            icon={<Users size={21} />}
-            note="Arxivlanganlar bilan birga"
-          />
-          <Stat
             title="Faol guruhlar"
-            value={data.groups.active}
-            icon={<Users size={21} />}
+            value={data.groups?.active}
+            icon={<Users size={24} />}
             note="Amaldagi guruhlar"
           />
           <Stat
-            title="Faol a’zoliklar"
-            value={data.groups.activeMemberships}
-            icon={<GraduationCap size={21} />}
-            note="Guruhlardagi faol a’zoliklar"
-          />
-        </div>
-      )}
-      {data?.attendance && <AttendanceStats data={data.attendance} />}
-      {data?.financial && <FinancialStats data={data.financial} />}
-      {data?.debts && <DebtStats data={data.debts} />}
-      {data?.scheduling && (
-        <div className="stats-grid">
-          <Stat
             title="Bugungi darslar"
-            value={data.scheduling.todayLessons}
-            icon={<Layers />}
-            note="Asia/Tashkent"
+            value={data.scheduling?.todayLessons}
+            icon={<BookOpen size={24} />}
+            note="Asia/Tashkent · bugun"
           />
-          <Stat
-            title="Faol xonalar"
-            value={data.scheduling.activeClassrooms}
-            icon={<Building2 />}
-            note="Markaz doirasida"
-          />
-          <Stat
-            title="Haftalik darslar"
-            value={data.scheduling.weeklyLessons}
-            icon={<Layers />}
-            note="Joriy hafta"
-          />
+          {owner && (
+            <Stat
+              title="Oylik tushum"
+              value={
+                data.financial
+                  ? new Intl.NumberFormat("uz-UZ", {
+                      notation: "compact",
+                    }).format(data.financial.receivedAmount) + " UZS"
+                  : null
+              }
+              icon={<Layers size={24} />}
+              note={data.financial?.month ?? "Joriy oy"}
+            />
+          )}
         </div>
       )}
-      {owner && data?.leads && (
-        <section aria-label="Lead CRM ko‘rsatkichlari">
-          <h2>Lead CRM</h2>
-          <LeadKpis data={data.leads} />
-        </section>
+      <Suspense fallback={null}>
+        {data && (
+          <DashboardAnalytics
+            financial={owner && !!data.financial}
+            attendance={data.attendance}
+          />
+        )}
+        {owner && data?.students && <DashboardStudents />}
+      </Suspense>
+      {data && (
+        <details className="dashboard-details panel">
+          <summary>
+            Barcha ko‘rsatkichlar · jamoa, o‘quvchilar va moliya
+          </summary>
+          <div className="stats-grid">
+            <Stat
+              title={platform ? "Faol markazlar" : "Jamoa a’zolari"}
+              value={platform ? data.tenantCount : data.teamCount}
+              icon={<Users size={21} />}
+              note={
+                platform
+                  ? "Platformadagi o‘quv markazlari"
+                  : owner
+                    ? "Markazingizdagi faol hisoblar"
+                    : "Jamoa ma’lumotlari rahbariyat uchun"
+              }
+            />
+            <Stat
+              title={platform ? "Faol foydalanuvchilar" : "Administratorlar"}
+              value={platform ? data.teamCount : data.adminCount}
+              icon={<ShieldCheck size={21} />}
+              note={
+                platform
+                  ? "Markazlardagi faol hisoblar"
+                  : "Markaz boshqaruvi jamoasi"
+              }
+            />
+            <Stat
+              title={platform ? "Sizning rolingiz" : "O‘qituvchilar"}
+              value={platform ? "Super admin" : data.teacherCount}
+              icon={<GraduationCap size={23} />}
+              note={
+                platform
+                  ? "Platforma darajasidagi kirish"
+                  : "Ta’lim beruvchi jamoa"
+              }
+            />
+          </div>
+          {owner && data?.students && (
+            <div className="stats-grid student-stats">
+              <Stat
+                title="Jami o‘quvchilar"
+                value={data.students.total}
+                icon={<GraduationCap size={21} />}
+                note="Arxivlanganlar bilan birga"
+              />
+              <Stat
+                title="Faol o‘quvchilar"
+                value={data.students.active}
+                icon={<Users size={21} />}
+                note="Ta’limni davom ettirayotganlar"
+              />
+              <Stat
+                title="To‘xtatilgan o‘quvchilar"
+                value={data.students.paused}
+                icon={<Users size={21} />}
+                note="Vaqtincha tanaffusdagi o‘quvchilar"
+              />
+              <Stat
+                title="Yaqinda qabul qilinganlar"
+                value={data.students.recent}
+                icon={<Plus size={21} />}
+                note="Oxirgi 30 kun ichida"
+              />
+            </div>
+          )}
+          {owner && data?.groups && (
+            <div className="stats-grid">
+              <Stat
+                title="Jami guruhlar"
+                value={data.groups.total}
+                icon={<Users size={21} />}
+                note="Arxivlanganlar bilan birga"
+              />
+              <Stat
+                title="Faol guruhlar"
+                value={data.groups.active}
+                icon={<Users size={21} />}
+                note="Amaldagi guruhlar"
+              />
+              <Stat
+                title="Faol a’zoliklar"
+                value={data.groups.activeMemberships}
+                icon={<GraduationCap size={21} />}
+                note="Guruhlardagi faol a’zoliklar"
+              />
+            </div>
+          )}
+          <Suspense fallback={null}>
+            {data?.attendance && <AttendanceStats data={data.attendance} />}
+            {data?.financial && <FinancialStats data={data.financial} />}
+            {data?.debts && <DebtStats data={data.debts} />}
+          </Suspense>
+          {data?.scheduling && (
+            <div className="stats-grid">
+              <Stat
+                title="Bugungi darslar"
+                value={data.scheduling.todayLessons}
+                icon={<Layers />}
+                note="Asia/Tashkent"
+              />
+              <Stat
+                title="Faol xonalar"
+                value={data.scheduling.activeClassrooms}
+                icon={<Building2 />}
+                note="Markaz doirasida"
+              />
+              <Stat
+                title="Haftalik darslar"
+                value={data.scheduling.weeklyLessons}
+                icon={<Layers />}
+                note="Joriy hafta"
+              />
+            </div>
+          )}
+          {owner && data?.leads && (
+            <section aria-label="Lead CRM ko‘rsatkichlari">
+              <h2>Lead CRM</h2>
+              <Suspense fallback={null}>
+                <LeadKpis data={data.leads} />
+              </Suspense>
+            </section>
+          )}
+        </details>
       )}
-      </details>}
       <div className="dashboard-grid">
         <section className="panel quick-panel">
           <div className="section-heading">
@@ -1506,7 +1827,10 @@ function Account() {
           <ShieldCheck size={17} /> Kirish huquqlaringiz serverda tekshiriladi.
         </div>
       </section>
-      <Link className="button primary" to="/account/security"><ShieldCheck size={18} aria-hidden="true" />Xavfsizlik sozlamalari</Link>
+      <Link className="button primary" to="/account/security">
+        <ShieldCheck size={18} aria-hidden="true" />
+        Xavfsizlik sozlamalari
+      </Link>
       <PasswordSecurity mode="change" onSignedOut={onPasswordUpdated} />
     </>
   );
@@ -1558,7 +1882,10 @@ export function App() {
   const location = useLocation();
   const [session, setSession] = useState<SessionView | null>(null);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
-  const onPasswordUpdated = (updated = false) => { setPasswordUpdated(updated); setSession(null); };
+  const onPasswordUpdated = (updated = false) => {
+    setPasswordUpdated(updated);
+    setSession(null);
+  };
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -1587,15 +1914,21 @@ export function App() {
     return () => window.removeEventListener("session-expired", expire);
   }, []);
   if (["/forgot-password", "/reset-password"].includes(location.pathname))
-    return <PasswordSecurity key={location.pathname} mode={location.pathname === "/forgot-password" ? "forgot" : "reset"} onSignedOut={onPasswordUpdated} />;
-  if (!ready)
     return (
-      <div className="app-loading">
-        <Logo />
-        <Spinner />
-        <p>Maydoningiz tayyorlanmoqda…</p>
-      </div>
+      <PasswordSecurity
+        key={location.pathname}
+        mode={location.pathname === "/forgot-password" ? "forgot" : "reset"}
+        onSignedOut={onPasswordUpdated}
+      />
     );
+  const appFallback = (
+    <div className="app-loading">
+      <Logo />
+      <Spinner />
+      <p>Maydoningiz tayyorlanmoqda…</p>
+    </div>
+  );
+  if (!ready) return appFallback;
   if (error)
     return (
       <div className="app-loading">
@@ -1608,7 +1941,23 @@ export function App() {
     );
   if (session?.user.role === "super_admin" && session.tenant === null)
     return (
-      <SuperAdminLayout session={session} onLogout={() => setSession(null)} onPasswordUpdated={onPasswordUpdated} />
+      <Suspense fallback={appFallback}>
+        <SuperAdminLayout
+          session={session}
+          onLogout={() => setSession(null)}
+          onPasswordUpdated={onPasswordUpdated}
+        />
+      </Suspense>
+    );
+  if (session?.user.role === "student")
+    return (
+      <Suspense fallback={appFallback}>
+        <StudentPortal
+          session={session}
+          onSignedOut={() => setSession(null)}
+          onPasswordUpdated={onPasswordUpdated}
+        />
+      </Suspense>
     );
   if (session)
     return (
@@ -1618,7 +1967,18 @@ export function App() {
     );
   return (
     <Routes>
-      <Route path="/login" element={<AuthPage onSession={s => { setPasswordUpdated(false); setSession(s); }} passwordUpdated={passwordUpdated} />} />
+      <Route
+        path="/login"
+        element={
+          <AuthPage
+            onSession={(s) => {
+              setPasswordUpdated(false);
+              setSession(s);
+            }}
+            passwordUpdated={passwordUpdated}
+          />
+        }
+      />
       <Route
         path="/register"
         element={<AuthPage register onSession={setSession} />}

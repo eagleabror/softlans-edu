@@ -4,25 +4,32 @@ import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { GrammyError } from "grammy";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User, Student } from "../src/models.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing-models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User, Student } from "../src/core/models.js";
+import {
+  Charge,
+  Payment,
+  PaymentReversal,
+} from "../src/billing/billing-models.js";
 import {
   Payroll,
   SalaryPayout,
   SalaryPayoutReversal,
-} from "../src/payroll-models.js";
-import { LessonSession, AttendanceRecord } from "../src/attendance-models.js";
+} from "../src/payroll/payroll-models.js";
+import {
+  LessonSession,
+  AttendanceRecord,
+} from "../src/attendance/attendance-models.js";
 import {
   TelegramIntegration,
   TelegramDispatch,
-} from "../src/telegram-models.js";
-import { DailyReportSettings } from "../src/daily-report-models.js";
+} from "../src/notifications/telegram-models.js";
+import { DailyReportSettings } from "../src/attendance/daily-report-models.js";
 import {
   NotificationJob,
   NotificationSettings,
-} from "../src/notification-models.js";
+} from "../src/notifications/notification-models.js";
 import {
   reportPeriod,
   generateDailyReport,
@@ -30,9 +37,9 @@ import {
   planDailyReports,
   enqueueDailyReport,
   dailySettingsInput,
-} from "../src/daily-reports.js";
-import { processNotification } from "../src/notifications.js";
-import { createSession } from "../src/security.js";
+} from "../src/attendance/daily-reports.js";
+import { processNotification } from "../src/notifications/notifications.js";
+import { createSession } from "../src/auth/security.js";
 const config = parseConfig({
   NODE_ENV: "test",
   APP_ORIGIN: "http://localhost:5173",
@@ -100,7 +107,8 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   // Privileged fixture cleanup also clears append-only audit collections.
-  for (const m of Object.values(mongoose.models)) await m.collection.deleteMany({});
+  for (const m of Object.values(mongoose.models))
+    await m.collection.deleteMany({});
   tenantId = (await Tenant.create({ name: "Center" }))._id;
   const user = await User.create({
     tenantId,

@@ -8,13 +8,17 @@ import {
   financialReport,
   period,
   collectionRate,
-} from "../src/analytics.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing-models.js";
-import { Tenant, User } from "../src/models.js";
-import { Group, Membership } from "../src/group-models.js";
+} from "../src/reports/analytics.js";
+import {
+  Charge,
+  Payment,
+  PaymentReversal,
+} from "../src/billing/billing-models.js";
+import { Tenant, User } from "../src/core/models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { createSession } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { createSession } from "../src/auth/security.js";
 const config = parseConfig({
   NODE_ENV: "test",
   APP_ORIGIN: "http://localhost:5173",
@@ -208,7 +212,7 @@ it("counts memberships distinctly, supports zero-charge groups, and prevents mul
   expect(d.groups.find((g) => g.id === String(second._id))?.billed).toBe(0);
 });
 it("ages debt on local calendar day boundaries, including future due dates", async () => {
-  for (const [due, bucket] of [
+  for (const [due, _bucket] of [
     ["2025-03-01", "upcoming"],
     ["2025-02-28", "upcoming"],
     ["2025-02-27", "1-7"],

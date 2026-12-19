@@ -1,4 +1,4 @@
-import type { PasswordEmail } from "../../src/password-email.js";
+import type { PasswordEmail } from "../../src/auth/password-email.js";
 /** In-memory test mailbox. Never loaded by production; contains secrets, so never log it. */
 export class TestPasswordEmail implements PasswordEmail {
   messages: { to: string; resetUrl: string }[] = [];
@@ -8,6 +8,8 @@ export class TestPasswordEmail implements PasswordEmail {
     this.messages.push(message);
   }
   token(index = this.messages.length - 1) {
-    return new URLSearchParams(new URL(this.messages[index]!.resetUrl).hash.slice(1)).get("token")!;
+    return new URLSearchParams(
+      new URL(this.messages[index]!.resetUrl).hash.slice(1),
+    ).get("token")!;
   }
 }

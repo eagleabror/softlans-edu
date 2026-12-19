@@ -36,12 +36,12 @@ unchanged. Re-read source before using a pattern:
 | Source (relative to repository root) | Existing patterns to consult |
 | --- | --- |
 | `apps/web/package.json`, `apps/web/vite.config.ts` | React 19, React Router 7, Vite, Tailwind CSS v4 via `@tailwindcss/vite`, `lucide-react` |
-| `apps/web/src/styles.css` | `@import "tailwindcss"`, `@theme`, shared classes, media queries, reduced-motion override |
+| `apps/web/src/styles/styles.css` | `@import "tailwindcss"`, `@theme`, shared classes, media queries, reduced-motion override |
 | `apps/web/src/App.tsx` | `Shell`, `Dashboard`, `PageHeading`, `Stat`, `QuickLink`, auth, team dialog, permission-aware `NavLink` navigation |
-| `apps/web/src/Students.tsx` | Search/filter/pagination, list/detail/form, field errors, archive dialog, success state |
-| `apps/web/src/Groups.tsx` | Group forms, teacher selector, capacity, membership tables |
-| `apps/web/src/Scheduling.tsx` | Schedule filters, weekly/list layouts, classroom forms, conflict feedback |
-| `apps/web/src/Billing.tsx`, `apps/web/src/Debts.tsx` | Financial KPI cards, table sorting, filters, native modal, confirmations, Uzbek UZS formatting |
+| `apps/web/src/features/students/Students.tsx` | Search/filter/pagination, list/detail/form, field errors, archive dialog, success state |
+| `apps/web/src/features/groups/Groups.tsx` | Group forms, teacher selector, capacity, membership tables |
+| `apps/web/src/features/schedules/Scheduling.tsx` | Schedule filters, weekly/list layouts, classroom forms, conflict feedback |
+| `apps/web/src/features/billing/Billing.tsx`, `apps/web/src/features/billing/Debts.tsx` | Financial KPI cards, table sorting, filters, native modal, confirmations, Uzbek UZS formatting |
 | `apps/web/src/*.test.tsx`, `apps/web/index.html` | Existing interaction tests; document already has `lang="uz"` |
 
 Most components currently live inside feature files; there is no established

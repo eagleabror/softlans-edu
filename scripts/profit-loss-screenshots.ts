@@ -6,21 +6,24 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { createApp } from "../apps/api/src/app.js";
-import { parseConfig } from "../apps/api/src/config.js";
-import { connectDatabase } from "../apps/api/src/db.js";
-import { ensureIndexes, Tenant, User } from "../apps/api/src/models.js";
-import { createInitialTrial } from "../apps/api/src/saas-service.js";
-import { createSession } from "../apps/api/src/security.js";
-import { cashDay } from "../apps/api/src/cash-service.js";
-import { Charge, Payment } from "../apps/api/src/billing-models.js";
-import { Payroll, SalaryPayout } from "../apps/api/src/payroll-models.js";
+import { parseConfig } from "../apps/api/src/core/config.js";
+import { connectDatabase } from "../apps/api/src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../apps/api/src/core/models.js";
+import { createInitialTrial } from "../apps/api/src/saas/saas-service.js";
+import { createSession } from "../apps/api/src/auth/security.js";
+import { cashDay } from "../apps/api/src/cash/cash-service.js";
+import { Charge, Payment } from "../apps/api/src/billing/billing-models.js";
+import {
+  Payroll,
+  SalaryPayout,
+} from "../apps/api/src/payroll/payroll-models.js";
 import {
   CashAccount,
   CashMovement,
   ExpenseCategory,
   Expense,
-} from "../apps/api/src/cash-models.js";
-import { Group } from "../apps/api/src/group-models.js";
+} from "../apps/api/src/cash/cash-models.js";
+import { Group } from "../apps/api/src/groups/group-models.js";
 function reportDates(months: number, last = false) {
   const today = cashDay(),
     d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);

@@ -4,15 +4,22 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User, Student } from "../src/models.js";
-import { Group, Membership } from "../src/group-models.js";
-import { Schedule, Classroom } from "../src/schedule-models.js";
-import { LessonSession, AttendanceRecord } from "../src/attendance-models.js";
-import { attendanceTotals } from "../src/attendance-service.js";
-import { localDate, dayOfWeek, addDays } from "../src/schedule-time.js";
-import { createSession } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User, Student } from "../src/core/models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
+import { Schedule, Classroom } from "../src/schedules/schedule-models.js";
+import {
+  LessonSession,
+  AttendanceRecord,
+} from "../src/attendance/attendance-models.js";
+import { attendanceTotals } from "../src/attendance/attendance-service.js";
+import {
+  localDate,
+  dayOfWeek,
+  addDays,
+} from "../src/schedules/schedule-time.js";
+import { createSession } from "../src/auth/security.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",

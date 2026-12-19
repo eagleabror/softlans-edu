@@ -1,10 +1,14 @@
 import mongoose from "mongoose";
 import { z } from "zod";
-import { parseConfig } from "../config.js";
-import { connectDatabase } from "../db.js";
-import { ensureIndexes } from "../models.js";
-import { runPayrollScheduler, payrollCursor, assertPayrollSchedulerEnabled } from "../payroll-automation.js";
-import { billingMonth } from "../billing-validation.js";
+import { parseConfig } from "../core/config.js";
+import { connectDatabase } from "../core/db.js";
+import { ensureIndexes } from "../core/models.js";
+import {
+  runPayrollScheduler,
+  payrollCursor,
+  assertPayrollSchedulerEnabled,
+} from "../payroll/payroll-automation.js";
+import { billingMonth } from "../billing/billing-validation.js";
 // Uses the same closing policy and durable cursor protocol as the HTTP scheduler.
 // No HTTP acknowledgement can make this process exit successfully.
 try {
@@ -12,7 +16,11 @@ try {
   const selectedMonth = billingMonth
     .optional()
     .parse(process.env.PAYROLL_MONTH);
-  const dryRun = z.enum(["true", "false"]).default("true").parse(process.env.PAYROLL_DRY_RUN) === "true";
+  const dryRun =
+    z
+      .enum(["true", "false"])
+      .default("true")
+      .parse(process.env.PAYROLL_DRY_RUN) === "true";
   assertPayrollSchedulerEnabled(config, dryRun);
   if (dryRun) mongoose.set("autoCreate", false);
   await connectDatabase(config.MONGODB_URI);
@@ -34,8 +42,12 @@ try {
         exceptions: result.exceptions,
       }),
     );
-    failed ||= result.status === "exceptions" || result.exceptions > 0 ||
-      (result.status === "processing" && "nextTeacher" in result && result.nextTeacher === null);
+    failed ||=
+      result.status === "exceptions" ||
+      result.exceptions > 0 ||
+      (result.status === "processing" &&
+        "nextTeacher" in result &&
+        result.nextTeacher === null);
     month = result.month;
     cursor = result.nextCursor ?? undefined;
   } while (cursor);

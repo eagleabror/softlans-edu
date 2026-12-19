@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import request from "supertest";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
+import { parseConfig } from "../src/core/config.js";
 
 const origin = "https://softlans-demo.example.test";
 const env = {
@@ -206,4 +206,14 @@ describe("demo registration configuration", () => {
       .send({});
     expect(login.body.error.code).toBe("VALIDATION_ERROR");
   });
+});
+
+it("keeps the main Blueprint manually deployed", async () => {
+  const { readFileSync } = await import("node:fs");
+  const blueprint = readFileSync(
+    new URL("../../../render.yaml", import.meta.url),
+    "utf8",
+  );
+  expect(blueprint).toMatch(/branch: main\s/);
+  expect(blueprint).toContain("autoDeployTrigger: off");
 });

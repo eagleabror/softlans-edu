@@ -1,0 +1,43 @@
+# Dependabot: haftalik kutubxona yangilanishlari va xavfsizlik PR'lari.
+# Minor/patch yangilanishlar bitta PR'ga guruhlanadi; major versiyalar
+# alohida PR bo'lib keladi, chunki ular kod o'zgarishini talab qilishi mumkin.
+# Har bir PR oddiy CI'dan (typecheck, testlar, build, audit) o'tadi.
+version: 2
+updates:
+  - package-ecosystem: npm
+    # Monorepo: workspaces bitta root package-lock.json'dan boshqariladi.
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tashkent
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(dev-deps)"
+    groups:
+      production-minor-patch:
+        dependency-type: production
+        update-types: [minor, patch]
+      development-minor-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    # Action'lar SHA bilan pin qilingan; Dependabot SHA va versiya izohini yangilaydi.
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tashkent
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns: ["*"]

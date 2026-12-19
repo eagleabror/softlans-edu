@@ -47,10 +47,22 @@ describe("Uzbek authentication and role-aware navigation", () => {
   it("submits registration without a client-supplied tenant ID or role", async () => {
     const fetchMock = vi.fn((url: string) =>
       url.endsWith("/registration-plans")
-        ? response({ plans: [{ id: "507f1f77bcf86cd799439011", name: "Standard", code: "standard", monthlyPriceUZS: 299000, studentLimit: 300, groupLimit: 30, features: [] }] })
+        ? response({
+            plans: [
+              {
+                id: "507f1f77bcf86cd799439011",
+                name: "Standard",
+                code: "standard",
+                monthlyPriceUZS: 299000,
+                studentLimit: 300,
+                groupLimit: 30,
+                features: [],
+              },
+            ],
+          })
         : url.endsWith("/register")
-        ? response({ error: { message: "Sinov javobi" } }, 409)
-        : response({}, 401),
+          ? response({ error: { message: "Sinov javobi" } }, 409)
+          : response({}, 401),
     );
     vi.stubGlobal("fetch", fetchMock);
     renderApp("/register");
@@ -95,14 +107,16 @@ describe("Uzbek authentication and role-aware navigation", () => {
         response(
           url.endsWith("/me")
             ? session
-            : url.startsWith("/api/students?") ? { students: [], total: 0, page: 1, pageSize: 5 } : {
-                scope: "tenant",
-                students: { total: 17, active: 11, paused: 4, recent: 6 },
-                teamCount: 3,
-                teacherCount: 1,
-                adminCount: 1,
-                joinedAt: new Date().toISOString(),
-              },
+            : url.startsWith("/api/students?")
+              ? { students: [], total: 0, page: 1, pageSize: 5 }
+              : {
+                  scope: "tenant",
+                  students: { total: 17, active: 11, paused: 4, recent: 6 },
+                  teamCount: 3,
+                  teacherCount: 1,
+                  adminCount: 1,
+                  joinedAt: new Date().toISOString(),
+                },
         ),
       ),
     );
@@ -114,11 +128,16 @@ describe("Uzbek authentication and role-aware navigation", () => {
     expect(
       screen.getByRole("link", { name: "Moliyaviy hisobotlar" }),
     ).toBeVisible();
-    await userEvent.click(await screen.findByText("Barcha ko‘rsatkichlar · jamoa, o‘quvchilar va moliya"));
+    await userEvent.click(
+      await screen.findByText(
+        "Barcha ko‘rsatkichlar · jamoa, o‘quvchilar va moliya",
+      ),
+    );
     await waitFor(() => expect(screen.getByText("3")).toBeVisible());
     expect(screen.getByRole("link", { name: "O‘quvchilar" })).toBeVisible();
     for (const count of ["17", "11", "4", "6"])
-      for (const element of screen.getAllByText(count)) expect(element).toBeVisible();
+      for (const element of screen.getAllByText(count))
+        expect(element).toBeVisible();
   });
   it("hides team navigation and team counts from teachers", async () => {
     vi.stubGlobal(
@@ -148,7 +167,11 @@ describe("Uzbek authentication and role-aware navigation", () => {
     expect(
       screen.queryByRole("link", { name: "Moliyaviy hisobotlar" }),
     ).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByText("Barcha ko‘rsatkichlar · jamoa, o‘quvchilar va moliya"));
+    await userEvent.click(
+      await screen.findByText(
+        "Barcha ko‘rsatkichlar · jamoa, o‘quvchilar va moliya",
+      ),
+    );
     expect(
       await screen.findByText("Jamoa ma’lumotlari rahbariyat uchun"),
     ).toBeVisible();
@@ -165,22 +188,37 @@ describe("Uzbek authentication and role-aware navigation", () => {
 
 describe("Mobile sidebar", () => {
   function mobileSession() {
-    vi.stubGlobal("matchMedia", vi.fn(() => ({
-      matches: true,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })));
-    vi.stubGlobal("fetch", vi.fn((url: string) => response(
-      url.endsWith("/me") ? session : {
-        scope: "tenant", teamCount: 3, teacherCount: 1, adminCount: 1,
-        joinedAt: new Date().toISOString(),
-      },
-    )));
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        response(
+          url.endsWith("/me")
+            ? session
+            : {
+                scope: "tenant",
+                teamCount: 3,
+                teacherCount: 1,
+                adminCount: 1,
+                joinedAt: new Date().toISOString(),
+              },
+        ),
+      ),
+    );
   }
   it("contains keyboard focus, closes with Escape and restores focus and background scrolling", async () => {
     mobileSession();
     renderApp("/");
-    const opener = await screen.findByRole("button", { name: "Menyuni ochish" });
+    const opener = await screen.findByRole("button", {
+      name: "Menyuni ochish",
+    });
     expect(opener).toHaveAttribute("aria-controls", "app-sidebar");
     expect(document.getElementById("app-sidebar")).toHaveAttribute("inert");
     await userEvent.click(opener);
@@ -188,12 +226,18 @@ describe("Mobile sidebar", () => {
     expect(drawer).toHaveAttribute("aria-modal", "true");
     expect(document.body.style.overflow).toBe("hidden");
     expect(document.querySelector(".app-main")).toHaveAttribute("inert");
-    expect(document.activeElement).toHaveAttribute("aria-label", "Menyuni yopish");
+    expect(document.activeElement).toHaveAttribute(
+      "aria-label",
+      "Menyuni yopish",
+    );
     screen.getByRole("button", { name: "Hisobdan chiqish" }).focus();
     await userEvent.tab();
     expect(document.activeElement).toHaveClass("logo-link");
     await userEvent.tab({ shift: true });
-    expect(document.activeElement).toHaveAttribute("aria-label", "Hisobdan chiqish");
+    expect(document.activeElement).toHaveAttribute(
+      "aria-label",
+      "Hisobdan chiqish",
+    );
     await userEvent.keyboard("{Escape}");
     expect(opener).toHaveFocus();
     expect(opener).toHaveAttribute("aria-expanded", "false");
@@ -204,7 +248,9 @@ describe("Mobile sidebar", () => {
   it("closes on navigation and backdrop click, and releases the scroll lock on unmount", async () => {
     mobileSession();
     const view = renderApp("/");
-    const opener = await screen.findByRole("button", { name: "Menyuni ochish" });
+    const opener = await screen.findByRole("button", {
+      name: "Menyuni ochish",
+    });
     await userEvent.click(opener);
     await userEvent.click(screen.getByRole("link", { name: "Hisobim" }));
     expect(opener).toHaveAttribute("aria-expanded", "false");
@@ -219,30 +265,61 @@ describe("Mobile sidebar", () => {
   });
 });
 
-it.each(["admin", "teacher"])("does not fetch or display owner setup for %s", async (role) => {
-  const fetchMock = vi.fn((url: string) => response(
-    url.endsWith("/me") ? { ...session, user: { ...session.user, role } } : {
-      scope: "tenant", teamCount: 1, teacherCount: 0, adminCount: 1,
-      joinedAt: new Date().toISOString(),
-    },
-  ));
-  vi.stubGlobal("fetch", fetchMock);
-  renderApp("/");
-  await screen.findByRole("heading", { name: "Xush kelibsiz, Aziz!" });
-  expect(screen.queryByRole("region", { name: "Markazni sozlash" })).not.toBeInTheDocument();
-  expect(fetchMock.mock.calls.some(([url]) => url.includes("/onboarding"))).toBe(false);
-});
-
+it.each(["admin", "teacher"])(
+  "does not fetch or display owner setup for %s",
+  async (role) => {
+    const fetchMock = vi.fn((url: string) =>
+      response(
+        url.endsWith("/me")
+          ? { ...session, user: { ...session.user, role } }
+          : {
+              scope: "tenant",
+              teamCount: 1,
+              teacherCount: 0,
+              adminCount: 1,
+              joinedAt: new Date().toISOString(),
+            },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderApp("/");
+    await screen.findByRole("heading", { name: "Xush kelibsiz, Aziz!" });
+    expect(
+      screen.queryByRole("region", { name: "Markazni sozlash" }),
+    ).not.toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(([url]) => url.includes("/onboarding")),
+    ).toBe(false);
+  },
+);
 
 it("keeps the password success notice when the authenticated shell switches to login", async () => {
-  const fetchMock = vi.fn((url: string) => url.endsWith("/change-password")
-    ? response({}, 204) : url.endsWith("/me") ? response(session) : response({}));
+  const fetchMock = vi.fn((url: string) =>
+    url.endsWith("/change-password")
+      ? response({}, 204)
+      : url.endsWith("/me")
+        ? response(session)
+        : response({}),
+  );
   vi.stubGlobal("fetch", fetchMock);
   renderApp("/account/change-password");
-  await userEvent.type(await screen.findByLabelText("Joriy parol"), "Current-password!");
-  await userEvent.type(screen.getByLabelText("Yangi parol", { exact: true }), "Changed-password!");
-  await userEvent.type(screen.getByLabelText("Yangi parolni tasdiqlang"), "Changed-password!");
-  await userEvent.click(screen.getByRole("button", { name: "Parolni yangilash" }));
-  expect(await screen.findByRole("status")).toHaveTextContent("Parolingiz yangilandi");
+  await userEvent.type(
+    await screen.findByLabelText("Joriy parol"),
+    "Current-password!",
+  );
+  await userEvent.type(
+    screen.getByLabelText("Yangi parol", { exact: true }),
+    "Changed-password!",
+  );
+  await userEvent.type(
+    screen.getByLabelText("Yangi parolni tasdiqlang"),
+    "Changed-password!",
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Parolni yangilash" }),
+  );
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Parolingiz yangilandi",
+  );
   expect(screen.getByRole("button", { name: "Hisobga kirish" })).toBeVisible();
 });

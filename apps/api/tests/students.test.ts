@@ -9,14 +9,14 @@ import {
 } from "vitest";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
-import { createSession } from "../src/security.js";
+import { createSession } from "../src/auth/security.js";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Student, Tenant, User } from "../src/models.js";
-import { studentCreateSchema } from "../src/student-validation.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Student, Tenant, User } from "../src/core/models.js";
+import { studentCreateSchema } from "../src/students/student-validation.js";
 
 const origin = "http://localhost:5173";
 const secret = randomBytes(48).toString("hex");
@@ -49,7 +49,15 @@ async function actor(
     email: `${new mongoose.Types.ObjectId()}@example.test`,
     passwordHash: "unused-test-hash",
   });
-  const token = await createSession(user, parseConfig({ NODE_ENV: "test", APP_ORIGIN: origin, MONGODB_URI: repl.getUri(), JWT_SECRET: secret }));
+  const token = await createSession(
+    user,
+    parseConfig({
+      NODE_ENV: "test",
+      APP_ORIGIN: origin,
+      MONGODB_URI: repl.getUri(),
+      JWT_SECRET: secret,
+    }),
+  );
   return { cookie: `softlans_session=${token}`, id: user._id };
 }
 function create(c = owner, body: object = input) {

@@ -4,10 +4,10 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { createSession } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { createSession } from "../src/auth/security.js";
 import {
   cashModels,
   CashMovement,
@@ -15,26 +15,26 @@ import {
   CashAccount,
   ExpenseCategory,
   CashAudit,
-} from "../src/cash-models.js";
+} from "../src/cash/cash-models.js";
 import {
   Charge,
   ChargeAdjustment,
   Payment,
   PaymentReversal,
-} from "../src/billing-models.js";
+} from "../src/billing/billing-models.js";
 import {
   Payroll,
   SalaryPayout,
   SalaryPayoutReversal,
   SalaryRule,
-} from "../src/payroll-models.js";
-import { Group } from "../src/group-models.js";
+} from "../src/payroll/payroll-models.js";
+import { Group } from "../src/groups/group-models.js";
 import {
   managementReport,
   managementInput,
   reportSum,
   managementCsv,
-} from "../src/management-reports.js";
+} from "../src/reports/management-reports.js";
 const config = parseConfig({
   NODE_ENV: "test",
   APP_ORIGIN: "http://localhost:5173",
@@ -241,8 +241,12 @@ it("separates prorated final tuition, partial receipts, approved unpaid salary a
 it("withholds profit when the original charge teacher has no payroll after reassignment", async () => {
   const originalTeacher = id();
   const g = await Group.create({
-    tenantId: tenant, teacherId: actor, name: "Qayta biriktirilgan guruh",
-    courseName: "Sintetik", capacity: 10, monthlyFee: 1000,
+    tenantId: tenant,
+    teacherId: actor,
+    name: "Qayta biriktirilgan guruh",
+    courseName: "Sintetik",
+    capacity: 10,
+    monthlyFee: 1000,
     startDate: "2025-01-01",
   });
   await charge(1000, { groupId: g._id, payrollTeacherId: originalTeacher });
@@ -250,16 +254,23 @@ it("withholds profit when the original charge teacher has no payroll after reass
   // the original teacher, so the immutable charge attribution is essential.
   await payroll();
   const result = await report();
-  expect(result.warnings).toContainEqual(expect.objectContaining({
-    code: "PAYROLL_MISSING", month: "2025-02",
-  }));
+  expect(result.warnings).toContainEqual(
+    expect.objectContaining({
+      code: "PAYROLL_MISSING",
+      month: "2025-02",
+    }),
+  );
   expect(result.summary.estimatedResult).toBeNull();
 });
 it("accepts the original teacher payroll after reassignment and retains legacy fallback", async () => {
   const originalTeacher = id();
   const g = await Group.create({
-    tenantId: tenant, teacherId: actor, name: "Tarixiy guruh",
-    courseName: "Sintetik", capacity: 10, monthlyFee: 1000,
+    tenantId: tenant,
+    teacherId: actor,
+    name: "Tarixiy guruh",
+    courseName: "Sintetik",
+    capacity: 10,
+    monthlyFee: 1000,
     startDate: "2025-01-01",
   });
   await charge(1000, { groupId: g._id, payrollTeacherId: originalTeacher });

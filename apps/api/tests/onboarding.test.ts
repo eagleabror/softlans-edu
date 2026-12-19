@@ -4,13 +4,16 @@ import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User, Student } from "../src/models.js";
-import { Group } from "../src/group-models.js";
-import { Subscription } from "../src/saas-models.js";
-import { ensureSaasDefaults, createInitialTrial } from "../src/saas-service.js";
-import { createSession } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User, Student } from "../src/core/models.js";
+import { Group } from "../src/groups/group-models.js";
+import { Subscription } from "../src/saas/saas-models.js";
+import {
+  ensureSaasDefaults,
+  createInitialTrial,
+} from "../src/saas/saas-service.js";
+import { createSession } from "../src/auth/security.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",
@@ -31,7 +34,10 @@ async function actor(role: string, tenantId: mongoose.Types.ObjectId | null) {
     email: `${randomUUID()}@example.test`,
     passwordHash: "unused",
   });
-  return { user, cookie: `softlans_session=${await createSession(user, config)}` };
+  return {
+    user,
+    cookie: `softlans_session=${await createSession(user, config)}`,
+  };
 }
 const get = (cookie = owner) =>
   request(app).get("/api/onboarding").set("Cookie", cookie);
