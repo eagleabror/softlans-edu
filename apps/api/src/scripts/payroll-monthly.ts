@@ -3,7 +3,10 @@ import { z } from "zod";
 import { parseConfig } from "../core/config.js";
 import { connectDatabase } from "../core/db.js";
 import { ensureIndexes } from "../core/models.js";
-import { runPayrollScheduler, payrollCursor } from "../payroll/payroll-automation.js";
+import {
+  runPayrollScheduler,
+  payrollCursor,
+} from "../payroll/payroll-automation.js";
 import { billingMonth } from "../billing/billing-validation.js";
 // Uses the same closing policy and durable cursor protocol as the HTTP scheduler.
 // No HTTP acknowledgement can make this process exit successfully.
@@ -29,8 +32,12 @@ try {
         exceptions: result.exceptions,
       }),
     );
-    failed ||= result.status === "exceptions" || result.exceptions > 0 ||
-      (result.status === "processing" && "nextTeacher" in result && result.nextTeacher === null);
+    failed ||=
+      result.status === "exceptions" ||
+      result.exceptions > 0 ||
+      (result.status === "processing" &&
+        "nextTeacher" in result &&
+        result.nextTeacher === null);
     month = result.month;
     cursor = result.nextCursor ?? undefined;
   } while (cursor);

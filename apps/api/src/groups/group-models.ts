@@ -29,8 +29,20 @@ const groupSchema = new Schema(
       max: Number.MAX_SAFE_INTEGER,
       validate: integer,
     },
-    billingPolicy: { type: String, enum: ["first_partial_month", "full_month"], default: "first_partial_month", required: true },
-    billingDueDay: { type: Number, min: 1, max: 28, default: 10, validate: integer, required: true },
+    billingPolicy: {
+      type: String,
+      enum: ["first_partial_month", "full_month"],
+      default: "first_partial_month",
+      required: true,
+    },
+    billingDueDay: {
+      type: Number,
+      min: 1,
+      max: 28,
+      default: 10,
+      validate: integer,
+      required: true,
+    },
     status: {
       type: String,
       enum: ["active", "paused", "archived"],
@@ -84,7 +96,12 @@ membershipSchema.index({
   _id: -1,
 });
 membershipSchema.index({ tenantId: 1, studentId: 1, status: 1 });
-membershipSchema.index({ tenantId: 1, groupId: 1, enrolledAt: 1, removedAt: 1 });
+membershipSchema.index({
+  tenantId: 1,
+  groupId: 1,
+  enrolledAt: 1,
+  removedAt: 1,
+});
 export const Group = mongoose.model("Group", groupSchema);
 export const Membership = mongoose.model("Membership", membershipSchema);
 export type GroupRecord = InferSchemaType<typeof groupSchema> & {

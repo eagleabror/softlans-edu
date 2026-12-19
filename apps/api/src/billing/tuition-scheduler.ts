@@ -47,7 +47,11 @@ export function tuitionScheduler(config: Config) {
         .strict()
         .parse(req.body ?? {});
       if (!input.dryRun && !config.BILLING_SCHEDULER_ENABLED)
-        throw new AppError(503, "SCHEDULER_DISABLED", "Avtomatik hisoblash o‘chirilgan.");
+        throw new AppError(
+          503,
+          "SCHEDULER_DISABLED",
+          "Avtomatik hisoblash o‘chirilgan.",
+        );
       res.json(await runTuitionBatch(input.after, new Date(), input.dryRun));
     },
   );
@@ -58,22 +62,42 @@ export function tuitionAutomation(config: Config) {
   const router = Router();
   router.use(requireRoles("business_owner", "admin"));
   router.get("/", async (req, res) => {
-    const q = z.object({
-      month: billingMonth.optional(),
-      page: z.coerce.number().int().min(1).max(10000).default(1),
-    }).strict().parse(req.query);
-    const filter = { ...tenantScope(principal(req)), ...(q.month ? { month: q.month } : {}) };
+    const q = z
+      .object({
+        month: billingMonth.optional(),
+        page: z.coerce.number().int().min(1).max(10000).default(1),
+      })
+      .strict()
+      .parse(req.query);
+    const filter = {
+      ...tenantScope(principal(req)),
+      ...(q.month ? { month: q.month } : {}),
+    };
     const [runs, total] = await Promise.all([
-      TuitionRun.find(filter).sort({ startedAt: -1, _id: -1 }).skip((q.page - 1) * 20).limit(20),
+      TuitionRun.find(filter)
+        .sort({ startedAt: -1, _id: -1 })
+        .skip((q.page - 1) * 20)
+        .limit(20),
       TuitionRun.countDocuments(filter),
     ]);
     res.json({
-      schedulerEnabled: config.BILLING_SCHEDULER_ENABLED && !!config.BILLING_SCHEDULER_SECRET,
-      timezone: "Asia/Tashkent", page: q.page, pageSize: 20, total,
-      runs: runs.map(r => ({
-        id: String(r._id), month: r.month, status: r.status,
-        startedAt: r.startedAt.toISOString(), finishedAt: r.finishedAt?.toISOString() ?? null,
-        created: r.created, skipped: r.skipped, deferred: r.deferred, amount: r.amount, errorCode: r.errorCode ?? null,
+      schedulerEnabled:
+        config.BILLING_SCHEDULER_ENABLED && !!config.BILLING_SCHEDULER_SECRET,
+      timezone: "Asia/Tashkent",
+      page: q.page,
+      pageSize: 20,
+      total,
+      runs: runs.map((r) => ({
+        id: String(r._id),
+        month: r.month,
+        status: r.status,
+        startedAt: r.startedAt.toISOString(),
+        finishedAt: r.finishedAt?.toISOString() ?? null,
+        created: r.created,
+        skipped: r.skipped,
+        deferred: r.deferred,
+        amount: r.amount,
+        errorCode: r.errorCode ?? null,
       })),
     });
   });

@@ -26,7 +26,11 @@ import { parseConfig } from "../src/core/config.js";
 import { connectDatabase } from "../src/core/db.js";
 import { ensureIndexes, Tenant, User } from "../src/core/models.js";
 import { Group } from "../src/groups/group-models.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing/billing-models.js";
+import {
+  Charge,
+  Payment,
+  PaymentReversal,
+} from "../src/billing/billing-models.js";
 import {
   SalaryRule,
   Payroll,

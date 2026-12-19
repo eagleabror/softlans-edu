@@ -16,11 +16,14 @@ const webhookOptions = {
 // errors: Telegram client errors can contain the token-bearing request URL.
 export async function registerTelegramWebhook(
   config: Config,
-  createApi: (token: string) => Pick<Api, "getWebhookInfo" | "setWebhook"> =
-    (token) => new Api(token, { timeoutSeconds: 10 }),
+  createApi: (token: string) => Pick<Api, "getWebhookInfo" | "setWebhook"> = (
+    token,
+  ) => new Api(token, { timeoutSeconds: 10 }),
 ) {
   const report = (status: string) =>
-    console.info(JSON.stringify({ event: "telegram_webhook_registration", status }));
+    console.info(
+      JSON.stringify({ event: "telegram_webhook_registration", status }),
+    );
   if (
     config.NODE_ENV !== "production" ||
     config.APP_ORIGIN !== new URL(telegramWebhookUrl).origin ||
@@ -36,7 +39,9 @@ export async function registerTelegramWebhook(
     // getWebhookInfo omits secret_token. Persist only a keyed fingerprint of
     // successfully applied settings, so first startup and secret rotation reapply it.
     const fingerprint = createHmac("sha256", secret)
-      .update(JSON.stringify({ token, url: telegramWebhookUrl, ...webhookOptions }))
+      .update(
+        JSON.stringify({ token, url: telegramWebhookUrl, ...webhookOptions }),
+      )
       .digest("hex");
     const api = createApi(token);
     const info = await api.getWebhookInfo();

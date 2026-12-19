@@ -6,12 +6,32 @@ const schema = new Schema(
   {
     actorId: { type: Schema.Types.ObjectId, required: true, immutable: true },
     tenantId: { type: Schema.Types.ObjectId, required: true, immutable: true },
-    action: { type: String, enum: ["block", "activate"], required: true, immutable: true },
+    action: {
+      type: String,
+      enum: ["block", "activate"],
+      required: true,
+      immutable: true,
+    },
     reason: { type: String, required: true, maxlength: 300, immutable: true },
-    previousStatus: { type: String, enum: ["active", "blocked"], required: true, immutable: true },
-    newStatus: { type: String, enum: ["active", "blocked"], required: true, immutable: true },
+    previousStatus: {
+      type: String,
+      enum: ["active", "blocked"],
+      required: true,
+      immutable: true,
+    },
+    newStatus: {
+      type: String,
+      enum: ["active", "blocked"],
+      required: true,
+      immutable: true,
+    },
     revision: { type: Number, required: true, min: 1, immutable: true },
-    createdAt: { type: Date, default: Date.now, required: true, immutable: true },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+      required: true,
+      immutable: true,
+    },
   },
   { strict: "throw", versionKey: false },
 );
@@ -22,7 +42,18 @@ schema.pre("save", function () {
   if (!this.isNew) throw new Error("Platform audit records are append-only");
 });
 schema.pre(
-  ["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "findOneAndReplace", "deleteOne", "deleteMany", "findOneAndDelete"],
-  function () { throw new Error("Platform audit records are append-only"); },
+  [
+    "updateOne",
+    "updateMany",
+    "findOneAndUpdate",
+    "replaceOne",
+    "findOneAndReplace",
+    "deleteOne",
+    "deleteMany",
+    "findOneAndDelete",
+  ],
+  function () {
+    throw new Error("Platform audit records are append-only");
+  },
 );
 export const PlatformAudit = mongoose.model("PlatformAudit", schema);

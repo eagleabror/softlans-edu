@@ -295,7 +295,8 @@ it("runs the existing durable processor for an actual pending job via the HTTP t
     expect((await NotificationJob.findById(job!._id))?.status).toBe("sent"),
   );
   await released();
-  const { NotificationProcessorState } = await import("../src/notifications/notification-models.js");
+  const { NotificationProcessorState } =
+    await import("../src/notifications/notification-models.js");
   const state = await NotificationProcessorState.findById("automation");
   expect(state?.stage).toBe("completed");
   expect(state?.lastCompletedAt).toBeInstanceOf(Date);

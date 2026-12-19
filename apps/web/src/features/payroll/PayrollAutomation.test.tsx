@@ -108,10 +108,22 @@ it("recovers from status load failure without hiding it as an empty result", asy
 });
 
 it("explains when an inactive teacher has left payroll eligibility", async () => {
-  vi.mocked(api).mockResolvedValue({ run: { status: "completed" }, total: 1, items: [
-    { _id: "1", teacherName: "Sardor Ustoz", status: "excluded", code: "TEACHER_INELIGIBLE", message: "O‘qituvchi faol emas." },
-  ] });
+  vi.mocked(api).mockResolvedValue({
+    run: { status: "completed" },
+    total: 1,
+    items: [
+      {
+        _id: "1",
+        teacherName: "Sardor Ustoz",
+        status: "excluded",
+        code: "TEACHER_INELIGIBLE",
+        message: "O‘qituvchi faol emas.",
+      },
+    ],
+  });
   mount();
-  expect(await screen.findByText("Hisob-kitobdan chiqarilgan")).toBeInTheDocument();
+  expect(
+    await screen.findByText("Hisob-kitobdan chiqarilgan"),
+  ).toBeInTheDocument();
   expect(screen.getByText("O‘qituvchi faol emas.")).toBeInTheDocument();
 });

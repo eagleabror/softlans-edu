@@ -9,7 +9,11 @@ import {
   period,
   collectionRate,
 } from "../src/reports/analytics.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing/billing-models.js";
+import {
+  Charge,
+  Payment,
+  PaymentReversal,
+} from "../src/billing/billing-models.js";
 import { Tenant, User } from "../src/core/models.js";
 import { Group, Membership } from "../src/groups/group-models.js";
 import { createApp } from "../src/app.js";

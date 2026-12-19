@@ -39,7 +39,10 @@ async function actor(
     email: `${new mongoose.Types.ObjectId()}@example.test`,
     passwordHash: "unused",
   });
-  return { id: u.id, cookie: `softlans_session=${await createSession(u, config)}` };
+  return {
+    id: u.id,
+    cookie: `softlans_session=${await createSession(u, config)}`,
+  };
 }
 function get(path: string, c = owner) {
   return request(app)

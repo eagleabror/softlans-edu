@@ -2,7 +2,12 @@ import { PaymentProviders } from "../payments/PaymentProviders";
 import { OnlinePaymentsAdmin } from "../payments/OnlinePayments";
 import { SecuritySettings } from "../auth/MfaSecurity";
 import { PasswordSecurity } from "../auth/PasswordSecurity";
-import { SaasPlans, SaasSubscriptions, SaasPayments, SaasAnalytics } from "./SaasAdmin";
+import {
+  SaasPlans,
+  SaasSubscriptions,
+  SaasPayments,
+  SaasAnalytics,
+} from "./SaasAdmin";
 import {
   useEffect,
   useRef,
@@ -593,7 +598,12 @@ export function SuperAdminTenantDetail() {
               >
                 Markaz audit tarixi
               </Link>
-              <Link className="button light" to={`${root}/subscriptions?tenantId=${detail.tenant.id}`}>Obunani boshqarish</Link>
+              <Link
+                className="button light"
+                to={`${root}/subscriptions?tenantId=${detail.tenant.id}`}
+              >
+                Obunani boshqarish
+              </Link>
             </div>
           </section>
           {confirm && (
@@ -898,31 +908,49 @@ export function SuperAdminLayout({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const [mobile, setMobile] = useState(() => window.matchMedia?.('(max-width: 700px)').matches ?? false);
+  const [mobile, setMobile] = useState(
+    () => window.matchMedia?.("(max-width: 700px)").matches ?? false,
+  );
   const navRef = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const media = window.matchMedia?.('(max-width: 700px)');
+    const media = window.matchMedia?.("(max-width: 700px)");
     if (!media) return;
-    const sync = () => { setMobile(media.matches); setNavOpen(false); };
-    media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
+    const sync = () => {
+      setMobile(media.matches);
+      setNavOpen(false);
+    };
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
   }, []);
   useEffect(() => {
     if (!mobile || !navOpen) return;
     const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden'; close.current?.focus();
+    document.body.style.overflow = "hidden";
+    close.current?.focus();
     const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setNavOpen(false);
-      if (event.key !== 'Tab') return;
-      const items = navRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])');
-      const first = items?.[0], last = items?.[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      if (event.key === "Escape") setNavOpen(false);
+      if (event.key !== "Tab") return;
+      const items = navRef.current?.querySelectorAll<HTMLElement>(
+        "a[href],button:not([disabled])",
+      );
+      const first = items?.[0],
+        last = items?.[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
     };
-    document.addEventListener('keydown', keydown);
-    return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', keydown); opener.current?.focus(); };
+    document.addEventListener("keydown", keydown);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", keydown);
+      opener.current?.focus();
+    };
   }, [mobile, navOpen]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -946,9 +974,34 @@ export function SuperAdminLayout({
       <a className="platform-skip" href="#platform-content">
         Asosiy mazmunga o‘tish
       </a>
-      {mobile && navOpen && <button className="sidebar-overlay" aria-label="Menyuni yopish" tabIndex={-1} onClick={() => setNavOpen(false)} />}
-      <aside id="platform-sidebar" ref={navRef} className={`platform-sidebar ${navOpen ? 'platform-nav-open' : ''}`} inert={mobile && !navOpen} role={mobile && navOpen ? 'dialog' : undefined} aria-modal={mobile && navOpen ? true : undefined} aria-label="Platforma menyu paneli" onClick={event => { if ((event.target as HTMLElement).closest('a')) setNavOpen(false); }}>
-        <button ref={close} className="icon-button mobile-close" aria-label="Menyuni yopish" onClick={() => setNavOpen(false)}><X size={20} /></button>
+      {mobile && navOpen && (
+        <button
+          className="sidebar-overlay"
+          aria-label="Menyuni yopish"
+          tabIndex={-1}
+          onClick={() => setNavOpen(false)}
+        />
+      )}
+      <aside
+        id="platform-sidebar"
+        ref={navRef}
+        className={`platform-sidebar ${navOpen ? "platform-nav-open" : ""}`}
+        inert={mobile && !navOpen}
+        role={mobile && navOpen ? "dialog" : undefined}
+        aria-modal={mobile && navOpen ? true : undefined}
+        aria-label="Platforma menyu paneli"
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("a")) setNavOpen(false);
+        }}
+      >
+        <button
+          ref={close}
+          className="icon-button mobile-close"
+          aria-label="Menyuni yopish"
+          onClick={() => setNavOpen(false)}
+        >
+          <X size={20} />
+        </button>
         <Link to={root} className="platform-brand">
           <Layers size={27} aria-hidden="true" />
           <span>
@@ -965,17 +1018,44 @@ export function SuperAdminLayout({
             <Building2 size={20} aria-hidden="true" />
             O‘quv markazlari
           </NavLink>
-          <NavLink aria-label="To‘lov tizimlari" to={`${root}/payment-providers`}><Layers size={20} aria-hidden="true" />To‘lov tizimlari</NavLink>
-          <NavLink aria-label="Onlayn to‘lovlar" to={`${root}/online-payments`}><Layers size={20} aria-hidden="true" />Onlayn to‘lovlar</NavLink>
-          <NavLink aria-label="Tariflar" to={`${root}/plans`}><Layers size={20} aria-hidden="true" />Tariflar</NavLink>
-          <NavLink aria-label="Obunalar" to={`${root}/subscriptions`}><Building2 size={20} aria-hidden="true" />Obunalar</NavLink>
-          <NavLink aria-label="To‘lov so‘rovlari" to={`${root}/payment-requests`}><ShieldCheck size={20} aria-hidden="true" />To‘lov so‘rovlari</NavLink>
-          <NavLink aria-label="SaaS analitika" to={`${root}/saas-analytics`}><ChartNoAxesCombined size={20} aria-hidden="true" />SaaS analitika</NavLink>
+          <NavLink
+            aria-label="To‘lov tizimlari"
+            to={`${root}/payment-providers`}
+          >
+            <Layers size={20} aria-hidden="true" />
+            To‘lov tizimlari
+          </NavLink>
+          <NavLink aria-label="Onlayn to‘lovlar" to={`${root}/online-payments`}>
+            <Layers size={20} aria-hidden="true" />
+            Onlayn to‘lovlar
+          </NavLink>
+          <NavLink aria-label="Tariflar" to={`${root}/plans`}>
+            <Layers size={20} aria-hidden="true" />
+            Tariflar
+          </NavLink>
+          <NavLink aria-label="Obunalar" to={`${root}/subscriptions`}>
+            <Building2 size={20} aria-hidden="true" />
+            Obunalar
+          </NavLink>
+          <NavLink
+            aria-label="To‘lov so‘rovlari"
+            to={`${root}/payment-requests`}
+          >
+            <ShieldCheck size={20} aria-hidden="true" />
+            To‘lov so‘rovlari
+          </NavLink>
+          <NavLink aria-label="SaaS analitika" to={`${root}/saas-analytics`}>
+            <ChartNoAxesCombined size={20} aria-hidden="true" />
+            SaaS analitika
+          </NavLink>
           <NavLink aria-label="Audit tarixi" to={`${root}/audit`}>
             <History size={20} aria-hidden="true" />
             Audit tarixi
           </NavLink>
-          <NavLink to="/account"><ShieldCheck size={20} aria-hidden="true" />Hisob xavfsizligi</NavLink>
+          <NavLink to="/account">
+            <ShieldCheck size={20} aria-hidden="true" />
+            Hisob xavfsizligi
+          </NavLink>
         </nav>
         <div className="platform-identity">
           <ShieldCheck size={22} aria-hidden="true" />
@@ -996,7 +1076,34 @@ export function SuperAdminLayout({
       </aside>
       <div className="platform-main" inert={mobile && navOpen}>
         <header className="platform-topbar">
-          <div className="topbar-left"><button ref={opener} className="mobile-menu icon-button" aria-label="Menyuni ochish" aria-controls="platform-sidebar" aria-expanded={navOpen} onClick={() => setNavOpen(true)}><Menu size={22} /></button><button className="desktop-collapse icon-button" aria-label={collapsed ? 'Menyuni kengaytirish' : 'Menyuni yig‘ish'} aria-controls="platform-sidebar" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}</button><span>SoftLans Edu 2.0</span></div>
+          <div className="topbar-left">
+            <button
+              ref={opener}
+              className="mobile-menu icon-button"
+              aria-label="Menyuni ochish"
+              aria-controls="platform-sidebar"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen(true)}
+            >
+              <Menu size={22} />
+            </button>
+            <button
+              className="desktop-collapse icon-button"
+              aria-label={
+                collapsed ? "Menyuni kengaytirish" : "Menyuni yig‘ish"
+              }
+              aria-controls="platform-sidebar"
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              {collapsed ? (
+                <ChevronRight size={20} />
+              ) : (
+                <ChevronLeft size={20} />
+              )}
+            </button>
+            <span>SoftLans Edu 2.0</span>
+          </div>
           <span>
             <ShieldCheck size={17} aria-hidden="true" />
             Platforma egasi
@@ -1010,15 +1117,47 @@ export function SuperAdminLayout({
               path={`${root}/tenants/:id`}
               element={<SuperAdminTenantDetail />}
             />
-            <Route path={`${root}/payment-providers`} element={<PaymentProviders />} />
-            <Route path={`${root}/online-payments`} element={<OnlinePaymentsAdmin />} />
+            <Route
+              path={`${root}/payment-providers`}
+              element={<PaymentProviders />}
+            />
+            <Route
+              path={`${root}/online-payments`}
+              element={<OnlinePaymentsAdmin />}
+            />
             <Route path={`${root}/plans`} element={<SaasPlans />} />
-            <Route path={`${root}/subscriptions`} element={<SaasSubscriptions />} />
-            <Route path={`${root}/payment-requests`} element={<SaasPayments />} />
-            <Route path={`${root}/saas-analytics`} element={<SaasAnalytics />} />
+            <Route
+              path={`${root}/subscriptions`}
+              element={<SaasSubscriptions />}
+            />
+            <Route
+              path={`${root}/payment-requests`}
+              element={<SaasPayments />}
+            />
+            <Route
+              path={`${root}/saas-analytics`}
+              element={<SaasAnalytics />}
+            />
             <Route path={`${root}/audit`} element={<SuperAdminAudit />} />
-            <Route path="/account" element={<><h1>Hisob xavfsizligi</h1><Link className="button primary" to="/account/security">Xavfsizlik sozlamalari</Link><PasswordSecurity mode="change" onSignedOut={onPasswordUpdated ?? onLogout} /></>} />
-            <Route path="/account/security" element={<SecuritySettings onSignedOut={onLogout} />} />
+            <Route
+              path="/account"
+              element={
+                <>
+                  <h1>Hisob xavfsizligi</h1>
+                  <Link className="button primary" to="/account/security">
+                    Xavfsizlik sozlamalari
+                  </Link>
+                  <PasswordSecurity
+                    mode="change"
+                    onSignedOut={onPasswordUpdated ?? onLogout}
+                  />
+                </>
+              }
+            />
+            <Route
+              path="/account/security"
+              element={<SecuritySettings onSignedOut={onLogout} />}
+            />
             <Route path="*" element={<Navigate to={root} replace />} />
           </Routes>
         </main>

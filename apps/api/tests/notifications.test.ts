@@ -149,9 +149,7 @@ it("requires owner guardianship attestation and stores only a single-use hash", 
   const token = new URL(r.body.link).searchParams.get("start")!;
   const g = await GuardianLink.findById(r.body.guardianId).select("+tokenHash");
   expect(g?.tokenHash).toBe(hashToken(token));
-  expect(g!.tokenExpiresAt!.getTime() - Date.now()).toBeLessThanOrEqual(
-    600000,
-  );
+  expect(g!.tokenExpiresAt!.getTime() - Date.now()).toBeLessThanOrEqual(600000);
   expect((await hook("/start " + token)).body.text).toContain("/consent");
   expect((await GuardianLink.findById(g!._id))?.enabled).toBe(false);
   expect((await hook("/start " + token)).body.text).toContain("yaroqsiz");

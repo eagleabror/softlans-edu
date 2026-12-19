@@ -241,8 +241,12 @@ it("separates prorated final tuition, partial receipts, approved unpaid salary a
 it("withholds profit when the original charge teacher has no payroll after reassignment", async () => {
   const originalTeacher = id();
   const g = await Group.create({
-    tenantId: tenant, teacherId: actor, name: "Qayta biriktirilgan guruh",
-    courseName: "Sintetik", capacity: 10, monthlyFee: 1000,
+    tenantId: tenant,
+    teacherId: actor,
+    name: "Qayta biriktirilgan guruh",
+    courseName: "Sintetik",
+    capacity: 10,
+    monthlyFee: 1000,
     startDate: "2025-01-01",
   });
   await charge(1000, { groupId: g._id, payrollTeacherId: originalTeacher });
@@ -250,16 +254,23 @@ it("withholds profit when the original charge teacher has no payroll after reass
   // the original teacher, so the immutable charge attribution is essential.
   await payroll();
   const result = await report();
-  expect(result.warnings).toContainEqual(expect.objectContaining({
-    code: "PAYROLL_MISSING", month: "2025-02",
-  }));
+  expect(result.warnings).toContainEqual(
+    expect.objectContaining({
+      code: "PAYROLL_MISSING",
+      month: "2025-02",
+    }),
+  );
   expect(result.summary.estimatedResult).toBeNull();
 });
 it("accepts the original teacher payroll after reassignment and retains legacy fallback", async () => {
   const originalTeacher = id();
   const g = await Group.create({
-    tenantId: tenant, teacherId: actor, name: "Tarixiy guruh",
-    courseName: "Sintetik", capacity: 10, monthlyFee: 1000,
+    tenantId: tenant,
+    teacherId: actor,
+    name: "Tarixiy guruh",
+    courseName: "Sintetik",
+    capacity: 10,
+    monthlyFee: 1000,
     startDate: "2025-01-01",
   });
   await charge(1000, { groupId: g._id, payrollTeacherId: originalTeacher });

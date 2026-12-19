@@ -1,11 +1,4 @@
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
 import { createSession } from "../src/auth/security.js";
@@ -60,7 +53,15 @@ async function actor(
     email: `${new mongoose.Types.ObjectId()}@example.test`,
     passwordHash: "unused-test-hash",
   });
-  const token = await createSession(user, parseConfig({ NODE_ENV: "test", APP_ORIGIN: origin, MONGODB_URI: repl.getUri(), JWT_SECRET: secret }));
+  const token = await createSession(
+    user,
+    parseConfig({
+      NODE_ENV: "test",
+      APP_ORIGIN: origin,
+      MONGODB_URI: repl.getUri(),
+      JWT_SECRET: secret,
+    }),
+  );
   return { cookie: `softlans_session=${token}`, id: user._id };
 }
 function create(c = owner, body: object = input) {

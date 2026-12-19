@@ -374,7 +374,13 @@ export function StudentDetail() {
           </div>
         </section>
       )}
-      {student && <StudentAccount key={student.id} studentId={student.id} status={student.status} />}
+      {student && (
+        <StudentAccount
+          key={student.id}
+          studentId={student.id}
+          status={student.status}
+        />
+      )}
       <dialog
         ref={dialog}
         className="member-dialog student-dialog"

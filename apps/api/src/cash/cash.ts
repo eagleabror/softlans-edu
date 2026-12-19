@@ -12,7 +12,10 @@ import {
   expenseClassifications,
 } from "./cash-models.js";
 import { Payment, PaymentReversal } from "../billing/billing-models.js";
-import { SalaryPayout, SalaryPayoutReversal } from "../payroll/payroll-models.js";
+import {
+  SalaryPayout,
+  SalaryPayoutReversal,
+} from "../payroll/payroll-models.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { lockBilling } from "../billing/billing-lock.js";
 import { money, reason } from "../billing/billing-validation.js";

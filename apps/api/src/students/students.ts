@@ -40,7 +40,12 @@ studentsRouter.post("/", async (req, res) => {
   const actor = principal(req);
   const student = await mongoose.connection.transaction(async (session) => {
     await lockBilling(tenantScope(actor).tenantId, session);
-    await assertQuota(tenantScope(actor).tenantId, "student", (input.status ?? "active") === "active" ? 1 : 0, session);
+    await assertQuota(
+      tenantScope(actor).tenantId,
+      "student",
+      (input.status ?? "active") === "active" ? 1 : 0,
+      session,
+    );
     const [created] = await Student.create(
       [
         {
@@ -119,8 +124,17 @@ for (const statusOnly of [false, true]) {
           _id: req.params.id,
           ...tenantScope(principal(req)),
         }).session(session);
-        await assertQuota(tenantScope(principal(req)).tenantId, "student",
-          current && "status" in input && input.status === "active" && current.status !== "active" ? 1 : 0, session);
+        await assertQuota(
+          tenantScope(principal(req)).tenantId,
+          "student",
+          current &&
+            "status" in input &&
+            input.status === "active" &&
+            current.status !== "active"
+            ? 1
+            : 0,
+          session,
+        );
         const archive =
           "status" in input &&
           input.status === "archived" &&
@@ -128,8 +142,15 @@ for (const statusOnly of [false, true]) {
             ? { archivedAt: new Date() }
             : {};
         if (current && "status" in input && input.status === "archived") {
-          await User.updateMany({ ...tenantScope(principal(req)), studentId: current._id, role: "student" },
-            { $inc: { sessionVersion: 1 } }, { session });
+          await User.updateMany(
+            {
+              ...tenantScope(principal(req)),
+              studentId: current._id,
+              role: "student",
+            },
+            { $inc: { sessionVersion: 1 } },
+            { session },
+          );
         }
         return Student.findOneAndUpdate(
           { _id: req.params.id, ...tenantScope(principal(req)) },

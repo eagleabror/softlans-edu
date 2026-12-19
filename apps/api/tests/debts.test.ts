@@ -136,8 +136,15 @@ beforeEach(async () => {
     studentId,
     enrolledAt: "2025-01-01",
   });
-  await Schedule.create({ tenantId: tenant, groupId, teacherId: u._id,
-    classroomId: new mongoose.Types.ObjectId(), dayOfWeek: 1, startTime: "10:00", endTime: "11:00" });
+  await Schedule.create({
+    tenantId: tenant,
+    groupId,
+    teacherId: u._id,
+    classroomId: new mongoose.Types.ObjectId(),
+    dayOfWeek: 1,
+    startTime: "10:00",
+    endTime: "11:00",
+  });
 });
 
 describe("ledger-derived tenant debts", () => {

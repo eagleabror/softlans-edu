@@ -11,11 +11,22 @@ import { connectDatabase } from "../src/core/db.js";
 import { ensureIndexes, Student, Tenant, User } from "../src/core/models.js";
 import { Group, Membership } from "../src/groups/group-models.js";
 import { Classroom, Schedule } from "../src/schedules/schedule-models.js";
-import { AttendanceRecord, LessonSession } from "../src/attendance/attendance-models.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing/billing-models.js";
+import {
+  AttendanceRecord,
+  LessonSession,
+} from "../src/attendance/attendance-models.js";
+import {
+  Charge,
+  Payment,
+  PaymentReversal,
+} from "../src/billing/billing-models.js";
 import { createSession } from "../src/auth/security.js";
 import { newSecret, seal, totp } from "../src/auth/mfa-crypto.js";
-import { addDays, dayOfWeek, localDate } from "../src/schedules/schedule-time.js";
+import {
+  addDays,
+  dayOfWeek,
+  localDate,
+} from "../src/schedules/schedule-time.js";
 import { Subscription } from "../src/saas/saas-models.js";
 
 const origin = "http://localhost:5173",

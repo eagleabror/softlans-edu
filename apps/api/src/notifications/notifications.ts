@@ -18,7 +18,11 @@ import { Schedule } from "../schedules/schedule-models.js";
 import { Group, Membership } from "../groups/group-models.js";
 import { LessonSession } from "../attendance/attendance-models.js";
 import { TelegramDispatch } from "./telegram-models.js";
-import { addDays, localDate, occursBetween } from "../schedules/schedule-time.js";
+import {
+  addDays,
+  localDate,
+  occursBetween,
+} from "../schedules/schedule-time.js";
 import { retryDelay, type SendTelegram } from "./telegram-delivery.js";
 import { telegramConfigured } from "./telegram.js";
 type Settings = InstanceType<typeof NotificationSettings>;
@@ -303,11 +307,13 @@ export async function processNotification(
     },
   );
   if (expired.modifiedCount)
-    console.info(JSON.stringify({
-      event: "notification_delivery",
-      code: "STALE_LEASE_UNKNOWN_OUTCOME",
-      count: expired.modifiedCount,
-    }));
+    console.info(
+      JSON.stringify({
+        event: "notification_delivery",
+        code: "STALE_LEASE_UNKNOWN_OUTCOME",
+        count: expired.modifiedCount,
+      }),
+    );
   await TelegramDispatch.updateOne(
     { _id: "bot" },
     { $setOnInsert: { availableAt: now } },
@@ -318,7 +324,9 @@ export async function processNotification(
   const permitId = randomUUID();
   const permit = await TelegramDispatch.findOneAndUpdate(
     { _id: "bot", availableAt: { $lte: now } },
-    { $set: { leaseId: permitId, availableAt: new Date(now.getTime() + 60000) } },
+    {
+      $set: { leaseId: permitId, availableAt: new Date(now.getTime() + 60000) },
+    },
   );
   if (!permit) return false;
   const leaseId = randomUUID();
@@ -346,12 +354,19 @@ export async function processNotification(
           ...(code ? { $push: { attemptsLog: { at: new Date(), code } } } : {}),
         },
       );
-    const owner = job.kind === "owner_daily" || job.kind === "owner_test" || job.kind === "saas_expiry" || job.kind === "payroll_ready";
-    const ownerState = job.kind === "payroll_ready"
-      ? await payrollReadyEligibility(job, now)
-      : job.kind === "saas_expiry"
-      ? await saasReminderEligibility(job, now)
-      : owner ? await ownerEligibility(job, now) : null;
+    const owner =
+      job.kind === "owner_daily" ||
+      job.kind === "owner_test" ||
+      job.kind === "saas_expiry" ||
+      job.kind === "payroll_ready";
+    const ownerState =
+      job.kind === "payroll_ready"
+        ? await payrollReadyEligibility(job, now)
+        : job.kind === "saas_expiry"
+          ? await saasReminderEligibility(job, now)
+          : owner
+            ? await ownerEligibility(job, now)
+            : null;
     const g = owner
       ? null
       : await GuardianLink.findOne({
@@ -427,10 +442,12 @@ export async function processNotification(
         { status: "sent", sentAt: new Date(), errorCode: null },
         "SENT",
       );
-      console.info(JSON.stringify({
-        event: "notification_delivery",
-        code: completed.modifiedCount ? "SENT" : "OUTCOME_NOT_PERSISTED",
-      }));
+      console.info(
+        JSON.stringify({
+          event: "notification_delivery",
+          code: completed.modifiedCount ? "SENT" : "OUTCOME_NOT_PERSISTED",
+        }),
+      );
     } catch (error) {
       const api = error instanceof GrammyError ? error : null;
       const code = api?.error_code;
@@ -439,12 +456,14 @@ export async function processNotification(
         job.attempts + 1 < 5;
       const delay = retryDelay(job.attempts + 1, api?.parameters.retry_after);
       const safeCode = code ? `TELEGRAM_${code}` : "UNKNOWN_OUTCOME";
-      console.info(JSON.stringify({
-        event: "notification_delivery",
-        code: safeCode,
-        retry,
-        attempt: job.attempts + 1,
-      }));
+      console.info(
+        JSON.stringify({
+          event: "notification_delivery",
+          code: safeCode,
+          retry,
+          attempt: job.attempts + 1,
+        }),
+      );
       await finish(
         {
           status: retry ? "pending" : "failed",
@@ -496,7 +515,10 @@ export async function processNotification(
   } finally {
     await TelegramDispatch.updateOne(
       { _id: "bot", leaseId: permitId },
-      { $set: { availableAt: new Date(Date.now() + pacing) }, $unset: { leaseId: 1 } },
+      {
+        $set: { availableAt: new Date(Date.now() + pacing) },
+        $unset: { leaseId: 1 },
+      },
     );
   }
 }

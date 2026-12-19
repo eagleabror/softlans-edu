@@ -5,7 +5,10 @@ import { createApp } from "./app.js";
 import { parseConfig } from "./core/config.js";
 import { openDatabaseConnection, verifyReplicaSet } from "./core/db.js";
 import { ensureIndexes } from "./core/models.js";
-import { startupDiagnostic, type StartupStage } from "./monitoring/startup-diagnostics.js";
+import {
+  startupDiagnostic,
+  type StartupStage,
+} from "./monitoring/startup-diagnostics.js";
 import { registerTelegramWebhook } from "./notifications/telegram-webhook-registration.js";
 import { BackgroundLifecycle } from "./core/background-lifecycle.js";
 import { startProductionMonitor } from "./monitoring/production-monitor.js";

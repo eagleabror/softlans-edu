@@ -543,8 +543,15 @@ payrollRouter.post("/:id/payouts", owner, async (req, res) => {
       { session: tx },
     );
     await allocateCash(
-      scope(req).tenantId, principal(req).userId, q.cashAccountId, pay!.id,
-      q.amount, new Date(q.paidAt), q.method, "salary", tx,
+      scope(req).tenantId,
+      principal(req).userId,
+      q.cashAccountId,
+      pay!.id,
+      q.amount,
+      new Date(q.paidAt),
+      q.method,
+      "salary",
+      tx,
     );
     p.paidAmount += q.amount;
     p.status = p.paidAmount === p.finalSalary ? "paid" : "partially_paid";
@@ -594,8 +601,12 @@ payrollRouter.post(
         { session: tx },
       );
       await reverseAllocatedCash(
-        scope(req).tenantId, principal(req).userId, pay.id,
-        "salary", q.reason, tx,
+        scope(req).tenantId,
+        principal(req).userId,
+        pay.id,
+        "salary",
+        q.reason,
+        tx,
       );
       p.paidAmount = await payoutTotal(req, p._id, tx);
       p.status =

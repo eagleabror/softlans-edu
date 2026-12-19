@@ -11,7 +11,11 @@ import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { AppError } from "../core/errors.js";
 import { lockScheduling } from "../schedules/schedule-lock.js";
 import { lockBilling } from "../billing/billing-lock.js";
-import { localDate, dayOfWeek, occursBetween } from "../schedules/schedule-time.js";
+import {
+  localDate,
+  dayOfWeek,
+  occursBetween,
+} from "../schedules/schedule-time.js";
 import {
   leadCreate,
   leadUpdate,
@@ -154,7 +158,14 @@ leadsRouter.post("/", async (req, res) => {
     const [row] = await Lead.create(
       // Type-only: Mongoose 9 create() types omit null, but an explicit null
       // (unassigned lead) is still stored as before.
-      [{ ...input, assignedTo: input.assignedTo as string | undefined, ...scope(req), createdBy: principal(req).userId }],
+      [
+        {
+          ...input,
+          assignedTo: input.assignedTo as string | undefined,
+          ...scope(req),
+          createdBy: principal(req).userId,
+        },
+      ],
       { session },
     );
     await audit(req, row!._id, "created", session);
@@ -269,7 +280,15 @@ leadsRouter.post("/:id/convert", async (req, res) => {
       throw conflict(
         "Avval mijoz bilan bog‘laning yoki sinov darsini yakunlang.",
       );
-    await assertQuota(scope(req).tenantId, "student", input.existingStudentId || (input.student?.status ?? "active") !== "active" ? 0 : 1, session);
+    await assertQuota(
+      scope(req).tenantId,
+      "student",
+      input.existingStudentId ||
+        (input.student?.status ?? "active") !== "active"
+        ? 0
+        : 1,
+      session,
+    );
     let student;
     if (input.existingStudentId) {
       student = await Student.findOne({

@@ -13,7 +13,10 @@ import {
   StudentImportSession as Session,
 } from "../src/students/import-models.js";
 import { parseImport } from "../src/students/import-parser.js";
-import { validateRow, guessMapping } from "../src/students/import-validation.js";
+import {
+  validateRow,
+  guessMapping,
+} from "../src/students/import-validation.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",

@@ -505,7 +505,10 @@ studentImportsRouter.post("/:id/commit", async (req, res) => {
           failedRows: log!.totalRows - log!.importedRows - log!.skippedRows,
           completedAt: new Date(),
           errorSummary:
-            error instanceof AppError && ["PLAN_LIMIT_REACHED", "SUBSCRIPTION_READ_ONLY"].includes(error.code)
+            error instanceof AppError &&
+            ["PLAN_LIMIT_REACHED", "SUBSCRIPTION_READ_ONLY"].includes(
+              error.code,
+            )
               ? error.message
               : "Import uzildi. Qolgan qatorlar yozilmadi; yozilganlar saqlandi.",
         },

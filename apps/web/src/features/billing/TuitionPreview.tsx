@@ -13,7 +13,11 @@ export function TuitionCalculation({
       aria-label="Darslar bo‘yicha to‘lov hisobi"
     >
       <h3>{c.month} · Darslar bo‘yicha hisob</h3>
-      {c.reason && <p className="notice" role="status">{c.reason}</p>}
+      {c.reason && (
+        <p className="notice" role="status">
+          {c.reason}
+        </p>
+      )}
       <dl>
         <div>
           <dt>Oylik narx</dt>
@@ -34,7 +38,11 @@ export function TuitionCalculation({
         <div>
           <dt>Yakuniy to‘lov</dt>
           <dd>
-            <strong>{c.readiness === "schedule_missing" ? "Hisob kutilmoqda" : uzs(c.calculatedAmount)}</strong>
+            <strong>
+              {c.readiness === "schedule_missing"
+                ? "Hisob kutilmoqda"
+                : uzs(c.calculatedAmount)}
+            </strong>
           </dd>
         </div>
         <div>

@@ -403,7 +403,10 @@ describe("public demo deployment", () => {
       .post("/api/auth/register")
       .set("Origin", demoOrigin)
       .send({
-        name: "Test Owner", email: "closed@a.test", password, centerName: "Closed",
+        name: "Test Owner",
+        email: "closed@a.test",
+        password,
+        centerName: "Closed",
       });
     expect(blocked.status).toBe(403);
     expect(blocked.body.error.code).toBe("REGISTRATION_DISABLED");

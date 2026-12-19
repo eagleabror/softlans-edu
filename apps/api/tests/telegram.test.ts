@@ -14,7 +14,11 @@ import {
   TelegramDelivery as Delivery,
   TelegramDispatch,
 } from "../src/notifications/telegram-models.js";
-import { hashToken, newLinkToken, validSecret } from "../src/notifications/telegram.js";
+import {
+  hashToken,
+  newLinkToken,
+  validSecret,
+} from "../src/notifications/telegram.js";
 import {
   dispatchTelegram,
   enqueueTelegram,

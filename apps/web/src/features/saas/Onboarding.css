@@ -113,7 +113,20 @@
   }
 }
 
-.onboarding-card .plain-input { border-color: var(--color-muted); }
-.onboarding progress::-webkit-progress-bar, .setup-checklist progress::-webkit-progress-bar { background: var(--color-accent); border-radius: 8px; }
-.onboarding progress::-webkit-progress-value, .setup-checklist progress::-webkit-progress-value { background: var(--color-brand); border-radius: 8px; }
-.onboarding .form-eyebrow, .onboarding .muted { color: var(--color-muted); }
+.onboarding-card .plain-input {
+  border-color: var(--color-muted);
+}
+.onboarding progress::-webkit-progress-bar,
+.setup-checklist progress::-webkit-progress-bar {
+  background: var(--color-accent);
+  border-radius: 8px;
+}
+.onboarding progress::-webkit-progress-value,
+.setup-checklist progress::-webkit-progress-value {
+  background: var(--color-brand);
+  border-radius: 8px;
+}
+.onboarding .form-eyebrow,
+.onboarding .muted {
+  color: var(--color-muted);
+}

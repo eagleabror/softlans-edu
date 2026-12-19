@@ -31,7 +31,8 @@ export async function connectDatabase(uri: string) {
   }
 }
 /** Mongoose 9 query filter for a model, so literal enum values type-check in plain filter objects. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- only the raw document type is inferred
-export type ModelFilter<M> = M extends mongoose.Model<infer T, any, any, any, any, any>
-  ? mongoose.QueryFilter<T>
-  : never;
+export type ModelFilter<M> =
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- only the raw document type is inferred
+  M extends mongoose.Model<infer T, any, any, any, any, any>
+    ? mongoose.QueryFilter<T>
+    : never;
