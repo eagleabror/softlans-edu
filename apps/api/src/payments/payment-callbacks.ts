@@ -538,6 +538,22 @@ export function paymentCallbacks(
         return reply(tx);
       });
     } catch (error) {
+      // Unexpected failures log only their class and code: never the payload,
+      // signature, Authorization header or merchant secret.
+      if (!(error instanceof ProtocolError) && !(error instanceof ZodError))
+        console.error(
+          JSON.stringify({
+            event: "payment_callback",
+            provider,
+            name: (error as Error)?.name,
+            code:
+              error instanceof AppError
+                ? error.code
+                : ((error as { codeName?: string; code?: unknown })?.codeName ??
+                  (error as { code?: unknown })?.code ??
+                  null),
+          }),
+        );
       const code =
         error instanceof ProtocolError
           ? error.code
