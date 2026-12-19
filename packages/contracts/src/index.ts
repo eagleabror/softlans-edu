@@ -653,3 +653,83 @@ export interface TuitionBatchResult {
   }[];
   nextCursor: string | null;
 }
+
+export type HomeworkStatus = "active" | "archived";
+export interface HomeworkInput {
+  groupId: string;
+  title: string;
+  description: string;
+  dueDate: string;
+  maxScore: number;
+}
+export interface HomeworkView extends HomeworkInput {
+  id: string;
+  groupName: string;
+  status: HomeworkStatus;
+  createdAt: string;
+  rosterCount: number;
+  submittedCount: number;
+  gradedCount: number;
+}
+export interface HomeworkListView {
+  homework: HomeworkView[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+export interface HomeworkStudentRow {
+  studentId: string;
+  name: string;
+  /** False when the student has left the group but already has work recorded. */
+  member: boolean;
+  answer: string;
+  submittedAt: string | null;
+  late: boolean;
+  score: number | null;
+  feedback: string;
+  gradedAt: string | null;
+}
+export interface HomeworkDetailView {
+  homework: HomeworkView;
+  students: HomeworkStudentRow[];
+}
+export interface HomeworkGradeInput {
+  studentId: string;
+  score: number | null;
+  feedback: string;
+}
+export interface GradebookView {
+  groupId: string;
+  groupName: string;
+  homework: { id: string; title: string; dueDate: string; maxScore: number }[];
+  students: {
+    studentId: string;
+    name: string;
+    /** Scores aligned with `homework`; null when not graded. */
+    scores: (number | null)[];
+    /** Average of graded work as a 0–100 percentage, or null. */
+    averagePercent: number | null;
+  }[];
+}
+export interface StudentHomeworkItem {
+  id: string;
+  groupName: string;
+  title: string;
+  description: string;
+  dueDate: string;
+  maxScore: number;
+  answer: string;
+  submittedAt: string | null;
+  late: boolean;
+  score: number | null;
+  feedback: string;
+  gradedAt: string | null;
+}
+export interface StudentHomeworkView {
+  homework: StudentHomeworkItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Average of all graded work as a 0–100 percentage, or null. */
+  averagePercent: number | null;
+}

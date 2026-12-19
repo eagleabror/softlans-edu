@@ -37,6 +37,7 @@ import {
   studentTuitionRouter,
   tuitionPaymentsRouter,
 } from "./payments/tuition-routes.js";
+import { homeworkRouter, studentHomeworkRouter } from "./homework/homework.js";
 import { createInitialTrial } from "./saas/saas-service.js";
 import { studentImportsRouter } from "./students/student-imports.js";
 import { notificationScheduler } from "./notifications/notification-scheduler.js";
@@ -220,6 +221,8 @@ export function createApp(
   );
   // Attendance bulk requests are bounded to 1000 validated records; other APIs keep their existing limit.
   app.use("/api/attendance", express.json({ limit: "1mb", strict: true }));
+  // Bulk grading carries one feedback note per student.
+  app.use("/api/homework", express.json({ limit: "256kb", strict: true }));
   app.use(express.json({ limit: "16kb", strict: true }));
   app.use(cookieParser());
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
@@ -396,6 +399,8 @@ export function createApp(
     authenticated,
     studentTuitionRouter(config),
   );
+  app.use("/api/homework", authenticated, homeworkRouter);
+  app.use("/api/student/homework", authenticated, studentHomeworkRouter);
   app.use("/api/student", authenticated, studentPortalRouter);
   app.use(
     "/api/students",
