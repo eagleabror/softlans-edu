@@ -1,27 +1,28 @@
+import { Schedule } from "../src/schedules/schedule-models.js";
 import { beforeAll, afterAll, beforeEach, describe, it, expect } from "vitest";
 import { randomBytes, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Student, Tenant, User } from "../src/models.js";
-import { Group, Membership } from "../src/group-models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Student, Tenant, User } from "../src/core/models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
 import {
   Charge,
   Payment,
   PaymentReversal,
   ChargeAdjustment,
-} from "../src/billing-models.js";
-import { issueToken } from "../src/security.js";
+} from "../src/billing/billing-models.js";
+import { createSession } from "../src/auth/security.js";
 import {
   debtSummary,
   daysOverdue,
   agingBucket,
   csvCell,
-} from "../src/debts.js";
-import { debtInput } from "../src/debt-validation.js";
+} from "../src/billing/debts.js";
+import { debtInput } from "../src/billing/debt-validation.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",
@@ -51,19 +52,13 @@ async function actor(
     email: `${new mongoose.Types.ObjectId()}@example.test`,
     passwordHash: "unused",
   });
-  return `softlans_session=${issueToken(u, config)}`;
+  return `softlans_session=${await createSession(u, config)}`;
 }
 const get = (path: string, cookie = owner) =>
   request(app).get(`/api${path}`).set("Cookie", cookie);
 const post = (path: string, body: object, cookie = owner) =>
   request(app)
     .post(`/api${path}`)
-    .set("Cookie", cookie)
-    .set("Origin", origin)
-    .send(body);
-const patch = (path: string, body: object, cookie = owner) =>
-  request(app)
-    .patch(`/api${path}`)
     .set("Cookie", cookie)
     .set("Origin", origin)
     .send(body);
@@ -82,12 +77,6 @@ const payment = (chargeId: string, amount = 100, extra = {}) => ({
   confirmed: true,
   ...extra,
 });
-const adjustment = (extra = {}) => ({
-  originalAmount: 1000,
-  discountAmount: 0,
-  reason: "Sinov tuzatish",
-  ...extra,
-});
 beforeAll(async () => {
   repl = await MongoMemoryReplSet.create({
     replSet: { count: 1 },
@@ -102,6 +91,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await Promise.all([
+    Schedule.deleteMany({}),
     Charge.deleteMany({}),
     Payment.deleteMany({}),
     PaymentReversal.deleteMany({}),
@@ -145,6 +135,15 @@ beforeEach(async () => {
     groupId,
     studentId,
     enrolledAt: "2025-01-01",
+  });
+  await Schedule.create({
+    tenantId: tenant,
+    groupId,
+    teacherId: u._id,
+    classroomId: new mongoose.Types.ObjectId(),
+    dayOfWeek: 1,
+    startTime: "10:00",
+    endTime: "11:00",
   });
 });
 

@@ -1,0 +1,11 @@
+# Generated, vendored or evidence files that must keep their exact bytes.
+**/node_modules
+**/dist
+coverage
+work
+artifacts
+package-lock.json
+# Docs are evidence/runbooks and workflows are asserted by tests: not reformatted.
+*.md
+*.yml
+*.yaml

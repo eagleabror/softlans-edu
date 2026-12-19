@@ -6,9 +6,9 @@ import request from "supertest";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
 
 const origin = "http://localhost:5173";
 const secret = randomBytes(48).toString("hex");
@@ -403,7 +403,10 @@ describe("public demo deployment", () => {
       .post("/api/auth/register")
       .set("Origin", demoOrigin)
       .send({
-        name: "Test Owner", email: "closed@a.test", password, centerName: "Closed",
+        name: "Test Owner",
+        email: "closed@a.test",
+        password,
+        centerName: "Closed",
       });
     expect(blocked.status).toBe(403);
     expect(blocked.body.error.code).toBe("REGISTRATION_DISABLED");

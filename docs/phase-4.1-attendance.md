@@ -98,15 +98,15 @@ No deployment or merge was performed. These results use local test databases and
 
 | Files | Change |
 | --- | --- |
-| `apps/api/src/attendance-models.ts` | Session/record schemas and tenant-scoped indexes |
-| `apps/api/src/attendance-service.ts` | Occurrences, historical rosters and percentage formulas |
-| `apps/api/src/attendance.ts` | Validated APIs, authorization, atomic writes and statistics |
+| `apps/api/src/attendance/attendance-models.ts` | Session/record schemas and tenant-scoped indexes |
+| `apps/api/src/attendance/attendance-service.ts` | Occurrences, historical rosters and percentage formulas |
+| `apps/api/src/attendance/attendance.ts` | Validated APIs, authorization, atomic writes and statistics |
 | `apps/api/src/app.ts` | Authenticated router, bounded bulk parser and dashboard data |
-| `apps/api/src/group-models.ts`, `groups.ts` | Enrollment end dates and historical query index |
-| `apps/api/src/models.ts` | Startup attendance collection/index provisioning |
-| `apps/api/src/schedules.ts` | Snapshot occurrences before schedule changes |
+| `apps/api/src/groups/group-models.ts`, `groups.ts` | Enrollment end dates and historical query index |
+| `apps/api/src/core/models.ts` | Startup attendance collection/index provisioning |
+| `apps/api/src/schedules/schedules.ts` | Snapshot occurrences before schedule changes |
 | `apps/api/tests/attendance.test.ts` | Replica-set integration/security/concurrency coverage |
-| `apps/web/src/Attendance.tsx`, `Attendance.test.tsx` | Attendance screens and UI interaction tests |
+| `apps/web/src/features/attendance/Attendance.tsx`, `Attendance.test.tsx` | Attendance screens and UI interaction tests |
 | `apps/web/src/App.tsx`, `styles.css` | Role-aware navigation/routes, KPIs and scoped responsive styles |
 | `packages/contracts/src/index.ts` | Shared attendance DTOs |
 | `docs/phase-4.1-attendance.md` | Architecture, API, verification, limits and acceptance checklist |

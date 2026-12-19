@@ -1,0 +1,85 @@
+name: Monthly tuition billing
+on:
+  schedule:
+    # 00:05 Asia/Tashkent daily, also catches new active memberships on retries.
+    - cron: '5 19 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Faqat preview: hisoblar va audit bazaga yozilmaydi'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: tuition-billing
+  cancel-in-progress: false
+jobs:
+  generate:
+    # Scheduled writes require opt-in; a manual run can only preview.
+    if: >-
+      ${{ github.ref == 'refs/heads/main' && vars.BILLING_SCHEDULER_URL != '' &&
+          ((github.event_name == 'schedule' && vars.BILLING_SCHEDULER_ENABLED == 'true') ||
+           (github.event_name == 'workflow_dispatch' && inputs.dry_run == true)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Generate current-month tuition and follow tenant cursors
+        env:
+          BILLING_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+          BILLING_SCHEDULER_URL: ${{ vars.BILLING_SCHEDULER_URL }}
+          BILLING_SCHEDULER_SECRET: ${{ secrets.BILLING_SCHEDULER_SECRET }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const url = new URL(process.env.BILLING_SCHEDULER_URL);
+          if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
+              url.pathname !== '/api/internal/billing/run' || !process.env.BILLING_SCHEDULER_SECRET)
+            throw new Error('Billing scheduler configuration is invalid');
+          const dryRun = process.env.BILLING_DRY_RUN === 'true';
+          if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && !dryRun)
+            throw new Error('Manual billing runs must be dry-run');
+          let after, month;
+          let failures = 0;
+          const seen = new Set();
+          do {
+            let response;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              try {
+                response = await fetch(url, {
+                  method: 'POST', redirect: 'error', signal: AbortSignal.timeout(60000),
+                  headers: { Authorization: `Bearer ${process.env.BILLING_SCHEDULER_SECRET}`, 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ...(after ? { after } : {}), dryRun })
+                });
+              } catch (error) { if (attempt === 2) throw error; }
+              if (response?.status === 200 || (response && ![429, 500, 502, 503, 504].includes(response.status))) break;
+              await new Promise(resolve => setTimeout(resolve, 60000));
+            }
+            if (response?.status !== 200) throw new Error(`Billing scheduler HTTP ${response?.status}`);
+            const batch = await response.json();
+            if (!batch || !/^(20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/.test(batch.month) ||
+                (month && month !== batch.month) || batch.dryRun !== dryRun ||
+                !Number.isSafeInteger(batch.wouldCreate) || batch.wouldCreate < 0 ||
+                (dryRun && batch.created !== 0) || (!dryRun && batch.wouldCreate !== 0) ||
+                !['created','skipped'].every(k => Number.isSafeInteger(batch[k]) && batch[k] >= 0) ||
+                !Number.isSafeInteger(batch.deferred) || batch.deferred < 0 ||
+                !Array.isArray(batch.errors) || !Number.isSafeInteger(batch.failed) || batch.failed !== batch.errors.length ||
+                batch.status !== (batch.failed ? 'partial' : 'completed') ||
+                batch.errors.some(e => !e || typeof e.tenantId !== 'string' || !/^[a-f\d]{24}$/i.test(e.tenantId) ||
+                  !['BILLING_OWNER_REQUIRED', 'BILLING_TOTAL_LIMIT'].includes(e.code)) ||
+                !Object.hasOwn(batch, 'nextCursor')) throw new Error('Unverified billing response');
+            month = batch.month;
+            failures += batch.failed;
+            console.log(JSON.stringify({ month: batch.month, dryRun, created: batch.created, wouldCreate: batch.wouldCreate, skipped: batch.skipped, deferred: batch.deferred, failed: batch.failed, errorCodes: batch.errors.map(error => error.code) }));
+            after = batch.nextCursor;
+            if (after !== null && (typeof after !== 'string' || !/^[a-f\d]{24}$/i.test(after)))
+              throw new Error('Invalid billing cursor');
+            if (after && (seen.has(after) || [...seen].some(previous => after <= previous))) throw new Error('Billing cursor did not advance');
+            if (after) seen.add(after);
+            if (after) await new Promise(resolve => setTimeout(resolve, 6500));
+          } while (after);
+          if (failures) throw new Error(`Billing tenant failures: ${failures}; healthy tenants processed; review audit and retry`);
+          JS

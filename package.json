@@ -12,21 +12,33 @@
   },
   "scripts": {
     "dev": "concurrently -k -n api,web \"npm run dev -w @softlans/api\" \"npm run dev -w @softlans/web\"",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspaces",
     "start": "npm start -w @softlans/api",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test --workspaces",
     "test:unit": "npm run test:unit -w @softlans/api",
     "test:integration": "npm run test:integration -w @softlans/api",
     "seed:dev": "npm run seed:dev -w @softlans/api",
-    "provision:super-admin": "npm run provision:super-admin -w @softlans/api"
+    "provision:super-admin": "npm run provision:super-admin -w @softlans/api",
+    "test:recovery": "npm run test:recovery -w @softlans/api"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "concurrently": "^9.2.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^5.0.5"
   },
   "overrides": {
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "unzipper": "^0.12.5",
+    "glob": "^14.0.9"
   }
 }

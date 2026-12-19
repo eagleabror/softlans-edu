@@ -4,22 +4,26 @@ import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { GrammyError } from "grammy";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { issueToken } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { createSession } from "../src/auth/security.js";
 import {
   TelegramIntegration as Integration,
   TelegramUpdate,
   TelegramDelivery as Delivery,
   TelegramDispatch,
-} from "../src/telegram-models.js";
-import { hashToken, newLinkToken, validSecret } from "../src/telegram.js";
+} from "../src/notifications/telegram-models.js";
+import {
+  hashToken,
+  newLinkToken,
+  validSecret,
+} from "../src/notifications/telegram.js";
 import {
   dispatchTelegram,
   enqueueTelegram,
   retryDelay,
-} from "../src/telegram-delivery.js";
+} from "../src/notifications/telegram-delivery.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",
@@ -103,7 +107,7 @@ beforeEach(async () => {
     passwordHash: "unused",
   });
   userId = u._id;
-  cookie = `softlans_session=${issueToken(u, config)}`;
+  cookie = `softlans_session=${await createSession(u, config)}`;
   const tenant = await Tenant.create({ name: "Other" });
   const v = await User.create({
     tenantId: tenant._id,
@@ -112,7 +116,7 @@ beforeEach(async () => {
     email: "other@example.test",
     passwordHash: "unused",
   });
-  other = `softlans_session=${issueToken(v, config)}`;
+  other = `softlans_session=${await createSession(v, config)}`;
 });
 it("generates random URL-safe tokens and compares secrets safely", () => {
   const tokens = new Set(Array.from({ length: 100 }, newLinkToken));
@@ -139,7 +143,7 @@ it("links once, stores only hash, and isolates tenants", async () => {
   const token = await link();
   const row = await Integration.findOne().select("+tokenHash");
   expect(row?.tokenHash).toBe(hashToken(token));
-  expect(row?.tokenExpiresAt!.getTime()! - Date.now()).toBeLessThanOrEqual(
+  expect(row!.tokenExpiresAt!.getTime() - Date.now()).toBeLessThanOrEqual(
     600000,
   );
   expect((await webhook("/start " + token)).body.text).toContain(
@@ -261,7 +265,7 @@ it("persists bounded retries and Telegram rate limits; tracks permanent API erro
   await dispatchTelegram(config, vi.fn().mockRejectedValue(limited));
   let job = await Delivery.findOne();
   expect(job?.status).toBe("pending");
-  expect(job?.nextAttemptAt.getTime()! - Date.now()).toBeGreaterThan(85000);
+  expect(job!.nextAttemptAt.getTime() - Date.now()).toBeGreaterThan(85000);
   expect(await dispatchTelegram(config, vi.fn())).toBe(false);
   await TelegramDispatch.updateOne({}, { availableAt: new Date(0) });
   await Delivery.updateOne({}, { nextAttemptAt: new Date(0), attempts: 4 });

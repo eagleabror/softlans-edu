@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { randomBytes } from "node:crypto";
+vi.mock("../src/monitoring/production-monitor.js", () => ({
+  startProductionMonitor: () => () => {},
+}));
 
 const mocks = vi.hoisted(() => ({
   createApp: vi.fn(),
@@ -11,13 +14,13 @@ const mocks = vi.hoisted(() => ({
   listen: vi.fn(),
   disconnect: vi.fn(),
 }));
-vi.mock("../src/telegram-webhook-registration.js", () => ({
+vi.mock("../src/notifications/telegram-webhook-registration.js", () => ({
   registerTelegramWebhook: mocks.registerWebhook,
 }));
 vi.mock("../src/app.js", () => ({ createApp: mocks.createApp }));
-vi.mock("../src/models.js", () => ({ ensureIndexes: mocks.indexes }));
-vi.mock("../src/db.js", async (original) => ({
-  ...(await original<typeof import("../src/db.js")>()),
+vi.mock("../src/core/models.js", () => ({ ensureIndexes: mocks.indexes }));
+vi.mock("../src/core/db.js", async (original) => ({
+  ...(await original<typeof import("../src/core/db.js")>()),
   openDatabaseConnection: mocks.open,
   verifyReplicaSet: mocks.verify,
 }));
@@ -25,7 +28,11 @@ vi.mock("mongoose", async (original) => {
   const module = await original<typeof import("mongoose")>();
   return {
     ...module,
-    default: { ...module.default, disconnect: mocks.disconnect },
+    default: {
+      ...module.default,
+      connection: module.default.connection,
+      disconnect: mocks.disconnect,
+    },
   };
 });
 
@@ -79,6 +86,7 @@ afterEach(() => {
   }
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 function diagnostic() {
   expect(errors).toHaveBeenCalledTimes(1);
@@ -133,7 +141,7 @@ describe("server startup failure logging", () => {
     expect(mocks.listen).not.toHaveBeenCalled();
   });
   it("logs missing replica-set support separately and never initializes indexes", async () => {
-    const { ReplicaSetRequiredError } = await import("../src/db.js");
+    const { ReplicaSetRequiredError } = await import("../src/core/db.js");
     mocks.verify.mockRejectedValue(new ReplicaSetRequiredError());
     await import("../src/server.js");
     expect(diagnostic()).toEqual({
@@ -234,7 +242,9 @@ describe("server startup failure logging", () => {
       information,
     ].map((mock) => mock.mock.invocationCallOrder[0]);
     expect(calls).toEqual([...calls].sort((a, b) => a! - b!));
-    expect(information).toHaveBeenCalledWith("API listening on port 10000");
+    expect(information).toHaveBeenCalledWith(
+      JSON.stringify({ event: "startup", status: "listening", port: 10000 }),
+    );
     expect(process.exitCode).toBe(exitCode);
     expect(server.listenerCount("error")).toBe(0);
     expect(mocks.registerWebhook).toHaveBeenCalledOnce();
@@ -242,4 +252,97 @@ describe("server startup failure logging", () => {
       information.mock.invocationCallOrder[0]!,
     );
   });
+});
+
+describe("graceful shutdown", () => {
+  it.each(["success", "database_failure", "http_failure"])(
+    "handles %s without leaking errors or reporting false success",
+    async (mode) => {
+      const fails = mode !== "success";
+      const exit = vi
+        .spyOn(process, "exit")
+        .mockImplementation(() => undefined as never);
+      const close = vi.fn((done: (error?: Error) => void) =>
+        done(mode === "http_failure" ? new Error(uri) : undefined),
+      );
+      Object.assign(server, { close });
+      if (mode === "database_failure")
+        mocks.disconnect.mockRejectedValue(new Error(uri));
+      await import("../src/server.js");
+      const terminate = process
+        .listeners("SIGTERM")
+        .find((listener) => !listeners.SIGTERM!.includes(listener))!;
+      const interrupt = process
+        .listeners("SIGINT")
+        .find((listener) => !listeners.SIGINT!.includes(listener))!;
+      terminate("SIGTERM");
+      interrupt("SIGINT");
+      await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(fails ? 1 : 0));
+      expect(close).toHaveBeenCalledOnce();
+      expect(mocks.disconnect).toHaveBeenCalledOnce();
+      expect(information.mock.calls.slice(1)).toEqual([
+        [JSON.stringify({ event: "shutdown", status: "started" })],
+        [
+          JSON.stringify({
+            event: "shutdown",
+            status: fails ? "failed" : "completed",
+          }),
+        ],
+      ]);
+      expect(errors).not.toHaveBeenCalled();
+    },
+  );
+});
+
+it("waits for acknowledged background work before disconnecting MongoDB", async () => {
+  const exit = vi
+    .spyOn(process, "exit")
+    .mockImplementation(() => undefined as never);
+  Object.assign(server, { close: (done: () => void) => done() });
+  await import("../src/server.js");
+  const lifecycle = mocks.createApp.mock.calls[0]![1].lifecycle;
+  let finish!: () => void;
+  lifecycle.start(async (signal: AbortSignal) => {
+    await new Promise<void>((r) => {
+      finish = r;
+    });
+    expect(signal.aborted).toBe(true);
+  });
+  await Promise.resolve();
+  process
+    .listeners("SIGTERM")
+    .find((listener) => !listeners.SIGTERM!.includes(listener))!("SIGTERM");
+  expect(lifecycle.stopping).toBe(true);
+  expect(mocks.disconnect).not.toHaveBeenCalled();
+  expect(exit).not.toHaveBeenCalled();
+  finish();
+  await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+});
+it("logs an interruption and exits unsuccessfully if background work exceeds the shutdown budget", async () => {
+  vi.useFakeTimers();
+  const exit = vi
+    .spyOn(process, "exit")
+    .mockImplementation(() => undefined as never);
+  Object.assign(server, { close: (done: () => void) => done() });
+  await import("../src/server.js");
+  const lifecycle = mocks.createApp.mock.calls[0]![1].lifecycle;
+  lifecycle.start(() => new Promise(() => {}));
+  await Promise.resolve();
+  process
+    .listeners("SIGTERM")
+    .find((listener) => !listeners.SIGTERM!.includes(listener))!("SIGTERM");
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(exit).toHaveBeenCalledWith(1);
+  expect(mocks.disconnect).not.toHaveBeenCalled();
+  expect(errors).toHaveBeenCalledWith(
+    JSON.stringify({
+      event: "shutdown",
+      status: "interrupted",
+      code: "DRAIN_TIMEOUT",
+      activeJobs: 1,
+    }),
+  );
+  expect(information.mock.calls).not.toContainEqual([
+    JSON.stringify({ event: "shutdown", status: "completed" }),
+  ]);
 });

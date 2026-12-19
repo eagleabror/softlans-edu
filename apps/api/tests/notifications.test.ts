@@ -4,22 +4,22 @@ import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { GrammyError } from "grammy";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User, Student } from "../src/models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User, Student } from "../src/core/models.js";
 import {
   GuardianLink,
   NotificationJob,
   NotificationSettings,
   AttendanceEvent,
-} from "../src/notification-models.js";
-import { TelegramDispatch, TelegramUpdate } from "../src/telegram-models.js";
-import { Charge } from "../src/billing-models.js";
-import { LessonSession } from "../src/attendance-models.js";
-import { Group, Membership } from "../src/group-models.js";
-import { Schedule } from "../src/schedule-models.js";
-import { issueToken } from "../src/security.js";
-import { hashToken } from "../src/telegram.js";
+} from "../src/notifications/notification-models.js";
+import { TelegramDispatch } from "../src/notifications/telegram-models.js";
+import { Charge } from "../src/billing/billing-models.js";
+import { LessonSession } from "../src/attendance/attendance-models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
+import { Schedule } from "../src/schedules/schedule-models.js";
+import { createSession } from "../src/auth/security.js";
+import { hashToken } from "../src/notifications/telegram.js";
 import {
   processNotification,
   enqueueNotification,
@@ -28,8 +28,8 @@ import {
   debtEligible,
   attendanceEnabled,
   sourceEligible,
-} from "../src/notifications.js";
-import { localDate } from "../src/schedule-time.js";
+} from "../src/notifications/notifications.js";
+import { localDate } from "../src/schedules/schedule-time.js";
 const config = parseConfig({
   NODE_ENV: "test",
   APP_ORIGIN: "http://localhost:5173",
@@ -124,7 +124,7 @@ beforeEach(async () => {
     passwordHash: "hash",
   });
   userId = user._id;
-  cookie = `softlans_session=${issueToken(user, config)}`;
+  cookie = `softlans_session=${await createSession(user, config)}`;
   studentId = (
     await Student.create({
       tenantId,
@@ -149,9 +149,7 @@ it("requires owner guardianship attestation and stores only a single-use hash", 
   const token = new URL(r.body.link).searchParams.get("start")!;
   const g = await GuardianLink.findById(r.body.guardianId).select("+tokenHash");
   expect(g?.tokenHash).toBe(hashToken(token));
-  expect(g?.tokenExpiresAt!.getTime()! - Date.now()).toBeLessThanOrEqual(
-    600000,
-  );
+  expect(g!.tokenExpiresAt!.getTime() - Date.now()).toBeLessThanOrEqual(600000);
   expect((await hook("/start " + token)).body.text).toContain("/consent");
   expect((await GuardianLink.findById(g!._id))?.enabled).toBe(false);
   expect((await hook("/start " + token)).body.text).toContain("yaroqsiz");
@@ -234,7 +232,7 @@ it("rejects tenant ID injection, cross-tenant students and RBAC violations", asy
       email: role + "@example.com",
       passwordHash: "hash",
     });
-    const auth = `softlans_session=${issueToken(u, config)}`;
+    const auth = `softlans_session=${await createSession(u, config)}`;
     expect((await post("/invitations", {}, auth)).status).toBe(403);
     expect((await post("/test", {}, auth)).status).toBe(403);
   }
@@ -726,7 +724,7 @@ it("diagnostics are owner-only, tenant scoped, validated and contain no recipien
       (
         await diagnostics(
           undefined,
-          `softlans_session=${issueToken(u, config)}`,
+          `softlans_session=${await createSession(u, config)}`,
         )
       ).status,
     ).toBe(403);
@@ -734,7 +732,7 @@ it("diagnostics are owner-only, tenant scoped, validated and contain no recipien
 });
 it("scheduler diagnostics report never-seen, recent and stale runs without global counts", async () => {
   const { NotificationProcessorState } =
-    await import("../src/notification-models.js");
+    await import("../src/notifications/notification-models.js");
   expect((await diagnostics()).body.processor.state).toBe("never_seen");
   await NotificationProcessorState.create({
     _id: "automation",
@@ -751,7 +749,7 @@ it("scheduler diagnostics report never-seen, recent and stale runs without globa
 });
 it("one planner failure cannot prevent guardian delivery, and logs are safe", async () => {
   const { runNotificationAutomation } =
-    await import("../src/notification-automation.js");
+    await import("../src/notifications/notification-automation.js");
   const guardians = vi.fn().mockResolvedValue(undefined),
     owners = vi.fn().mockRejectedValue(new Error("private student bot-secret")),
     process = vi.fn().mockResolvedValue(false),
@@ -771,10 +769,11 @@ it("one planner failure cannot prevent guardian delivery, and logs are safe", as
   );
   expect((await diagnostics()).body.processor.stage).toBe("failed");
 });
-it("processor records completion and rejects missing bot configuration visibly", async () => {
+it("processor completes in-app reminders without bot configuration and skips Telegram delivery", async () => {
   const { runNotificationAutomation } =
-    await import("../src/notification-automation.js");
+    await import("../src/notifications/notification-automation.js");
   const overrides = {
+    saas: vi.fn().mockResolvedValue(undefined),
     guardians: vi.fn().mockResolvedValue(undefined),
     owners: vi.fn().mockResolvedValue(undefined),
     process: vi.fn().mockResolvedValue(false),
@@ -787,10 +786,10 @@ it("processor records completion and rejects missing bot configuration visibly",
       { ...config, TELEGRAM_BOT_TOKEN: undefined },
       overrides,
     ),
-  ).toBe(false);
-  expect(overrides.log).toHaveBeenCalledWith(
-    expect.objectContaining({ code: "TELEGRAM_NOT_CONFIGURED" }),
-  );
+  ).toBe(true);
+  expect(overrides.saas).toHaveBeenCalledTimes(2);
+  expect(overrides.process).toHaveBeenCalledOnce();
+  expect(overrides.guardians).toHaveBeenCalledOnce();
 });
 it("absence and enabled late/excused alerts survive edits while correction-only notices remain configurable", () => {
   const s = { attendance: true, corrections: false, late: true, excused: true };
@@ -816,4 +815,127 @@ it("expires an old guardian test without a send attempt instead of forcing stale
   expect(row?.status).toBe("cancelled");
   expect(row?.attempts).toBe(0);
   expect(row?.errorCode).toBe("INELIGIBLE");
+});
+it.each(["shutdown", "lost_run_lease"])(
+  "returns a pre-send claim to pending on %s without spending the send attempt",
+  async (mode) => {
+    await settings();
+    await enqueueNotification(await connected(), {
+      kind: "test",
+      key: "fenced",
+    });
+    const abort = new AbortController(),
+      send = vi.fn();
+    const ownsRun = vi.fn(async () => {
+      if (mode === "shutdown") abort.abort();
+      return mode !== "lost_run_lease";
+    });
+    expect(
+      await processNotification(config, send, new Date(), {
+        signal: abort.signal,
+        ownsRun,
+      }),
+    ).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(await NotificationJob.findOne()).toMatchObject({
+      status: "pending",
+      attempts: 0,
+    });
+  },
+);
+it("an old bot permit owner cannot overwrite a successor's rate-limit gate", async () => {
+  await settings();
+  await enqueueNotification(await connected(), {
+    kind: "test",
+    key: "permit-fence",
+  });
+  const availableAt = new Date(Date.now() + 120000);
+  await processNotification(config, async () => {
+    await TelegramDispatch.updateOne(
+      { _id: "bot" },
+      { $set: { leaseId: "successor", availableAt } },
+    );
+  });
+  expect((await TelegramDispatch.findById("bot"))?.availableAt).toEqual(
+    availableAt,
+  );
+});
+it("persists a known in-flight send during shutdown while marking its batch interrupted", async () => {
+  await settings();
+  await enqueueNotification(await connected(), {
+    kind: "test",
+    key: "shutdown-in-flight",
+  });
+  const { runNotificationAutomation } =
+    await import("../src/notifications/notification-automation.js");
+  const { NotificationProcessorState } =
+    await import("../src/notifications/notification-models.js");
+  const abort = new AbortController();
+  let finish!: () => void;
+  const send = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const run = runNotificationAutomation(config, {
+    signal: abort.signal,
+    saas: async () => {},
+    guardians: async () => {},
+    owners: async () => {},
+    process: () => processNotification(config, send),
+    pause: async () => {},
+    log: vi.fn(),
+  });
+  await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+  abort.abort();
+  finish();
+  expect(await run).toBe(false);
+  expect(await NotificationJob.findOne()).toMatchObject({
+    status: "sent",
+    attempts: 1,
+  });
+  expect((await NotificationProcessorState.findById("automation"))?.stage).toBe(
+    "interrupted",
+  );
+  expect(send).toHaveBeenCalledOnce();
+});
+it("keeps an expired sender's unknown result and never logs a successful persist", async () => {
+  await settings();
+  const job = await enqueueNotification(await connected(), {
+    kind: "test",
+    key: "stale-sender",
+  });
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    const send = vi.fn(async () => {
+      await NotificationJob.updateOne(
+        { _id: job!._id },
+        {
+          $set: { status: "failed", errorCode: "UNKNOWN_OUTCOME" },
+          $unset: { leaseId: 1, leaseUntil: 1 },
+        },
+      );
+    });
+    await processNotification(config, send);
+    expect(await NotificationJob.findOne()).toMatchObject({
+      status: "failed",
+      errorCode: "UNKNOWN_OUTCOME",
+    });
+    expect(log).toHaveBeenCalledWith(
+      JSON.stringify({
+        event: "notification_delivery",
+        code: "OUTCOME_NOT_PERSISTED",
+      }),
+    );
+    expect(log).not.toHaveBeenCalledWith(
+      JSON.stringify({ event: "notification_delivery", code: "SENT" }),
+    );
+    expect(
+      (await post(`/jobs/${(await NotificationJob.findOne())!._id}/retry`))
+        .status,
+    ).toBe(409);
+  } finally {
+    log.mockRestore();
+  }
 });

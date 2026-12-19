@@ -116,21 +116,21 @@ The wrapper should `cd` to the checked-out release and execute `npm run telegram
 
 ## Changed files
 
-- `apps/api/src/notification-models.ts`: guardian/settings/outbox/job/audit schemas and indexes.
-- `apps/api/src/guardian-webhook.ts`: account-bound invitations and explicit recipient consent/withdrawal.
-- `apps/api/src/notification-api.ts`: validated tenant management/history/test/retry/summary APIs.
-- `apps/api/src/notifications.ts`: planner, eligibility checks, quiet hours and durable leased worker.
+- `apps/api/src/notifications/notification-models.ts`: guardian/settings/outbox/job/audit schemas and indexes.
+- `apps/api/src/notifications/guardian-webhook.ts`: account-bound invitations and explicit recipient consent/withdrawal.
+- `apps/api/src/notifications/notification-api.ts`: validated tenant management/history/test/retry/summary APIs.
+- `apps/api/src/notifications/notifications.ts`: planner, eligibility checks, quiet hours and durable leased worker.
 - `apps/api/src/scripts/telegram-automation.ts`: independently invokable cron processor.
-- `apps/api/src/attendance.ts`: transactional status-change outbox.
-- `apps/api/src/telegram.ts`: guardian commands within existing replay-protected webhook.
+- `apps/api/src/attendance/attendance.ts`: transactional status-change outbox.
+- `apps/api/src/notifications/telegram.ts`: guardian commands within existing replay-protected webhook.
 - `apps/api/src/app.ts`: authenticated notification router mount.
-- `apps/api/src/models.ts`: startup index registration.
+- `apps/api/src/core/models.ts`: startup index registration.
 - `apps/api/package.json`: automation command.
 - `apps/api/tests/notifications.test.ts`: queue/security/reminder integration tests.
-- `apps/web/src/Notifications.tsx`: Uzbek overview, links, reminders and history tabs.
-- `apps/web/src/Notifications.test.tsx`: role visibility, settings, invitation prerequisites and error states.
+- `apps/web/src/features/notifications/Notifications.tsx`: Uzbek overview, links, reminders and history tabs.
+- `apps/web/src/features/notifications/Notifications.test.tsx`: role visibility, settings, invitation prerequisites and error states.
 - `apps/web/src/App.tsx`: permission-aware navigation and route.
-- `apps/web/src/Telegram.tsx`: retain personal linking with updated explanatory copy.
+- `apps/web/src/features/notifications/Telegram.tsx`: retain personal linking with updated explanatory copy.
 - `docs/telegram-phase-5.2.md`: API, architecture, operational limits, scheduler setup, validation and manual checklist.
 
 For missing attendance deliveries, see [the investigation and live verification runbook](attendance-notification-troubleshooting.md).

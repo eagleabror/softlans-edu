@@ -4,16 +4,19 @@ import mongoose from "mongoose";
 import request from "supertest";
 import ExcelJS from "exceljs";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Student, Tenant, User } from "../src/models.js";
-import { issueToken } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Student, Tenant, User } from "../src/core/models.js";
+import { createSession } from "../src/auth/security.js";
 import {
   StudentImportLog as Log,
   StudentImportSession as Session,
-} from "../src/import-models.js";
-import { parseImport } from "../src/import-parser.js";
-import { validateRow, guessMapping } from "../src/import-validation.js";
+} from "../src/students/import-models.js";
+import { parseImport } from "../src/students/import-parser.js";
+import {
+  validateRow,
+  guessMapping,
+} from "../src/students/import-validation.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",
@@ -40,7 +43,7 @@ async function actor(
     email: `${new mongoose.Types.ObjectId()}@example.test`,
     passwordHash: "unused",
   });
-  return `softlans_session=${issueToken(user, config)}`;
+  return `softlans_session=${await createSession(user, config)}`;
 }
 function post(path: string, body: object, cookie = owner) {
   return request(app)
@@ -295,7 +298,7 @@ it("records a partial result when a later batch fails", async () => {
     .spyOn(Student, "create")
     .mockImplementation((...args: unknown[]) => {
       if (++calls === 51) throw new Error("synthetic failure private data");
-      return (original as Function)(...args);
+      return (original as (...a: unknown[]) => unknown)(...args);
     });
   const r = await commit(p.body);
   spy.mockRestore();

@@ -1,8 +1,12 @@
-# SoftLans Edu 2.0 — Phase 1
+# SoftLans Edu 2.0
+
+O‘quvchi shaxsiy kabineti, hisob ochish va kirish chegaralari: [O‘quvchi kabineti](docs/student-portal.md).
 
 6.3.1 bosqichidagi alohida Super Admin paneli, API, xavfsizlik chegaralari va demo tekshiruvlari: [Super Admin va markazlarni boshqarish](docs/phase-6.3.1-super-admin.md).
 
-A TypeScript monorepo for an education-center CRM in Uzbekistan. Phase 1 implements center registration, cookie authentication, tenant isolation, four roles, a dashboard, and team account creation. All application interface text is Uzbek. Student management, courses, attendance, billing, messaging, password recovery, and subscriptions are outside this phase.
+O‘zbekiston ta’lim markazlari uchun TypeScript monorepo: tenant CRM, o‘quvchilar, guruhlar, jadval, davomat, billing, payroll, leadlar, Telegram, SaaS obunalar va onboarding. Interfeys o‘zbek tilida. Parolni o‘zgartirish va email orqali tiklash ([Phase 6.4.3.1](docs/phase-6-4-3-1-password-security.md)), ikki bosqichli himoya (TOTP MFA) va qurilma sessiyalarini boshqarish ([Phase 6.4.3.2](docs/phase-6-4-3-2-mfa-security.md)) mavjud. Email orqali tiklash faqat email provayder sozlanganda yoqiladi.
+
+Production xavfsizlik auditi va qo‘lda tekshirish ro‘yxati: [Phase 6.4.1](docs/phase-6-4-1-production-audit.md). Onboarding: [Phase 6.3.3](docs/phase-6-3-3-onboarding.md).
 
 ## Prerequisites
 
@@ -15,7 +19,7 @@ A TypeScript monorepo for an education-center CRM in Uzbekistan. Phase 1 impleme
 ```powershell
 git clone https://github.com/eagleabror/softlans-edu.git
 cd softlans-edu
-git checkout feat/phase-1-foundation
+git checkout main
 npm ci
 Copy-Item apps/api/.env.example apps/api/.env
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
@@ -70,9 +74,19 @@ Or set `MONGODB_URI` to your Atlas connection URI, keeping credentials only in `
 | `npm run provision:super-admin` | Create a platform operator out of band        |
 
 ```text
-apps/api/src/       Express app, models, security, scripts
+apps/api/src/       Express app (app.ts, server.ts) and CLI scripts/
+  core/             config, db, errors, shared models and validation
+  auth/             sessions, roles, tenant scope, MFA, password reset
+  students/ groups/ schedules/ attendance/ leads/
+  billing/ cash/ payroll/ reports/
+  saas/ payments/   subscriptions, onboarding, Super Admin, Payme/Click
+  notifications/    Telegram and notification automation
+  monitoring/       readiness, production monitor, alerts
 apps/api/tests/     Unit and real-MongoDB integration tests
-apps/web/src/       React, accessible forms, responsive Tailwind/CSS UI
+apps/web/src/       React app: App.tsx (shell, routes), api.ts, main.tsx
+  features/<area>/  screens with their tests and CSS, same areas as the API
+  components/       shared UI (ui.tsx) and dashboard widgets
+  styles/           Tailwind theme, design system and fonts
 packages/contracts Shared TypeScript response types and roles
 ```
 
@@ -82,23 +96,31 @@ packages/contracts Shared TypeScript response types and roles
 
 Integration tests download MongoDB **7.0.24** on their first run and start a disposable single-node replica set. No production secrets or running application database are needed. This requires network access to `fastdl.mongodb.org`, writable `work/`, local process/port access, and MongoDB OS libraries (`libssl3` on modern Linux).
 
-To use an existing **dedicated test** replica set if downloads are unavailable:
+Test setup’i meros olingan `MONGODB_URI` va `TEST_MONGODB_URI`ni o‘chiradi;
+testlar faqat o‘zining disposable lokal MongoDB bazalarini yaratadi. Binary
+yuklash imkonsiz bo‘lsa, `MONGOMS_SYSTEM_BINARY` orqali mos lokal `mongod`
+executable’dan foydalanish mumkin. Production URI kiritmang. React tests cover Uzbek authentication, request payloads, failure recovery and role-aware navigation. Integration tests cover tenant ID spoofing, cross-tenant direct-object access, roles, session revocation, disabled accounts/centers, transaction rollback and concurrency, injection, CSRF, limits, and safe errors.
 
-```powershell
-$env:TEST_MONGODB_URI='mongodb://127.0.0.1:27017/softlans_edu_test?replicaSet=rs0'
-npm run test:integration
-Remove-Item Env:TEST_MONGODB_URI
-```
+Phase A: `npm run test:recovery` — mavjud sintetik shifrlangan native backup/restore
+drilli, PATH’da `mongodump`/`mongorestore` talab qilinadi. Natija va xatolar uchun
+maxfiy ma’lumotsiz hisobot `work/recovery/run-*/report.json` va `report.md`ga
+yoziladi; CI alohida drillni bajarib, faqat hisobotlarni saqlaydi. Bu production
+backup dalili emas. [A–F GAP tahlili](docs/automation-gap-analysis.md),
+[Phase A natijasi](docs/phase-a-backup-readiness.md),
+[production readiness checklist](docs/runbooks/backup-readiness.md).
 
-Tests delete users and tenants in that database. The path must be exactly `/softlans_edu_test`; never point it at an application database. An alternative is to set `MONGOMS_SYSTEM_BINARY` to a locally installed `mongod` executable. Tests do not seed a running application or skip failures when MongoDB is unavailable. React tests cover Uzbek authentication, request payloads, failure recovery and role-aware navigation. Integration tests cover tenant ID spoofing, cross-tenant direct-object access, roles, session revocation, disabled accounts/centers, transaction rollback and concurrency, injection, CSRF, limits, and safe errors.
+Phase B: [automatic monthly billing](docs/phase-b-monthly-billing.md) — existing
+lesson-based engine, read-only monthly preview, tenant scheduler audit history and
+admin results. API/CLI writes require the new `BILLING_SCHEDULER_ENABLED=true` opt-in;
+default is **off**. This change does not activate production scheduling.
 
 ## Authentication and tenant boundaries
 
-- Public registration accepts only `name`, `email`, `password`, `centerName`. Extra fields are rejected. Both tenant and owner are created in one transaction; unique email indexing resolves races without orphan tenants.
+- Public registration accepts `name`, `email`, `password`, `centerName`, and an optional active `planId` for the 14-day trial. Extra fields are rejected. Both tenant and owner are created in one transaction; unique email indexing resolves races without orphan tenants.
 - Login accepts email and password only. Passwords are bcrypt-hashed with cost 12; registration enforces at least 12 characters and at most **72 UTF-8 bytes**, preventing bcrypt truncation.
-- JWTs expire in one hour and contain only subject, session version and standard claims. Verification pins HS256, issuer and audience. JWT roles and tenant IDs are never accepted as authorization sources.
+- JWTs expire in one hour and contain only subject, session version, a device-session ID, an MFA flag and standard claims. Verification pins HS256, issuer and audience. JWT roles and tenant IDs are never accepted as authorization sources.
 - Every authenticated request loads the user, current role, active state, session version and active tenant from MongoDB. `tenantScope(actor)` fails closed without membership and adds the server-derived tenant constraint to every tenant user query, count, lookup and creation. Client tenant IDs in body, query or headers cannot select a tenant. Future tenant data must follow this pattern.
-- Logout increments the user’s session version and expires the cookie, invalidating **all** current sessions for that user. Deactivated users/tenants are rejected on their next request. Role changes are immediately observed.
+- Logout revokes the current device session and expires the cookie; other devices stay signed in until revoked from **Hisobim** (`/api/auth/sessions/revoke`, `/api/auth/sessions/revoke-others`). Changing or resetting a password increments the user’s session version, invalidating **all** sessions. Deactivated users/tenants are rejected on their next request. Role changes are immediately observed.
 - Cookies use `HttpOnly`, `SameSite=Strict`, `/api`, no Domain, one-hour expiry, and `Secure` in production. Deploy frontend and API on the **same origin**, behind HTTPS. Cross-site cookie hosting is deliberately unsupported.
 - Every state-changing request, including login and registration, requires an exact configured `Origin` and `application/json`. This prevents login CSRF as well as authenticated CSRF. CORS permits only the configured origin with credentials; it is not used as the sole CSRF defense. CLI clients must explicitly send the allowed Origin and JSON.
 - Tenant reads require authentication and ownership-scoped filters. Foreign member IDs return the same 404 as nonexistent IDs. Teacher dashboards do not disclose team counts. Super Admin has platform totals only and no implicit tenant data bypass.
@@ -149,9 +171,9 @@ Only against a development database, set `NODE_ENV=development`, `SEED_DEMO=true
 
 All use the supplied seed password. The script refuses production/test modes and duplicate demo emails, uses a transaction and never deletes existing data. Remove the seed password and set `SEED_DEMO=false` after use. No demo data or credentials are bundled into the frontend or created on startup.
 
-## Deployment assumptions and Phase 1 limits
+## Deployment assumptions and operational limits
 
-For the public Render demo, follow the [Render + MongoDB Atlas deployment guide](docs/render-demo.md). It includes exact Dashboard fields, Atlas database-user and network setup, environment variables, demo account policy, and verification steps. The root `render.yaml` is an optional Blueprint for one Node Web Service; apply it only after this change is merged into `feat/phase-1-foundation`. Auto-deploy is off. No deployment, account connection or automatic seed is performed by this change.
+For the public Render demo, follow the [Render + MongoDB Atlas deployment guide](docs/render-demo.md). It includes exact Dashboard fields, Atlas database-user and network setup, environment variables, demo account policy, and verification steps. The root `render.yaml` targets `main` with auto-deploy off; its branch, plan and auto-deploy fields do not establish the live service configuration. Verify the current Dashboard settings before using it; see the Phase 6.4.1 checklist. This audit does not deploy or modify live settings.
 
 Build from the repository root with `npm ci --include=dev && npm run build && npm prune --omit=dev` and run `npm start` with production variables injected. Express serves `apps/web/dist` and `/api` behind one HTTPS origin, binds `0.0.0.0` using `process.env.PORT`, and handles React Router navigation/refresh. Unknown API routes stay JSON 404s. Production startup refuses a missing frontend build or a MongoDB server without replica-set sessions. Set the Render health check to `/api/ready`; `/api/health` remains liveness. No separate frontend service, rewrite rules or frontend secrets are needed.
 
@@ -159,12 +181,24 @@ Set `DEMO_MODE=true` and `PUBLIC_REGISTRATION_ENABLED=false` for a public demo. 
 
 Set `NODE_ENV=production`, a strong unique `JWT_SECRET`, HTTPS `APP_ORIGIN`, and a least-privilege authenticated TLS MongoDB replica-set URI. The service creates required collections and indexes at startup and refuses to listen when setup fails. Coordinate index changes as deployment migrations as the schema evolves. Keep database backups and verify restoration before handling real customer data.
 
-`TRUST_PROXY_HOPS` defaults to 0. Only set it to the exact number of trusted reverse proxies, with direct access to Express blocked and forwarded headers overwritten by the edge. Otherwise IP rate limits can be spoofed. API-wide limit: 300 requests/15 minutes/IP; login: 15/15 minutes/IP; registration: 5/hour/IP; team creation: 20/hour/IP. Limits use an **in-process store** in Phase 1. Run a single API instance or add a shared store (such as Redis) before scaling across instances; edge rate limits are also appropriate for center networks sharing one IP. Rate limits reset on restart.
+`TRUST_PROXY_HOPS` defaults to 0. Only set it to the exact number of trusted reverse proxies, with direct access to Express blocked and forwarded headers overwritten by the edge. Otherwise IP rate limits can be spoofed. Authenticated CRM: 300 requests/15 minutes per server-verified user; coarse browser API ceiling: 10,000/15 minutes/IP; login: 15/15 minutes/IP; registration: 5/hour/IP; team creation: 20/hour/IP. Telegram webhook has an independent 600/minute/IP budget; each internal scheduler prefix has 120/minute/IP plus its existing authenticated endpoint limit. Health/readiness probes bypass these browser budgets. See [billing reliability](docs/reports/billing-reliability.md) for the regression evidence and operational limits. Limits use an **in-process store** in Phase 1. Run a single API instance or add a shared store (such as Redis) before scaling across instances; edge rate limits are also appropriate for center networks sharing one IP. Rate limits reset on restart.
 
-This is a production-oriented foundation, not a completed production launch: password reset/change, MFA, email verification, invitations, security audit history, distributed throttling, monitoring/alerting and operator recovery workflows remain future work. New team accounts currently receive an initial password chosen by their administrator and delivered outside the application. There is no profile editing or password-management UI in Phase 1. Login and team data are real database operations; the UI deliberately shows no invented students, revenue or attendance metrics.
+This is a production-oriented foundation, not a completed production launch: email verification, invitations, security audit history, distributed throttling and operator recovery workflows remain future work. Password change/reset, MFA and device sessions are implemented (Phase 6.4.3); notification monitoring and operational alerts are described in [Phase 6.4.4](docs/phase-6-4-4-monitoring-reliability.md). New team accounts currently receive an initial password chosen by their administrator and delivered outside the application. There is no profile editing UI; password change, MFA and session management live under **Hisobim** (`/account`). Login and team data are real database operations; the UI deliberately shows no invented students, revenue or attendance metrics.
 
 The Sites hosting runtime uses Workers and cannot run this required Node/Express/Mongoose TCP service. This project retains the requested stack and PR workflow; deploy to a Node-capable host with MongoDB rather than substituting another database or publishing a disconnected frontend.
 
 ### Telegram (Phase 5.1)
 
 See [Telegram integration setup and operations](docs/telegram-phase-5.1.md) for backend environment variables, BotFather, Render HTTPS webhook registration, delivery retry operation, security policy and the manual acceptance checklist. Telegram is optional and disabled until configured.
+
+## 6.3.2 — SaaS obunalar
+
+Tariflar, 14 kunlik trial, qo‘lda SaaS to‘lov tasdiqlash, tenant limitlari va analitika uchun [o‘zbekcha foydalanish va migration yo‘riqnomasi](docs/phase-6-3-2-subscriptions.md).
+
+Payme/Click orqali tarif to‘lovi va Super Admin panelidan merchant rekvizitlarini sozlash uchun [to‘lov tizimlari yo‘riqnomasi](docs/saas-payment-gateways.md).
+
+## Nazorat qilinadigan AI avtomatlashtirish — 1-bosqich
+
+CI, ixtiyoriy read-only Codex auditi, xavfsizlik chegaralari, API budjeti va
+keyingi alohida PR’lar uchun [o‘zbekcha arxitektura va sozlash yo‘riqnomasi](docs/ai-automation-phase-1.md).
+AI standart holatda o‘chiq; API kalitisiz barcha oddiy CI tekshiruvlari ishlaydi.

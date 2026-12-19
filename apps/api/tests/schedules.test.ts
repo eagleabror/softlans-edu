@@ -4,19 +4,19 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { Group } from "../src/group-models.js";
-import { Classroom, Schedule } from "../src/schedule-models.js";
-import { scheduleStatistics } from "../src/schedules.js";
-import { issueToken } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { Group } from "../src/groups/group-models.js";
+import { Classroom, Schedule } from "../src/schedules/schedule-models.js";
+import { scheduleStatistics } from "../src/schedules/schedules.js";
+import { createSession } from "../src/auth/security.js";
 import {
   localDate,
   weekStart,
   occursBetween,
   rangesOverlap,
-} from "../src/schedule-time.js";
+} from "../src/schedules/schedule-time.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",
@@ -50,7 +50,7 @@ async function actor(
   });
   return {
     id: u.id as string,
-    cookie: `softlans_session=${issueToken(u, config)}`,
+    cookie: `softlans_session=${await createSession(u, config)}`,
   };
 }
 const get = (path: string, c = owner) =>
@@ -548,4 +548,19 @@ it("serializes independent groups competing for a teacher or classroom", async (
     post("/schedules", { ...input(), groupId: g3, teacherId: secondTeacherId }),
   ]);
   expect(roomResults.map((r) => r.status).sort()).toEqual([201, 409]);
+});
+
+it("accepts an unspecified classroom capacity from the existing form", async () => {
+  const result = await post("/classrooms", {
+    name: "Optional capacity room",
+    capacity: null,
+    description: "",
+    status: "active",
+  });
+  expect(result.status).toBe(201);
+  expect(result.body.classroom.capacity).toBeNull();
+  expect(
+    (await post("/classrooms", { name: "Invalid capacity room", capacity: 0 }))
+      .status,
+  ).toBe(400);
 });
