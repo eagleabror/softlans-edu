@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "./App";
@@ -134,6 +134,16 @@ describe("Uzbek authentication and role-aware navigation", () => {
     expect(
       screen.getByRole("link", { name: "Moliyaviy hisobotlar" }),
     ).toBeVisible();
+    const finance = screen.getByRole("group", { name: "MOLIYA" });
+    expect(
+      within(finance).getByRole("link", { name: "Moliyaviy hisobotlar" }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("group", { name: "CRM VA JAMOA" })).getByRole(
+        "link",
+        { name: "Jamoa" },
+      ),
+    ).toBeVisible();
     await userEvent.click(
       await screen.findByText(
         "Barcha ko‘rsatkichlar · jamoa, o‘quvchilar va moliya",
@@ -173,6 +183,15 @@ describe("Uzbek authentication and role-aware navigation", () => {
     expect(
       screen.queryByRole("link", { name: "Moliyaviy hisobotlar" }),
     ).not.toBeInTheDocument();
+    // A group whose items are all hidden for the role is not rendered.
+    expect(
+      screen.queryByRole("group", { name: "CRM VA JAMOA" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("group", { name: "MOLIYA" })).getAllByRole(
+        "link",
+      ),
+    ).toHaveLength(1);
     await userEvent.click(
       await screen.findByText(
         "Barcha ko‘rsatkichlar · jamoa, o‘quvchilar va moliya",
