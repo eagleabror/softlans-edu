@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { connectDatabase } from "../src/db.js";
+import { connectDatabase } from "../src/core/db.js";
 
 it("refuses standalone MongoDB before serving a registration-capable application", async () => {
   const standalone = await MongoMemoryServer.create({

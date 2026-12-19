@@ -4,19 +4,19 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { Group } from "../src/group-models.js";
-import { Classroom, Schedule } from "../src/schedule-models.js";
-import { scheduleStatistics } from "../src/schedules.js";
-import { createSession } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { Group } from "../src/groups/group-models.js";
+import { Classroom, Schedule } from "../src/schedules/schedule-models.js";
+import { scheduleStatistics } from "../src/schedules/schedules.js";
+import { createSession } from "../src/auth/security.js";
 import {
   localDate,
   weekStart,
   occursBetween,
   rangesOverlap,
-} from "../src/schedule-time.js";
+} from "../src/schedules/schedule-time.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",

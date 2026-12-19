@@ -8,13 +8,13 @@ import {
   financialReport,
   period,
   collectionRate,
-} from "../src/analytics.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing-models.js";
-import { Tenant, User } from "../src/models.js";
-import { Group, Membership } from "../src/group-models.js";
+} from "../src/reports/analytics.js";
+import { Charge, Payment, PaymentReversal } from "../src/billing/billing-models.js";
+import { Tenant, User } from "../src/core/models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { createSession } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { createSession } from "../src/auth/security.js";
 const config = parseConfig({
   NODE_ENV: "test",
   APP_ORIGIN: "http://localhost:5173",

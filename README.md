@@ -74,9 +74,19 @@ Or set `MONGODB_URI` to your Atlas connection URI, keeping credentials only in `
 | `npm run provision:super-admin` | Create a platform operator out of band        |
 
 ```text
-apps/api/src/       Express app, models, security, scripts
+apps/api/src/       Express app (app.ts, server.ts) and CLI scripts/
+  core/             config, db, errors, shared models and validation
+  auth/             sessions, roles, tenant scope, MFA, password reset
+  students/ groups/ schedules/ attendance/ leads/
+  billing/ cash/ payroll/ reports/
+  saas/ payments/   subscriptions, onboarding, Super Admin, Payme/Click
+  notifications/    Telegram and notification automation
+  monitoring/       readiness, production monitor, alerts
 apps/api/tests/     Unit and real-MongoDB integration tests
-apps/web/src/       React, accessible forms, responsive Tailwind/CSS UI
+apps/web/src/       React app: App.tsx (shell, routes), api.ts, main.tsx
+  features/<area>/  screens with their tests and CSS, same areas as the API
+  components/       shared UI (ui.tsx) and dashboard widgets
+  styles/           Tailwind theme, design system and fonts
 packages/contracts Shared TypeScript response types and roles
 ```
 

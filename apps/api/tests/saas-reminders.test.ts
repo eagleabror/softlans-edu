@@ -1,16 +1,16 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { Subscription } from "../src/saas-models.js";
-import { SaasReminder } from "../src/saas-reminders-models.js";
-import { listSaasReminders, planSaasReminders, saasReminderEligibility, subscriptionReminderDays } from "../src/saas-reminders.js";
-import { NotificationJob, NotificationSettings } from "../src/notification-models.js";
-import { TelegramIntegration, TelegramDispatch } from "../src/telegram-models.js";
-import { runNotificationAutomation } from "../src/notification-automation.js";
-import { processNotification } from "../src/notifications.js";
-import { parseConfig } from "../src/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { Subscription } from "../src/saas/saas-models.js";
+import { SaasReminder } from "../src/saas/saas-reminders-models.js";
+import { listSaasReminders, planSaasReminders, saasReminderEligibility, subscriptionReminderDays } from "../src/saas/saas-reminders.js";
+import { NotificationJob, NotificationSettings } from "../src/notifications/notification-models.js";
+import { TelegramIntegration, TelegramDispatch } from "../src/notifications/telegram-models.js";
+import { runNotificationAutomation } from "../src/notifications/notification-automation.js";
+import { processNotification } from "../src/notifications/notifications.js";
+import { parseConfig } from "../src/core/config.js";
 
 const dayMs = 86_400_000;
 const oid = () => new mongoose.Types.ObjectId();

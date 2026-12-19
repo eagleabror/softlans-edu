@@ -1,25 +1,25 @@
-import { LessonSession } from "../src/attendance-models.js";
-import { TuitionRun } from "../src/tuition-run-model.js";
-import { generateTuitionMonth, runTuitionBatch } from "../src/tuition-service.js";
-import { Schedule } from "../src/schedule-models.js";
+import { LessonSession } from "../src/attendance/attendance-models.js";
+import { TuitionRun } from "../src/billing/tuition-run-model.js";
+import { generateTuitionMonth, runTuitionBatch } from "../src/billing/tuition-service.js";
+import { Schedule } from "../src/schedules/schedule-models.js";
 import { beforeAll, afterAll, beforeEach, describe, it, expect, vi } from "vitest";
 import { randomBytes, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Student, Tenant, User } from "../src/models.js";
-import { Group, Membership } from "../src/group-models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Student, Tenant, User } from "../src/core/models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
 import {
   Charge,
   Payment,
   PaymentReversal,
   ChargeAdjustment,
-} from "../src/billing-models.js";
-import { createSession } from "../src/security.js";
-import { currentBillingMonth, monthBounds } from "../src/billing-validation.js";
+} from "../src/billing/billing-models.js";
+import { createSession } from "../src/auth/security.js";
+import { currentBillingMonth, monthBounds } from "../src/billing/billing-validation.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",
@@ -548,7 +548,7 @@ describe("6.6.1 automatic tuition and financial safety", () => {
       tenantId: tenant,
       role: "business_owner",
     }))!;
-    const { generateTuitionMonth } = await import("../src/tuition-service.js");
+    const { generateTuitionMonth } = await import("../src/billing/tuition-service.js");
     const results = await Promise.all([
       generate("2026-11"),
       generateTuitionMonth(tenant, actor._id, "2026-11", "scheduled"),
@@ -655,8 +655,8 @@ describe("6.6.1 automatic tuition and financial safety", () => {
     await prepareNovember();
     await generate("2026-11");
     const c = (await Charge.findOne())!;
-    const { SalaryRule, Payroll } = await import("../src/payroll-models.js");
-    const { calculatePayroll } = await import("../src/payroll-calculation.js");
+    const { SalaryRule, Payroll } = await import("../src/payroll/payroll-models.js");
+    const { calculatePayroll } = await import("../src/payroll/payroll-calculation.js");
     const g = (await Group.findById(groupId))!;
     const actor = (await User.findOne({
       tenantId: tenant,

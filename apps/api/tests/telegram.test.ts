@@ -4,22 +4,22 @@ import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { GrammyError } from "grammy";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { createSession } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { createSession } from "../src/auth/security.js";
 import {
   TelegramIntegration as Integration,
   TelegramUpdate,
   TelegramDelivery as Delivery,
   TelegramDispatch,
-} from "../src/telegram-models.js";
-import { hashToken, newLinkToken, validSecret } from "../src/telegram.js";
+} from "../src/notifications/telegram-models.js";
+import { hashToken, newLinkToken, validSecret } from "../src/notifications/telegram.js";
 import {
   dispatchTelegram,
   enqueueTelegram,
   retryDelay,
-} from "../src/telegram-delivery.js";
+} from "../src/notifications/telegram-delivery.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",

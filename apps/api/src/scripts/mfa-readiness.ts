@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
-import { parseConfig } from "../config.js";
-import { connectDatabase } from "../db.js";
-import { User } from "../models.js";
-import { unseal } from "../mfa-crypto.js";
+import { parseConfig } from "../core/config.js";
+import { connectDatabase } from "../core/db.js";
+import { User } from "../core/models.js";
+import { unseal } from "../auth/mfa-crypto.js";
 
 // Read-only preflight. Does not activate policy, reset MFA or disclose account identifiers.
 try {

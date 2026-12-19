@@ -2,13 +2,13 @@ import mongoose from "mongoose";
 import { fileURLToPath } from "node:url";
 import type { Server } from "node:http";
 import { createApp } from "./app.js";
-import { parseConfig } from "./config.js";
-import { openDatabaseConnection, verifyReplicaSet } from "./db.js";
-import { ensureIndexes } from "./models.js";
-import { startupDiagnostic, type StartupStage } from "./startup-diagnostics.js";
-import { registerTelegramWebhook } from "./telegram-webhook-registration.js";
-import { BackgroundLifecycle } from "./background-lifecycle.js";
-import { startProductionMonitor } from "./production-monitor.js";
+import { parseConfig } from "./core/config.js";
+import { openDatabaseConnection, verifyReplicaSet } from "./core/db.js";
+import { ensureIndexes } from "./core/models.js";
+import { startupDiagnostic, type StartupStage } from "./monitoring/startup-diagnostics.js";
+import { registerTelegramWebhook } from "./notifications/telegram-webhook-registration.js";
+import { BackgroundLifecycle } from "./core/background-lifecycle.js";
+import { startProductionMonitor } from "./monitoring/production-monitor.js";
 
 let stage: StartupStage = "configuration";
 try {

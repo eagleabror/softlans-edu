@@ -94,15 +94,15 @@ changes are included.
 
 ## Changed files
 
-- `apps/api/src/analytics.ts`: validation, ledger aggregation, APIs, CSV and RBAC.
+- `apps/api/src/reports/analytics.ts`: validation, ledger aggregation, APIs, CSV and RBAC.
 - `apps/api/src/app.ts`: authenticated route mounting.
 - `packages/contracts/src/index.ts`: shared report/group contracts.
-- `apps/web/src/FinancialReports.tsx`: dashboard and charts.
+- `apps/web/src/features/reports/FinancialReports.tsx`: dashboard and charts.
 - `apps/web/src/App.tsx`: role-aware navigation/route and lazy loading.
-- `apps/web/src/styles.css`: scoped responsive reporting styles.
+- `apps/web/src/styles/styles.css`: scoped responsive reporting styles.
 - `apps/web/package.json`, `package-lock.json`: Recharts dependency.
 - `apps/api/tests/analytics.test.ts`: financial integration/security tests.
-- `apps/web/src/FinancialReports.test.tsx`, `apps/web/src/App.test.tsx`: interaction,
+- `apps/web/src/features/reports/FinancialReports.test.tsx`, `apps/web/src/App.test.tsx`: interaction,
   period, failure/retry and navigation tests.
 - This document: semantics, operational limits and review checklist.
 

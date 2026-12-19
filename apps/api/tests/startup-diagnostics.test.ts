@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
-import { ConfigurationError, parseConfig } from "../src/config.js";
-import { ReplicaSetRequiredError } from "../src/db.js";
+import { ConfigurationError, parseConfig } from "../src/core/config.js";
+import { ReplicaSetRequiredError } from "../src/core/db.js";
 import {
   startupDiagnostic,
   type StartupStage,
-} from "../src/startup-diagnostics.js";
+} from "../src/monitoring/startup-diagnostics.js";
 
 describe("safe startup diagnostic categories", () => {
   it.each([

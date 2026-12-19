@@ -1,28 +1,28 @@
-import { Schedule } from "../src/schedule-models.js";
+import { Schedule } from "../src/schedules/schedule-models.js";
 import { beforeAll, afterAll, beforeEach, describe, it, expect } from "vitest";
 import { randomBytes, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Student, Tenant, User } from "../src/models.js";
-import { Group, Membership } from "../src/group-models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Student, Tenant, User } from "../src/core/models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
 import {
   Charge,
   Payment,
   PaymentReversal,
   ChargeAdjustment,
-} from "../src/billing-models.js";
-import { createSession } from "../src/security.js";
+} from "../src/billing/billing-models.js";
+import { createSession } from "../src/auth/security.js";
 import {
   debtSummary,
   daysOverdue,
   agingBucket,
   csvCell,
-} from "../src/debts.js";
-import { debtInput } from "../src/debt-validation.js";
+} from "../src/billing/debts.js";
+import { debtInput } from "../src/billing/debt-validation.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",

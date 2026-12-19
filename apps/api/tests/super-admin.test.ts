@@ -1,4 +1,4 @@
-import { createSession } from "../src/security.js";
+import { createSession } from "../src/auth/security.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
@@ -7,10 +7,10 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Student, Tenant, User } from "../src/models.js";
-import { PlatformAudit } from "../src/super-admin-models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Student, Tenant, User } from "../src/core/models.js";
+import { PlatformAudit } from "../src/saas/super-admin-models.js";
 
 const origin = "http://localhost:5173";
 const secret = randomBytes(48).toString("hex");
@@ -325,7 +325,7 @@ describe("server RBAC and isolation", () => {
 });
 
 it("protects global notification aggregates with platform RBAC and MFA without student data", async () => {
-  const { NotificationJob } = await import("../src/notification-models.js");
+  const { NotificationJob } = await import("../src/notifications/notification-models.js");
   await NotificationJob.deleteMany({});
   await NotificationJob.create({
     tenantId: tenantA,
