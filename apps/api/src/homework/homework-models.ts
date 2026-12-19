@@ -48,7 +48,16 @@ const submissionSchema = new Schema(
     answer: { type: String, trim: true, maxlength: 5000, default: "" },
     submittedAt: { type: Date, default: null },
     late: { type: Boolean, required: true, default: false },
-    score: { type: Number, default: null, min: 0, validate: integer },
+    // null means "not graded"; clearing a grade must pass validation.
+    score: {
+      type: Number,
+      default: null,
+      min: 0,
+      validate: {
+        validator: (v: number | null) => v === null || Number.isSafeInteger(v),
+        message: integer.message,
+      },
+    },
     feedback: { type: String, trim: true, maxlength: 2000, default: "" },
     gradedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     gradedAt: { type: Date, default: null },
