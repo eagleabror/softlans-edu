@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api";
-import { AddMember } from "../../App";
+import { AddMember } from "../../app/Team";
 import { GroupForm } from "../groups/Groups";
 import { StudentForm } from "../students/Students";
 import { TelegramSettings } from "../notifications/Telegram";
