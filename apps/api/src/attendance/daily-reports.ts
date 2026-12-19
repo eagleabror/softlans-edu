@@ -400,7 +400,7 @@ export async function enqueueDailyReport(
             formatDailyReport(report, s.sections),
         },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) throw error;

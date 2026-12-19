@@ -1,5 +1,5 @@
 import type { ClientSession, Types } from "mongoose";
-import { CashAccount, CashAudit, CashMovement } from "./cash-models.js";
+import { CashAccount, CashAudit, CashMovement, type CashMovementKind } from "./cash-models.js";
 import { AppError } from "../core/errors.js";
 
 export const cashConflict = (message: string) =>
@@ -60,7 +60,7 @@ export async function postCash(
     accountId: string | Types.ObjectId;
     delta: number;
     date: string;
-    kind: string;
+    kind: CashMovementKind;
     sourceId: string;
     reason: string;
     method?: string;

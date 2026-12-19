@@ -65,7 +65,7 @@ export function telegramRouter(config: Config) {
     const row = await Integration.findOneAndUpdate(
       { ...scope(req), status: "disconnected" },
       { $set: { tokenHash: hashToken(token), tokenExpiresAt: expiresAt } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
     if (!row)
       throw new AppError(

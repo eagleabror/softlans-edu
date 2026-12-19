@@ -136,7 +136,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
           if (order.expiresAt <= new Date() || await GatewayTransaction.exists({ orderId: order._id }).session(session)) throw new ProtocolError(-9);
           if (input.error !== "0") throw new ProtocolError(-8);
           await assertOrderCompatible(order, session);
-          const sequence = await PaymentProvider.findByIdAndUpdate(gateway._id, { $inc: { merchantSequence: 1 } }, { session, new: true });
+          const sequence = await PaymentProvider.findByIdAndUpdate(gateway._id, { $inc: { merchantSequence: 1 } }, { session, returnDocument: "after" });
           const [created] = await GatewayTransaction.create([{ gatewayId: gateway._id, orderId: order._id, providerId: input.click_trans_id, clickPrepareId: sequence!.merchantSequence, providerTime: Date.now(), createTime: Date.now(), amountUZS: order.amountUZS }], { session });
           return reply(created!);
         }

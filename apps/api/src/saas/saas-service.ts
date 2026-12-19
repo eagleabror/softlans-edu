@@ -56,7 +56,7 @@ export async function createInitialTrial(tenantId: Types.ObjectId, actorId: Type
   await lockSubscription(tenantId, session);
   if (await TrialGrant.exists({ tenantId }).session(session))
     throw new AppError(409, "TRIAL_ALREADY_USED", "Bu markaz sinov muddatidan foydalangan.");
-  const plan = await Plan.findOneAndUpdate({ ...(planId ? { _id: planId } : { code: "starter" }), isActive: true }, { $inc: { selectionRevision: 1 } }, { session, new: true });
+  const plan = await Plan.findOneAndUpdate({ ...(planId ? { _id: planId } : { code: "starter" }), isActive: true }, { $inc: { selectionRevision: 1 } }, { session, returnDocument: "after" });
   if (!plan) throw new AppError(503, "TRIAL_PLAN_UNAVAILABLE", "Sinov tarifi sozlanmagan. Platforma ma’muriga murojaat qiling.");
   const now = new Date(), end = new Date(now.getTime() + 14 * DAY_MS);
   const [subscription] = await Subscription.create([{ tenantId, ...snapshotPlan(plan), status: "trialing", periodStart: now, periodEnd: end, trialStart: now, trialEnd: end }], { session });

@@ -1,3 +1,4 @@
+import type { ModelFilter } from "../core/db.js";
 import { listSaasReminders } from "./saas-reminders.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
@@ -109,7 +110,7 @@ saasAdminRouter.patch("/plans/:id", async (req, res) => {
 });
 saasAdminRouter.get("/subscriptions", async (req, res) => {
   const input = z.object({ page, tenantId: objectId.optional(), status: status.optional() }).strict().parse(req.query), now = new Date();
-  const filter = { ...(input.tenantId ? { tenantId: id(input.tenantId) } : {}), ...(input.status === "expired" ? { $or: [{ status: "expired" }, { status: { $in: ["active", "trialing"] }, periodEnd: { $lte: now } }] } : input.status ? { status: input.status, ...(["active", "trialing"].includes(input.status) ? { periodEnd: { $gt: now } } : {}) } : {}) };
+  const filter: ModelFilter<typeof Subscription> = { ...(input.tenantId ? { tenantId: id(input.tenantId) } : {}), ...(input.status === "expired" ? { $or: [{ status: "expired" }, { status: { $in: ["active", "trialing"] }, periodEnd: { $lte: now } }] } : input.status ? { status: input.status, ...(["active", "trialing"].includes(input.status) ? { periodEnd: { $gt: now } } : {}) } : {}) };
   const [rows, total] = await Promise.all([Subscription.find(filter).sort({ createdAt: -1, _id: -1 }).skip((input.page - 1) * 20).limit(20).maxTimeMS(3000), Subscription.countDocuments(filter).maxTimeMS(3000)]);
   const tenants = await Tenant.find({ _id: { $in: rows.map(s => s.tenantId) } }).select("name");
   const names = new Map(tenants.map(t => [t._id.toString(), t.name]));
@@ -137,7 +138,7 @@ saasAdminRouter.get("/settings", async (_req, res) => {
 saasAdminRouter.patch("/settings", async (req, res) => {
   const input = z.object({ instructions: text(4000), approved: z.boolean() }).strict().refine(v => !v.approved || v.instructions.length >= 3).parse(req.body);
   const settings = await mongoose.connection.transaction(async (session) => {
-    const settings = await SaasSettings.findOneAndUpdate({ _id: "platform" }, { $set: { ...input, approvedBy: input.approved ? principal(req).userId : null, approvedAt: input.approved ? new Date() : null } }, { upsert: true, new: true, session });
+    const settings = await SaasSettings.findOneAndUpdate({ _id: "platform" }, { $set: { ...input, approvedBy: input.approved ? principal(req).userId : null, approvedAt: input.approved ? new Date() : null } }, { upsert: true, returnDocument: "after", session });
     await SaasAudit.create([{ actorId: principal(req).userId, action: "instructions_updated", reason: input.approved ? "To‘lov yo‘riqnomasi tasdiqlandi" : "To‘lov yo‘riqnomasi yopildi" }], { session });
     return settings;
   });

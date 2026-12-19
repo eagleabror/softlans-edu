@@ -96,7 +96,7 @@ onboardingRouter.patch("/center", async (req, res) => {
       $addToSet: { "onboarding.completedSteps": "center" },
       $inc: { "onboarding.revision": 1 },
     },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!tenant) throw missing();
   res.json({
@@ -165,7 +165,7 @@ onboardingRouter.patch("/progress", async (req, res) => {
       $set: update,
       $inc: { "onboarding.revision": 1 },
     },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!result)
     throw new AppError(

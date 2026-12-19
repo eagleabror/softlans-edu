@@ -1,4 +1,4 @@
-import mongoose, { Schema } from "mongoose";
+import mongoose, { Schema, type InferSchemaType } from "mongoose";
 
 const ref = (name: string) => ({
   type: Schema.Types.ObjectId,
@@ -233,6 +233,7 @@ export const ExpenseCategory = mongoose.model("ExpenseCategory", category);
 export const CashAccount = mongoose.model("CashAccount", account);
 export const Expense = mongoose.model("Expense", expense);
 export const CashMovement = mongoose.model("CashMovement", movement);
+export type CashMovementKind = NonNullable<InferSchemaType<typeof movement>["kind"]>;
 export const CashOperation = mongoose.model("CashOperation", operation);
 export const CashAudit = mongoose.model("CashAudit", audit);
 export const cashModels = [

@@ -321,7 +321,7 @@ studentImportsRouter.post("/:id/mapping", async (req, res) => {
     const updated = await Session.findOneAndUpdate(
       { ...scope, revision },
       { $set: { mapping }, $inc: { revision: 1 } },
-      { new: true, session },
+      { returnDocument: "after", session },
     );
     if (!updated) throw problem("Preview o‘zgargan. Qayta tekshiring.", 409);
     return updated;

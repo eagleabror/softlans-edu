@@ -66,7 +66,7 @@ async function activeLead(
 }
 async function audit(
   req: Request,
-  leadId: unknown,
+  leadId: mongoose.Types.ObjectId | string,
   action: string,
   session: ClientSession,
   extra = {},
@@ -115,7 +115,7 @@ leadsRouter.get("/statistics", async (req, res) =>
 );
 leadsRouter.get("/", async (req, res) => {
   const q = leadList.parse(req.query);
-  const filter: mongoose.FilterQuery<unknown> = {
+  const filter: mongoose.QueryFilter<unknown> = {
     ...scope(req),
     archivedAt: q.archived === "true" ? { $ne: null } : null,
     ...(q.status ? { status: q.status } : {}),
@@ -152,7 +152,9 @@ leadsRouter.post("/", async (req, res) => {
     await lockBilling(scope(req).tenantId, session);
     await staff(scope(req), input.assignedTo, session);
     const [row] = await Lead.create(
-      [{ ...input, ...scope(req), createdBy: principal(req).userId }],
+      // Type-only: Mongoose 9 create() types omit null, but an explicit null
+      // (unassigned lead) is still stored as before.
+      [{ ...input, assignedTo: input.assignedTo as string | undefined, ...scope(req), createdBy: principal(req).userId }],
       { session },
     );
     await audit(req, row!._id, "created", session);
@@ -336,7 +338,7 @@ for (const isTrial of [true, false]) {
       ...(isTrial && q.date ? { trialDate: q.date } : {}),
       ...(!isTrial && q.bucket
         ? {
-            status: "pending",
+            status: "pending" as const,
             dueAt:
               q.bucket === "today"
                 ? { $gte: start, $lt: end }

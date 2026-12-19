@@ -278,7 +278,7 @@ export async function generatePayrollBatch(
           ...(state === "completed" ? { completedAt: now } : {}),
         },
       },
-      { upsert: true, new: true, session: tx },
+      { upsert: true, returnDocument: "after", session: tx },
     );
     if (state === "completed") await enqueuePayrollReady(run!, now, tx);
     return state;

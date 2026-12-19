@@ -56,7 +56,7 @@ import {
   cookieOptions,
   COOKIE_NAME,
 } from "./auth/security.js";
-import type { SessionView, UserView } from "@softlans/contracts";
+import type { Role, SessionView, UserView } from "@softlans/contracts";
 import { notFound, serveFrontend } from "./core/frontend.js";
 
 import {
@@ -371,7 +371,7 @@ export function createApp(
     requireRoles("business_owner", "admin"),
   ];
   app.get("/api/team", ...teamAuth, async (req, res) => {
-    const scope = { ...tenantScope(principal(req)), role: { $in: ["business_owner", "admin", "teacher"] } };
+    const scope = { ...tenantScope(principal(req)), role: { $in: ["business_owner", "admin", "teacher"] as Role[] } };
     const pageValue = Number(req.query.page ?? 1);
     if (!Number.isSafeInteger(pageValue) || pageValue < 1 || pageValue > 10000)
       throw new AppError(400, "BAD_PAGE", "Sahifa raqami noto‘g‘ri.");

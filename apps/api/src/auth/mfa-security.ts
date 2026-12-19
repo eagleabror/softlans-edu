@@ -34,7 +34,7 @@ async function reserveAttempt(userId: Types.ObjectId) {
 }
 async function lockedUser(id: Types.ObjectId, version: number, session: ClientSession) {
   const user = await User.findOneAndUpdate({ _id: id, active: true, sessionVersion: version },
-    { $inc: { securityRevision: 1 } }, { new: true, session }).select(fields);
+    { $inc: { securityRevision: 1 } }, { returnDocument: "after", session }).select(fields);
   if (!user || (user.role === "super_admin" ? user.tenantId !== null : !user.tenantId)) throw conflict();
   if (user.tenantId) {
     const result = await Tenant.updateOne({ _id: user.tenantId, active: true }, { $inc: { passwordSecurityRevision: 1 } }, { session });
@@ -85,7 +85,7 @@ export function mfaSecurityRouter(config: Config, view: (user: UserRecord) => Pr
     const token: unknown = req.cookies?.[CHALLENGE_COOKIE];
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw invalid();
     const challenge = await MfaChallenge.findOneAndUpdate({ digest: digest(token), consumedAt: { $exists: false },
-      attempts: { $lt: 5 }, expiresAt: { $gt: new Date() } }, { $inc: { attempts: 1 } }, { new: true });
+      attempts: { $lt: 5 }, expiresAt: { $gt: new Date() } }, { $inc: { attempts: 1 } }, { returnDocument: "after" });
     if (!challenge) throw invalid();
     await reserveAttempt(challenge.userId);
     const result = await mongoose.connection.transaction(async session => {

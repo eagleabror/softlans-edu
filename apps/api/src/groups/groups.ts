@@ -78,7 +78,7 @@ groupsRouter.get("/teachers", manage, async (req, res) => {
     .parse(req.query);
   const filter = {
     ...tenantScope(principal(req)),
-    role: "teacher",
+    role: "teacher" as const,
     active: true,
     ...(q.search
       ? {
@@ -106,7 +106,7 @@ groupsRouter.get("/teachers", manage, async (req, res) => {
 });
 groupsRouter.get("/", async (req, res) => {
   const q = groupListSchema.parse(req.query);
-  const filter: mongoose.FilterQuery<GroupRecord> = {
+  const filter: mongoose.QueryFilter<GroupRecord> = {
     ...scope(req),
     ...(q.status ? { status: q.status } : {}),
   };
@@ -339,7 +339,7 @@ groupsRouter.post("/:id/members", manage, async (req, res) => {
     const student = await Student.findOneAndUpdate(
       { _id: studentId, ...tenant, status: { $ne: "archived" } },
       { $inc: { membershipRevision: 1 } },
-      { session, new: true },
+      { session, returnDocument: "after" },
     );
     if (!student) throw missing();
     if (
@@ -359,7 +359,7 @@ groupsRouter.post("/:id/members", manage, async (req, res) => {
         $expr: { $lt: ["$activeMemberCount", "$capacity"] },
       },
       { $inc: { activeMemberCount: 1 } },
-      { session, new: true },
+      { session, returnDocument: "after" },
     );
     if (!g) {
       if (
@@ -411,7 +411,7 @@ groupsRouter.post(
           status: "active",
         },
         { $set: { status: "removed", removedAt: new Date() } },
-        { session, new: true },
+        { session, returnDocument: "after" },
       );
       if (!m) throw missing();
       const g = await Group.findOneAndUpdate(
