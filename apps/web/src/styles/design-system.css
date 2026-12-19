@@ -156,7 +156,7 @@ tbody tr:hover {
 .eyebrow,
 .nav-label {
   letter-spacing: 0.1em;
-  font-size: 11px;
+  font-size: 12px;
 }
 .section-heading {
   gap: 16px;
@@ -311,7 +311,7 @@ dialog::backdrop {
 .auth-story {
   background: linear-gradient(150deg, #392080, #5932ea);
 }
-.auth-story h1 span {
+.auth-story .story-title span {
   color: #ddd2ff;
 }
 .auth-form-area {
@@ -323,7 +323,7 @@ dialog::backdrop {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
-.auth-form-content h2 {
+.auth-form-content h1 {
   font-size: 28px;
 }
 .desktop-collapse {
@@ -353,7 +353,7 @@ dialog::backdrop {
   height: 22px;
 }
 .sidebar-collapsed .sidebar nav a:not(:has(svg)) {
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
   text-align: center;
 }
@@ -494,7 +494,7 @@ dialog::backdrop {
     height: 64px;
   }
   .topbar-safe {
-    font-size: 10px;
+    font-size: 12px;
   }
   .topbar-safe > svg {
     display: none;
@@ -535,7 +535,7 @@ dialog::backdrop {
   .auth-form-content {
     padding: 24px 20px;
   }
-  .auth-form-content h2 {
+  .auth-form-content h1 {
     font-size: 24px;
   }
   .platform-shell {
@@ -734,4 +734,35 @@ dialog::backdrop {
 }
 progress {
   accent-color: var(--color-brand);
+}
+.auth-form .forgot-link {
+  align-self: flex-end;
+  margin: -8px 0 20px;
+  color: var(--color-brand);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 560px) {
+  .topbar-safe {
+    display: none;
+  }
+  /* The absolutely placed sign-up note collides with the mobile logo here. */
+  .auth-top-note {
+    position: static;
+    justify-content: flex-start;
+    margin-top: 0;
+  }
+  .auth-mobile-brand {
+    margin-bottom: 18px;
+  }
+  .topbar-left,
+  .breadcrumb {
+    min-width: 0;
+  }
+  .breadcrumb,
+  .breadcrumb strong {
+    white-space: nowrap;
+  }
 }

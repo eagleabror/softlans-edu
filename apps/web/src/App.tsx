@@ -27,6 +27,23 @@ import {
 } from "react-router-dom";
 import {
   ArrowRight,
+  Banknote,
+  BellRing,
+  CalendarClock,
+  CalendarDays,
+  ChartColumn,
+  CircleUserRound,
+  ClipboardCheck,
+  CreditCard,
+  DoorOpen,
+  FileText,
+  Gem,
+  HandCoins,
+  Receipt,
+  TrendingUp,
+  UserPlus,
+  UsersRound,
+  Wallet,
   ArrowUpRight,
   BookOpen,
   Building2,
@@ -312,11 +329,11 @@ function AuthPage({
           <span className="eyebrow">
             <span className="status-dot" /> TA’LIM UCHUN YARATILGAN
           </span>
-          <h1>
+          <p className="story-title">
             Katta maqsadlar.
             <br />
             Tartibli <span>boshqaruv.</span>
-          </h1>
+          </p>
           <p>
             Markazingiz, jamoangiz va yangi imkoniyatlar.
             <br />
@@ -386,11 +403,11 @@ function AuthPage({
             <GraduationCap size={26} strokeWidth={1.5} />
           </div>
           <span className="form-eyebrow">SOFTLANS EDU’GA XUSH KELIBSIZ</span>
-          <h2>
+          <h1>
             {register
               ? "Yangi boshlanish shu yerda."
               : "Yana ko‘rishganimizdan xursandmiz."}
-          </h2>
+          </h1>
           <p className="muted">
             {register
               ? "Markazingiz uchun hisob oching va jamoangizni birlashtiring."
@@ -462,7 +479,9 @@ function AuthPage({
                 autoComplete={register ? "new-password" : "current-password"}
               />
               {!register && (
-                <Link to="/forgot-password">Parolni unutdingizmi?</Link>
+                <Link to="/forgot-password" className="forgot-link">
+                  Parolni unutdingizmi?
+                </Link>
               )}
               {error && <Notice>{error}</Notice>}
               <button className="button primary auth-submit" disabled={busy}>
@@ -634,7 +653,7 @@ function Shell() {
               aria-label="To‘lovlar"
               onClick={() => setOpen(false)}
             >
-              <Layers size={19} />
+              <CreditCard size={19} />
               To‘lovlar
             </NavLink>
           )}
@@ -644,7 +663,7 @@ function Shell() {
               aria-label="Xarajatlar"
               onClick={() => setOpen(false)}
             >
-              <Layers size={19} />
+              <Receipt size={19} />
               Xarajatlar
             </NavLink>
           )}
@@ -654,13 +673,13 @@ function Shell() {
               aria-label="Kassa va bank hisoblari"
               onClick={() => setOpen(false)}
             >
-              <Layers size={19} />
+              <Wallet size={19} />
               Kassa va bank hisoblari
             </NavLink>
           )}
           {session.user.role === "business_owner" && (
             <NavLink to="/reports/management" onClick={() => setOpen(false)}>
-              <Layers size={19} />
+              <TrendingUp size={19} />
               Foyda va pul oqimi
             </NavLink>
           )}
@@ -671,7 +690,7 @@ function Shell() {
               aria-label="Moliyaviy hisobotlar"
               onClick={() => setOpen(false)}
             >
-              <Layers size={19} />
+              <ChartColumn size={19} />
               Moliyaviy hisobotlar
             </NavLink>
           )}
@@ -681,7 +700,7 @@ function Shell() {
               aria-label="Qarzdorlar"
               onClick={() => setOpen(false)}
             >
-              <Layers size={19} />
+              <HandCoins size={19} />
               Qarzdorlar
             </NavLink>
           )}
@@ -701,7 +720,7 @@ function Shell() {
               aria-label="Lead CRM"
               onClick={() => setOpen(false)}
             >
-              <Users size={19} />
+              <UserPlus size={19} />
               Lead CRM
             </NavLink>
           )}
@@ -721,7 +740,7 @@ function Shell() {
               aria-label="Guruhlar"
               onClick={() => setOpen(false)}
             >
-              <Users size={19} />
+              <UsersRound size={19} />
               Guruhlar
             </NavLink>
           )}
@@ -741,7 +760,7 @@ function Shell() {
               aria-label="Davomat"
               onClick={() => setOpen(false)}
             >
-              <CheckCheck size={19} />
+              <ClipboardCheck size={19} />
               Davomat
             </NavLink>
           )}
@@ -751,7 +770,7 @@ function Shell() {
               aria-label="Dars jadvali"
               onClick={() => setOpen(false)}
             >
-              <Layers size={19} />
+              <CalendarClock size={19} />
               Dars jadvali
             </NavLink>
           )}
@@ -761,7 +780,7 @@ function Shell() {
               aria-label="Haftalik kalendar"
               onClick={() => setOpen(false)}
             >
-              <Layers size={19} />
+              <CalendarDays size={19} />
               Haftalik kalendar
             </NavLink>
           )}
@@ -771,7 +790,7 @@ function Shell() {
               aria-label="Xonalar"
               onClick={() => setOpen(false)}
             >
-              <Building2 size={19} />
+              <DoorOpen size={19} />
               Xonalar
             </NavLink>
           )}
@@ -781,7 +800,7 @@ function Shell() {
               aria-label="O‘qituvchilar maoshi"
               onClick={() => setOpen(false)}
             >
-              <Users size={18} /> O‘qituvchilar maoshi
+              <Banknote size={19} /> O‘qituvchilar maoshi
             </NavLink>
           )}
           {session.user.role === "business_owner" && (
@@ -790,6 +809,7 @@ function Shell() {
               aria-label="Kunlik hisobotlar"
               onClick={() => setOpen(false)}
             >
+              <FileText size={19} />
               Kunlik hisobotlar
             </NavLink>
           )}
@@ -801,6 +821,7 @@ function Shell() {
                   aria-label="Telegram xabarnomalari"
                   onClick={() => setOpen(false)}
                 >
+                  <BellRing size={19} />
                   Telegram xabarnomalari
                 </NavLink>
               )}
@@ -820,7 +841,7 @@ function Shell() {
               aria-label="Obuna"
               onClick={() => setOpen(false)}
             >
-              <Layers size={19} />
+              <Gem size={19} />
               Sozlamalar · Obuna va tariflar
             </NavLink>
           )}
@@ -829,7 +850,7 @@ function Shell() {
             aria-label="Hisobim"
             onClick={() => setOpen(false)}
           >
-            <Settings2 size={19} />
+            <CircleUserRound size={19} />
             Hisobim
           </NavLink>
         </nav>

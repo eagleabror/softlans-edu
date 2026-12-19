@@ -100,7 +100,7 @@ export function ErrorState({
 }) {
   return (
     <div className="notice" role="alert">
-      {message}
+      {message}{" "}
       <button type="button" className="text-button" onClick={onRetry}>
         Qayta urinish
       </button>
