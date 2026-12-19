@@ -1,31 +1,6 @@
-import { StudentPortal } from "./features/students/StudentPortal";
-import { Expenses } from "./features/cash/Expenses";
 import { MfaLoginChallenge, SecuritySettings } from "./features/auth/MfaSecurity";
 import { PasswordSecurity } from "./features/auth/PasswordSecurity";
-import { DashboardStudents } from "./components/DashboardStudents";
 import { PageHeading, Stat } from "./components/ui";
-import { DashboardAnalytics } from "./components/DashboardAnalytics";
-import { Onboarding, SetupChecklist } from "./features/saas/Onboarding";
-import { Registration } from "./features/auth/Registration";
-import { TenantSubscription, SubscriptionBanner } from "./features/saas/Saas";
-import { SuperAdminLayout } from "./features/saas/SuperAdmin";
-import {
-  LeadsList,
-  LeadForm,
-  LeadDetail,
-  TrialLessons,
-  FollowUps,
-  LeadAnalytics,
-  LeadKpis,
-} from "./features/leads/Leads";
-import { StudentImport } from "./features/students/StudentImport";
-import { DailyReports } from "./features/attendance/DailyReports";
-import { Notifications } from "./features/notifications/Notifications";
-import { TelegramSettings } from "./features/notifications/Telegram";
-import { PayrollPage, PayrollDetail } from "./features/payroll/Payroll";
-import { Attendance, AttendanceMark, AttendanceStats } from "./features/attendance/Attendance";
-import { Debts, DebtStats } from "./features/billing/Debts";
-import { Billing, FinancialStats } from "./features/billing/Billing";
 import {
   createContext,
   lazy,
@@ -34,6 +9,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentType,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -82,9 +58,6 @@ import type {
 } from "@softlans/contracts";
 import { api, HttpError } from "./api";
 
-import { ScheduleList, ScheduleForm, Classrooms } from "./features/schedules/Scheduling";
-import { GroupsList, GroupForm, GroupDetail } from "./features/groups/Groups";
-import { StudentsList, StudentDetail, StudentForm } from "./features/students/Students";
 
 const roleNames: Record<Role, string> = {
   super_admin: "Super administrator",
@@ -124,6 +97,63 @@ const ManagementReports = lazy(() =>
 const FinancialReports = lazy(() =>
   import("./features/reports/FinancialReports").then((m) => ({ default: m.FinancialReports })),
 );
+/** Loads one named export on demand so each screen ships in its own chunk. */
+function lazyNamed<M extends Record<K, ComponentType<any>>, K extends keyof M>(
+  load: () => Promise<M>,
+  name: K,
+) {
+  return lazy<M[K]>(async () => ({ default: (await load())[name] }));
+}
+const students = () => import("./features/students/Students");
+const StudentsList = lazyNamed(students, "StudentsList");
+const StudentDetail = lazyNamed(students, "StudentDetail");
+const StudentForm = lazyNamed(students, "StudentForm");
+const StudentImport = lazyNamed(() => import("./features/students/StudentImport"), "StudentImport");
+const StudentPortal = lazyNamed(() => import("./features/students/StudentPortal"), "StudentPortal");
+const groups = () => import("./features/groups/Groups");
+const GroupsList = lazyNamed(groups, "GroupsList");
+const GroupForm = lazyNamed(groups, "GroupForm");
+const GroupDetail = lazyNamed(groups, "GroupDetail");
+const scheduling = () => import("./features/schedules/Scheduling");
+const ScheduleList = lazyNamed(scheduling, "ScheduleList");
+const ScheduleForm = lazyNamed(scheduling, "ScheduleForm");
+const Classrooms = lazyNamed(scheduling, "Classrooms");
+const attendance = () => import("./features/attendance/Attendance");
+const Attendance = lazyNamed(attendance, "Attendance");
+const AttendanceMark = lazyNamed(attendance, "AttendanceMark");
+const AttendanceStats = lazyNamed(attendance, "AttendanceStats");
+const DailyReports = lazyNamed(() => import("./features/attendance/DailyReports"), "DailyReports");
+const billing = () => import("./features/billing/Billing");
+const Billing = lazyNamed(billing, "Billing");
+const FinancialStats = lazyNamed(billing, "FinancialStats");
+const debts = () => import("./features/billing/Debts");
+const Debts = lazyNamed(debts, "Debts");
+const DebtStats = lazyNamed(debts, "DebtStats");
+const Expenses = lazyNamed(() => import("./features/cash/Expenses"), "Expenses");
+const payroll = () => import("./features/payroll/Payroll");
+const PayrollPage = lazyNamed(payroll, "PayrollPage");
+const PayrollDetail = lazyNamed(payroll, "PayrollDetail");
+const leads = () => import("./features/leads/Leads");
+const LeadsList = lazyNamed(leads, "LeadsList");
+const LeadForm = lazyNamed(leads, "LeadForm");
+const LeadDetail = lazyNamed(leads, "LeadDetail");
+const TrialLessons = lazyNamed(leads, "TrialLessons");
+const FollowUps = lazyNamed(leads, "FollowUps");
+const LeadAnalytics = lazyNamed(leads, "LeadAnalytics");
+const LeadKpis = lazyNamed(leads, "LeadKpis");
+const saas = () => import("./features/saas/Saas");
+const TenantSubscription = lazyNamed(saas, "TenantSubscription");
+const SubscriptionBanner = lazyNamed(saas, "SubscriptionBanner");
+const onboarding = () => import("./features/saas/Onboarding");
+const Onboarding = lazyNamed(onboarding, "Onboarding");
+const SetupChecklist = lazyNamed(onboarding, "SetupChecklist");
+const SuperAdminLayout = lazyNamed(() => import("./features/saas/SuperAdmin"), "SuperAdminLayout");
+const Registration = lazyNamed(() => import("./features/auth/Registration"), "Registration");
+const Notifications = lazyNamed(() => import("./features/notifications/Notifications"), "Notifications");
+const TelegramSettings = lazyNamed(() => import("./features/notifications/Telegram"), "TelegramSettings");
+const DashboardAnalytics = lazyNamed(() => import("./components/DashboardAnalytics"), "DashboardAnalytics");
+const DashboardStudents = lazyNamed(() => import("./components/DashboardStudents"), "DashboardStudents");
+const routeFallback = <p role="status">Yuklanmoqda…</p>;
 const AuthContext = createContext<{
   session: SessionView;
   setSession: (s: SessionView | null) => void;
@@ -318,7 +348,7 @@ function AuthPage({
               : "Hisobingizga kiring va markazingiz ishini davom ettiring."}
           </p>
           {!register && passwordUpdated && <div className="success-note" role="status">Parolingiz yangilandi. Barcha sessiyalar tugatildi. Yangi parol bilan kiring.</div>}
-          {register ? <Registration onSession={s => { onSession(s); navigate("/onboarding"); }} /> : <form onSubmit={submit} className="auth-form">
+          {register ? <Suspense fallback={routeFallback}><Registration onSession={s => { onSession(s); navigate("/onboarding"); }} /></Suspense> : <form onSubmit={submit} className="auth-form">
             {register && (
               <>
                 <label htmlFor="centerName">O‘quv markazi nomi</label>
@@ -706,7 +736,8 @@ function Shell() {
           </span>
         </header>
         <main id="main-content" className="page-content" tabIndex={-1}>
-          {session.tenant && <SubscriptionBanner owner={session.user.role === "business_owner"} />}
+          {session.tenant && <Suspense fallback={null}><SubscriptionBanner owner={session.user.role === "business_owner"} /></Suspense>}
+          <Suspense fallback={routeFallback}>
           <Routes>
             <Route path="/" element={<Dashboard />} />
             {canManage && ["/expenses", "/expenses/new", "/expenses/:id"].map(path => (
@@ -933,6 +964,7 @@ function Shell() {
             <Route path="/account/change-password" element={<><PageHeading eyebrow="SHAXSIY MAYDON" title="Hisob xavfsizligi" description="Parolingiz va hisobingizni himoyalang." /><PasswordSecurity mode="change" onSignedOut={onPasswordUpdated} /></>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
           <footer className="page-footer">
             <Logo />
             <span>Ta’limni rivojlantirish uchun yaratilgan.</span>
@@ -974,7 +1006,7 @@ function Dashboard() {
       >
         <span className="date-chip">{date}</span>
       </PageHeading>
-      {session.user.role === "business_owner" && <SetupChecklist />}
+      {session.user.role === "business_owner" && <Suspense fallback={null}><SetupChecklist /></Suspense>}
       {error ? (
         <Notice>
           {error}{" "}
@@ -994,8 +1026,10 @@ function Dashboard() {
           {owner && <Stat title="Oylik tushum" value={data.financial ? new Intl.NumberFormat('uz-UZ', {notation:'compact'}).format(data.financial.receivedAmount) + ' UZS' : null} icon={<Layers size={24} />} note={data.financial?.month ?? 'Joriy oy'} />}
         </div>
       )}
+      <Suspense fallback={null}>
       {data && <DashboardAnalytics financial={owner && !!data.financial} attendance={data.attendance} />}
       {owner && data?.students && <DashboardStudents />}
+      </Suspense>
       {data && <details className="dashboard-details panel"><summary>Barcha ko‘rsatkichlar · jamoa, o‘quvchilar va moliya</summary>
         <div className="stats-grid">
           <Stat
@@ -1081,9 +1115,11 @@ function Dashboard() {
           />
         </div>
       )}
+      <Suspense fallback={null}>
       {data?.attendance && <AttendanceStats data={data.attendance} />}
       {data?.financial && <FinancialStats data={data.financial} />}
       {data?.debts && <DebtStats data={data.debts} />}
+      </Suspense>
       {data?.scheduling && (
         <div className="stats-grid">
           <Stat
@@ -1109,7 +1145,7 @@ function Dashboard() {
       {owner && data?.leads && (
         <section aria-label="Lead CRM ko‘rsatkichlari">
           <h2>Lead CRM</h2>
-          <LeadKpis data={data.leads} />
+          <Suspense fallback={null}><LeadKpis data={data.leads} /></Suspense>
         </section>
       )}
       </details>}
@@ -1590,14 +1626,14 @@ export function App() {
   }, []);
   if (["/forgot-password", "/reset-password"].includes(location.pathname))
     return <PasswordSecurity key={location.pathname} mode={location.pathname === "/forgot-password" ? "forgot" : "reset"} onSignedOut={onPasswordUpdated} />;
-  if (!ready)
-    return (
-      <div className="app-loading">
-        <Logo />
-        <Spinner />
-        <p>Maydoningiz tayyorlanmoqda…</p>
-      </div>
-    );
+  const appFallback = (
+    <div className="app-loading">
+      <Logo />
+      <Spinner />
+      <p>Maydoningiz tayyorlanmoqda…</p>
+    </div>
+  );
+  if (!ready) return appFallback;
   if (error)
     return (
       <div className="app-loading">
@@ -1610,10 +1646,16 @@ export function App() {
     );
   if (session?.user.role === "super_admin" && session.tenant === null)
     return (
-      <SuperAdminLayout session={session} onLogout={() => setSession(null)} onPasswordUpdated={onPasswordUpdated} />
+      <Suspense fallback={appFallback}>
+        <SuperAdminLayout session={session} onLogout={() => setSession(null)} onPasswordUpdated={onPasswordUpdated} />
+      </Suspense>
     );
   if (session?.user.role === "student")
-    return <StudentPortal session={session} onSignedOut={() => setSession(null)} onPasswordUpdated={onPasswordUpdated} />;
+    return (
+      <Suspense fallback={appFallback}>
+        <StudentPortal session={session} onSignedOut={() => setSession(null)} onPasswordUpdated={onPasswordUpdated} />
+      </Suspense>
+    );
   if (session)
     return (
       <AuthContext.Provider value={{ session, setSession, onPasswordUpdated }}>
