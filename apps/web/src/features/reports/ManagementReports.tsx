@@ -296,9 +296,9 @@ export function ManagementReports() {
                 {
                   key: "billed",
                   name: "Hisoblangan (taxmin)",
-                  color: "#263e35",
+                  color: "#c2aff4",
                 },
-                { key: "receipts", name: "Haqiqiy tushum", color: "#526b43" },
+                { key: "receipts", name: "Haqiqiy tushum", color: "#5932ea" },
               ]}
             />
             <Chart
@@ -310,8 +310,8 @@ export function ManagementReports() {
                 operating: m.operatingExpenses,
               }))}
               series={[
-                { key: "salary", name: "Tasdiqlangan maosh", color: "#263e35" },
-                { key: "paid", name: "To‘langan maosh", color: "#526b43" },
+                { key: "salary", name: "Tasdiqlangan maosh", color: "#c2aff4" },
+                { key: "paid", name: "To‘langan maosh", color: "#5932ea" },
                 {
                   key: "operating",
                   name: "Operatsion xarajatlar",

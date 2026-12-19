@@ -539,7 +539,7 @@ function Shell() {
   const [mobile, setMobile] = useState(
     () => window.matchMedia?.("(max-width: 700px)").matches ?? false,
   );
-  const sidebar = useRef<HTMLElement>(null);
+  const sidebar = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -782,12 +782,13 @@ function Shell() {
           onClick={() => setOpen(false)}
         />
       )}
-      <aside
+      {/* A div, not <aside>: ARIA does not allow role="dialog" on aside. */}
+      <div
         id="app-sidebar"
         ref={sidebar}
         className={`sidebar ${open ? "sidebar-open" : ""}`}
         inert={mobile && !open}
-        role={mobile && open ? "dialog" : undefined}
+        role={mobile && open ? "dialog" : "complementary"}
         aria-modal={mobile && open ? true : undefined}
         aria-label="Asosiy menyu paneli"
       >
@@ -878,7 +879,7 @@ function Shell() {
           </div>
           {logoutError && <Notice>{logoutError}</Notice>}
         </div>
-      </aside>
+      </div>
       <div className="app-main" inert={mobile && open}>
         <header className="topbar">
           <div className="topbar-left">

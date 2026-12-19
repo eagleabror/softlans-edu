@@ -3,8 +3,8 @@ name: softlans-ui-design
 description: >-
   Guide frontend, dashboard, UI/UX, React component, Tailwind CSS, navigation,
   table, form, accessibility, and mobile responsive design work in SoftLans Edu
-  2.0 (eagleabror/softlans-edu). Preserve its Uzbek-language forest-and-lime SaaS
-  design, reuse existing patterns, and apply consistent tokens and interaction
+  2.0 (eagleabror/softlans-edu). Preserve its Uzbek-language violet SaaS design
+  system (styles/design-system.css), reuse existing patterns, and apply consistent tokens and interaction
   states when implementing, modifying, or reviewing UI.
 ---
 
@@ -36,68 +36,63 @@ unchanged. Re-read source before using a pattern:
 | Source (relative to repository root) | Existing patterns to consult |
 | --- | --- |
 | `apps/web/package.json`, `apps/web/vite.config.ts` | React 19, React Router 7, Vite, Tailwind CSS v4 via `@tailwindcss/vite`, `lucide-react` |
-| `apps/web/src/styles/styles.css` | `@import "tailwindcss"`, `@theme`, shared classes, media queries, reduced-motion override |
-| `apps/web/src/App.tsx` | `Shell`, `Dashboard`, `PageHeading`, `Stat`, `QuickLink`, auth, team dialog, permission-aware `NavLink` navigation |
+| `apps/web/src/styles/design-system.css` | Semantic tokens in `:root` (colors, radii, spacing, sidebar width), shared overrides; imported last in `main.tsx`, so its rules win at equal specificity |
+| `apps/web/src/styles/styles.css` | `@import "tailwindcss"`, `@theme`, legacy shared classes, media queries, reduced-motion override |
+| `apps/web/src/App.tsx` | `Shell`, `Dashboard`, auth, team dialog, data-driven grouped navigation (`NavItem`/`NavGroup`) |
+| `apps/web/src/components/ui.tsx` | Shared `PageHeading`, `Stat`, `EmptyState`, `ErrorState`, `LoadingSkeleton` |
 | `apps/web/src/features/students/Students.tsx` | Search/filter/pagination, list/detail/form, field errors, archive dialog, success state |
 | `apps/web/src/features/groups/Groups.tsx` | Group forms, teacher selector, capacity, membership tables |
 | `apps/web/src/features/schedules/Scheduling.tsx` | Schedule filters, weekly/list layouts, classroom forms, conflict feedback |
 | `apps/web/src/features/billing/Billing.tsx`, `apps/web/src/features/billing/Debts.tsx` | Financial KPI cards, table sorting, filters, native modal, confirmations, Uzbek UZS formatting |
-| `apps/web/src/*.test.tsx`, `apps/web/index.html` | Existing interaction tests; document already has `lang="uz"` |
+| `apps/web/src/**/*.test.tsx`, `apps/web/index.html` | Existing interaction tests; document already has `lang="uz"` |
 
-Most components currently live inside feature files; there is no established
-shared component library. Local helpers such as `Stat` and `Modal` are not all
-exported. Extract a typed reusable React component only when required by the task
-and actual reuse. Suggested future primitives are `Button`, `FormField`,
-`StatusBadge`, `PageHeading`, `KpiCard`, `EmptyState`, and `Dialog`; do not claim
-these already exist. Preserve native HTML semantics and allow `className`,
+Most components live inside feature folders (`apps/web/src/features/<area>/`).
+`components/ui.tsx` exports `PageHeading`, `Stat`, `EmptyState`, `ErrorState` and
+`LoadingSkeleton`; reuse them. Other helpers such as `Modal` are local. Extract a
+typed reusable React component only when required by the task and actual reuse.
+Suggested future primitives are `Button`, `FormField`, `StatusBadge` and
+`Dialog`; do not claim these already exist. Preserve native HTML semantics and allow `className`,
 accessible names, disabled/busy states, and content composition as appropriate.
 
 ## 1. Colors and semantic design tokens
 
-Keep the forest-green brand and pale lime accents. Current Tailwind theme tokens
-are `--color-forest: #263e35`, `--color-lime: #d4e6ae`, and `--font-sans`.
-Existing CSS also contains nearby hardcoded shades. The following aliases are a
-recommended extension for future scoped implementation, not tokens already added
-by this skill:
+The live design is the violet system adopted in PR #29 (Figma-inspired). Its
+tokens are defined in `:root` of `apps/web/src/styles/design-system.css`; use
+them instead of new hex values:
 
-| Proposed Tailwind v4 token | Value | Meaning |
+| Token | Value | Meaning |
 | --- | --- | --- |
-| `--color-canvas` | `#f7f8f5` | Page background |
-| `--color-surface` | `#ffffff` | Cards, inputs, dialogs |
-| `--color-surface-muted` | `#fafbf7` | Quiet sections and table headers |
-| `--color-content` | `#283c34` | Primary readable text |
-| `--color-content-muted` | `#526b43` | Secondary text; verify each pairing |
-| `--color-brand` | `#2b4438` | Primary action background, white text |
-| `--color-brand-hover` | `#3a5748` | Primary action hover |
-| `--color-accent` | `#d4e6ae` | Accent fill with dark forest text |
-| `--color-line` | `#e7ebe2` | Decorative separators, not sole control boundaries |
-| `--color-control-border` | `#7b847f` | Candidate visible input boundary on white |
-| `--color-focus` | `#526b43` | Candidate visible keyboard focus on light surfaces |
-| `--color-success` / `--color-success-soft` | `#3f5835` / `#edf2e5` | Confirmed success or active state |
-| `--color-warning` / `--color-warning-soft` | `#846122` / `#fff3d8` | Paused or attention state |
-| `--color-danger` / `--color-danger-soft` | `#9b503d` / `#fff7f2` | Errors or destructive actions |
-| `--color-info` / `--color-info-soft` | `#263e35` / `#eef2e6` | Neutral information |
+| `--color-brand` | `#5932ea` | Primary action background (white text), active nav, focus outline |
+| `--color-brand-hover` | `#4822cf` | Primary action hover |
+| `--color-accent` | `#f2efff` | Soft violet fill: icon tiles, hover, secondary buttons |
+| `--color-canvas` | `#fafbff` | Page background |
+| `--color-surface` | `#fff` | Cards, inputs, dialogs |
+| `--color-content` | `#292d32` | Primary readable text |
+| `--color-muted` | `#666c86` | Secondary text (≥4.7:1 on white, canvas and light panels) |
+| `--color-line` | `#eceef5` | Decorative separators, never the only control boundary |
+| `--color-control` | `#858aa6` | Input/select border (≥3:1 against white) |
 
-When tokens are needed, extend the existing `@theme` in `styles.css` to expose
-utilities such as `bg-surface`, `text-content`, and `border-line`. Use
-`var(--color-brand)` in shared CSS. Keep `forest` and `lime` compatible; avoid a
-Tailwind v3 config or second token system. Replace hardcoded values only in the
-affected scope. Existing `var(--primary, #6554c0)` and `var(--surface, #f3f6ef)`
-fallbacks are not established semantic tokens; do not propagate them.
+Tailwind `@theme` maps `forest` → `--color-brand` and `lime` → `--color-accent`
+for older utility classes; those names are historical, not green. Status colors
+stay semantic: success green (`#227449` on `#e8f8ef`), warning (`#846122` /
+`#fff3d8`), danger (`#9b503d` on `#fff7f2`, `.notice`). Charts use
+`#5932ea` for actual amounts, `#c2aff4` for billed/planned amounts and `#846122`
+for debts/expenses.
 
-Use color with text/icons, never as the only status signal. Soft fills and faint
-separators are decorative. Some existing muted text, small headers, and focus
-colors need contrast review; do not treat every legacy color as accessible.
+Do not reintroduce the old forest/lime greens (`#263e35`, `#283c34`, `#526b43`,
+`#d4e6ae`) or light greys such as `#9088ad`/`#93998e` for text: they fail WCAG
+AA. Use color with text or icons, never as the only status signal.
 
 ## 2. Typography
 
-- Preserve the Inter / Segoe UI / Arial sans-serif stack and current 14px root.
-  Inter is a fallback preference, not a guarantee of a downloaded font.
+- Preserve the `--font-sans` stack (Poppins / Segoe UI / Arial) and the 14px
+  root. Poppins is not bundled or downloaded; most users see the fallbacks.
 - Existing page headings are approximately 27–31px, section headings 14–19px,
   and KPI values 24–32px. Keep one `h1` and a logical heading order.
 - For new or revised content, aim for body/control text 14–16px and supporting
-  labels 12–14px, line-height 1.5–1.7; use 500–600 weight for emphasis. Do not
-  copy legacy 8–10px text into essential instructions or table headers.
+  labels 12–14px, line-height 1.5–1.7; use 500–600 weight for emphasis. The
+  floor is 12px for any readable text (11px only for compact tags/badges); do
+  not add 8–11px text.
 - Use a small, consistent type scale; avoid arbitrary size changes per card.
   Allow Uzbek names, apostrophes, and long labels to wrap. Use tabular numerals
   for amounts/counts; do not shrink important values until they are unreadable.
@@ -112,7 +107,9 @@ colors need contrast review; do not treat every legacy color as accessible.
   `--spacing-ui-4: 16px`) rather than changing the root or global spacing unit.
 - Use 16–24px card padding and 16–24px section gaps, with 16–18px mobile page
   gutters. Keep heading, filters, content, and pagination clearly separated.
-- Match existing radii: controls 7–8px, panels/KPIs 10–12px, dialogs 14px.
+- Use the radius tokens: `--radius-control` (10px) for controls and
+  `--radius-card` (24px) for cards/panels; dialogs 14px. Spacing tokens
+  `--space-1`…`--space-8` (4–32px) exist in `design-system.css`.
   Prefer a light border; reserve soft shadows for raised surfaces. Existing modal
   shadow is `0 30px 100px #24392133`; avoid heavy shadows on every card.
 - Extend `.panel`, `.page-heading`, and `.section-heading` before inventing new
@@ -142,8 +139,13 @@ colors need contrast review; do not treat every legacy color as accessible.
 - Preserve `Shell`, workspace identity, user controls, route order, active
   `NavLink` styling, and all role-based visibility rules. Keep navigation labels
   in Uzbek and use `aria-current` for the active destination.
-- Current sidebar is fixed at 251px on desktop, narrows at 900px, and becomes
-  an off-canvas drawer at 700px. Keep content offsets synchronized with it.
+- The sidebar width is `--sidebar-width` (306px desktop, 260px at narrower
+  desktop widths, 102px collapsed rail); it becomes an off-canvas drawer at
+  700px. Keep content offsets synchronized through that variable.
+- Navigation is data-driven in `Shell`: add a destination as a `NavItem` with
+  its own `show` rule inside the right `NavGroup` (O‘QUV JARAYONI, MOLIYA,
+  CRM VA JAMOA, SOZLAMALAR). Groups with no visible items are not rendered;
+  give every item its own lucide icon.
 - Mobile opener needs a meaningful name, `aria-expanded`, and a relationship to
   the drawer. Close on navigation and support Escape, close control, and overlay.
   For an obstructing drawer, manage focus, prevent focus behind it, restore focus

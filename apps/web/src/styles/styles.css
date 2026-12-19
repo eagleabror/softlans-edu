@@ -3120,8 +3120,8 @@ td {
   max-width: 100%;
 }
 .tuition-preview {
-  background: #f7f8f5;
-  color: #283c34;
+  background: var(--color-canvas);
+  color: var(--color-content);
   border: 1px solid #7b847f;
   border-radius: 10px;
   padding: 16px;
@@ -3190,10 +3190,10 @@ td {
 .cash-tabs a {
   padding: 12px;
   border-radius: 8px;
-  color: #263e35;
+  color: var(--color-content);
 }
 .cash-tabs a.active {
-  background: #d4e6ae;
+  background: var(--color-accent);
   font-weight: 600;
 }
 .cash-form,
@@ -3220,11 +3220,11 @@ td {
   min-height: 44px;
   width: 100%;
   background: white;
-  color: #263e35;
+  color: var(--color-content);
 }
 .cash-page :is(input, select, textarea, button, a):focus-visible,
 .cash-dialog :focus-visible {
-  outline: 2px solid #526b43;
+  outline: 2px solid var(--color-muted);
   outline-offset: 3px;
 }
 .cash-form > :is(h2, p),
@@ -3267,7 +3267,7 @@ td {
   overflow-wrap: anywhere;
 }
 .cash-detail dt {
-  color: #526b43;
+  color: var(--color-muted);
 }
 .cash-detail h3 {
   margin: 24px 0 12px;
@@ -3309,7 +3309,7 @@ td {
 .cash-page .status-pill {
   font-size: 14px;
   line-height: 1.5;
-  color: #283c34;
+  color: var(--color-content);
 }
 .cash-page .status-pill {
   display: inline-block;
@@ -3345,7 +3345,7 @@ td {
   margin-block: 8px;
 }
 .management-reports .table-scroll:focus-visible {
-  outline: 2px solid #526b43;
+  outline: 2px solid var(--color-muted);
   outline-offset: 2px;
 }
 .management-reports .page-heading {
@@ -3361,14 +3361,14 @@ td {
 }
 .management-reports table {
   font-size: 14px;
-  color: #283c34;
+  color: var(--color-content);
 }
 .management-reports th,
 .management-reports td {
-  color: #283c34;
+  color: var(--color-content);
 }
 .management-reports caption {
-  color: #526b43;
+  color: var(--color-muted);
 }
 
 /* Monthly automation only: contain the dense audit table and long Uzbek controls. */
@@ -3398,7 +3398,7 @@ td {
   max-width: 100%;
 }
 .billing-automation .table-scroll:focus-visible {
-  outline: 2px solid #526b43;
+  outline: 2px solid var(--color-muted);
   outline-offset: 2px;
 }
 .billing-automation caption {
@@ -3410,7 +3410,7 @@ td {
 .billing-automation th,
 .billing-automation td {
   font-size: 14px;
-  color: #526b43;
+  color: var(--color-muted);
 }
 .billing-automation td:last-child {
   white-space: normal;
@@ -3419,7 +3419,7 @@ td {
 }
 .billing-automation .muted,
 .billing-automation .pagination {
-  color: #526b43;
+  color: var(--color-muted);
 }
 
 /* Student access provisioning stays inside the existing CRM student profile. */
