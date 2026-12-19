@@ -43,6 +43,12 @@ describe("Uzbek authentication and role-aware navigation", () => {
     expect(
       screen.getByRole("button", { name: "Hisobga kirish" }),
     ).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Yana ko‘rishganimizdan xursandmiz.",
+    );
+    expect(
+      screen.getByRole("link", { name: "Parolni unutdingizmi?" }),
+    ).toHaveAttribute("href", "/forgot-password");
   });
   it("submits registration without a client-supplied tenant ID or role", async () => {
     const fetchMock = vi.fn((url: string) =>

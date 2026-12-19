@@ -54,8 +54,9 @@ a:focus-visible {
   outline: 3px solid #8463ed;
   outline-offset: 4px;
 }
-input:focus,
-select:focus {
+/* Wrapped and plain inputs draw their own focus ring; bare fields keep the outline. */
+.input-wrap :is(input, select):focus,
+.plain-input:focus {
   outline: 0;
 }
 h1,
@@ -107,13 +108,13 @@ svg {
 }
 .brand-edu {
   font-weight: 400;
-  color: #818d80;
+  color: var(--color-muted);
 }
 .version {
   font-size: 9px;
   letter-spacing: 0;
   background: #eae8f0;
-  color: #786e9b;
+  color: var(--color-content);
   padding: 3px 5px;
   border-radius: 4px;
   vertical-align: top;
@@ -190,10 +191,10 @@ svg {
 }
 .form-eyebrow {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.8px;
   font-weight: 600;
-  color: #7d749e;
+  color: var(--color-muted);
   margin-bottom: 13px;
 }
 .auth-page {
@@ -231,7 +232,7 @@ svg {
   padding: 64px 0 18px;
 }
 .eyebrow {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.8px;
   color: #bcb7cd;
   display: flex;
@@ -241,13 +242,15 @@ svg {
 .eyebrow .status-dot {
   background: #b9ace6;
 }
-.story-content h1 {
+.story-content .story-title {
+  color: #fff;
+  font-weight: 600;
   font-size: clamp(36px, 3.7vw, 57px);
   line-height: 1.16;
   letter-spacing: -2px;
   margin: 22px 0;
 }
-.story-content h1 span {
+.story-content .story-title span {
   color: #bfb4e6;
 }
 .story-content > p {
@@ -392,7 +395,7 @@ svg {
   justify-content: space-between;
   align-items: center;
   color: #9992b3;
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 20px;
 }
 .story-footer > span:last-child {
@@ -411,8 +414,8 @@ svg {
   justify-content: flex-end;
   align-items: center;
   gap: 13px;
-  font-size: 11px;
-  color: #899086;
+  font-size: 12px;
+  color: var(--color-muted);
 }
 .auth-top-note a {
   display: inline-flex;
@@ -437,7 +440,7 @@ svg {
   color: var(--color-muted);
   margin-bottom: 27px;
 }
-.auth-form-content h2 {
+.auth-form-content h1 {
   font-size: 29px;
   line-height: 1.3;
   margin-bottom: 12px;
@@ -504,8 +507,8 @@ svg {
 .secure-note {
   display: flex;
   gap: 7px;
-  color: #7c739d;
-  font-size: 10px;
+  color: var(--color-muted);
+  font-size: 12px;
   line-height: 1.7;
   align-items: flex-start;
   margin-top: 17px;
@@ -520,15 +523,15 @@ svg {
   border-top: 1px solid #eceaf1;
   padding-top: 23px;
   margin-top: 30px;
-  font-size: 10px;
-  color: #93988e;
+  font-size: 12px;
+  color: var(--color-muted);
   line-height: 1.7;
 }
 .auth-footer {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
-  color: #8980a7;
+  font-size: 12px;
+  color: var(--color-muted);
 }
 .auth-footer > span:last-child {
   display: flex;
@@ -632,7 +635,7 @@ svg {
   min-width: 0;
 }
 .workspace-card strong {
-  font-size: 11px;
+  font-size: 12px;
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -640,9 +643,9 @@ svg {
   font-weight: 600;
 }
 .workspace-card span:not(.workspace-dot) {
-  font-size: 9px;
+  font-size: 12px;
   display: block;
-  color: #93998e;
+  color: var(--color-muted);
   margin-top: 3px;
 }
 .workspace-dot {
@@ -654,8 +657,8 @@ svg {
   flex-shrink: 0;
 }
 .nav-label {
-  font-size: 9px;
-  color: #8f87ab;
+  font-size: 12px;
+  color: var(--color-muted);
   letter-spacing: 1.4px;
   padding-left: 13px;
   margin-bottom: 13px;
@@ -711,11 +714,11 @@ svg {
 }
 .phase-card > strong {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
 }
 .phase-card p {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   color: #8981a7;
   margin: 6px 0 15px;
@@ -724,14 +727,14 @@ svg {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 9px;
+  font-size: 12px;
   color: #786e9b;
 }
 .phase-badge {
   border: 1px solid #d9d6e6;
   border-radius: 4px;
   padding: 2px 5px;
-  font-size: 8px;
+  font-size: 11px;
 }
 .sidebar-user {
   border-top: 1px solid #e9e7f0;
@@ -757,7 +760,7 @@ svg {
 }
 .sidebar-user strong {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
   white-space: nowrap;
   overflow: hidden;
@@ -766,7 +769,7 @@ svg {
 }
 .sidebar-user > div > span {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   color: #8b83a9;
   margin-top: 3px;
 }
@@ -796,8 +799,8 @@ svg {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 10px;
-  color: #9088ad;
+  font-size: 12px;
+  color: var(--color-muted);
 }
 .breadcrumb strong {
   font-weight: 500;
@@ -807,7 +810,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 9px;
+  font-size: 12px;
   color: #776d9a;
 }
 .topbar-safe > svg {
@@ -827,7 +830,7 @@ svg {
   margin-bottom: 28px;
 }
 .page-heading .form-eyebrow {
-  font-size: 9px;
+  font-size: 12px;
   margin-bottom: 10px;
   letter-spacing: 1.7px;
 }
@@ -836,14 +839,14 @@ svg {
   margin-bottom: 9px;
 }
 .page-heading .muted {
-  font-size: 11px;
+  font-size: 12px;
 }
 .date-chip {
   border: 1px solid #e0dde9;
   background: #fff;
   border-radius: 6px;
   padding: 9px 12px;
-  font-size: 10px;
+  font-size: 12px;
   color: #706693;
   white-space: nowrap;
 }
@@ -866,7 +869,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   color: #b6b0ce;
 }
@@ -884,12 +887,12 @@ svg {
 }
 .welcome-banner p {
   color: #b3aec6;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
 }
 .welcome-banner .button {
   margin-top: 23px;
-  font-size: 10px;
+  font-size: 12px;
   min-height: 36px;
   padding: 9px 13px;
   gap: 22px;
@@ -976,7 +979,7 @@ svg {
   align-items: center;
   justify-content: space-between;
   color: #736997;
-  font-size: 10px;
+  font-size: 12px;
   gap: 10px;
 }
 .stat-icon {
@@ -1002,7 +1005,7 @@ svg {
   line-height: 40px;
 }
 .stat-card p {
-  font-size: 9px;
+  font-size: 12px;
   color: #8d85ab;
   border-top: 1px solid #ebe9f2;
   padding-top: 12px;
@@ -1030,12 +1033,12 @@ svg {
   font-weight: 600;
 }
 .small-tag {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.8px;
   color: #9088ac;
 }
 .quick-panel > .muted {
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 6px;
   margin-bottom: 9px;
 }
@@ -1067,12 +1070,12 @@ svg {
   flex-shrink: 0;
 }
 .quick-link strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
 }
 .quick-link p {
-  font-size: 9px;
-  color: #928aae;
+  font-size: 12px;
+  color: var(--color-muted);
   margin-top: 4px;
   line-height: 1.6;
 }
@@ -1086,7 +1089,7 @@ svg {
   align-items: center;
   gap: 5px;
   color: #73689a;
-  font-size: 9px;
+  font-size: 11px;
 }
 .status-pill .status-dot {
   width: 5px;
@@ -1110,8 +1113,8 @@ svg {
 }
 .account-summary > p {
   text-align: center;
-  color: #8f87ac;
-  font-size: 10px;
+  color: var(--color-muted);
+  font-size: 12px;
   margin-top: 4px;
 }
 .summary-divider {
@@ -1123,8 +1126,8 @@ svg {
   justify-content: space-between;
   gap: 10px;
   margin-top: 11px;
-  font-size: 9px;
-  color: #8d85ab;
+  font-size: 12px;
+  color: var(--color-muted);
 }
 .summary-row strong {
   font-weight: 500;
@@ -1134,8 +1137,8 @@ svg {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  color: #8077a1;
-  font-size: 9px;
+  color: var(--color-muted);
+  font-size: 12px;
   line-height: 1.7;
   background: #f5f3fa;
   border-radius: 6px;
@@ -1153,8 +1156,8 @@ svg {
   margin-top: 34px;
   border-top: 1px solid #e1deed;
   padding: 20px 0;
-  color: #9a93b4;
-  font-size: 9px;
+  color: var(--color-muted);
+  font-size: 12px;
 }
 .page-footer .brand {
   font-size: 13px;
@@ -1172,7 +1175,7 @@ svg {
   width: 14px;
 }
 .page-footer .brand-edu {
-  color: #948caf;
+  color: var(--color-muted);
 }
 .page-footer .version {
   display: none;
@@ -1196,7 +1199,7 @@ svg {
   padding: 22px;
 }
 .count-tag {
-  font-size: 10px;
+  font-size: 11px;
   color: #6c6291;
   background: #ebe8f5;
   border-radius: 5px;
@@ -1216,7 +1219,7 @@ th {
   background: #f9faff;
   border-block: 1px solid #e9e7f0;
   padding: 12px 22px;
-  font-size: 8px;
+  font-size: 12px;
   color: #8f87ac;
   letter-spacing: 0.8px;
   font-weight: 550;
@@ -1225,7 +1228,7 @@ td {
   border-bottom: 1px solid #ebe9f2;
   padding: 17px 22px;
   color: #8178a2;
-  font-size: 11px;
+  font-size: 13px;
 }
 .table-name {
   display: flex;
@@ -1233,7 +1236,7 @@ td {
   gap: 11px;
 }
 .table-name strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
   color: #484160;
 }
@@ -1243,7 +1246,7 @@ td {
   font-size: 10px;
 }
 .you-tag {
-  font-size: 8px;
+  font-size: 11px;
   color: #9088ac;
   border: 1px solid #dfdcec;
   border-radius: 4px;
@@ -1253,7 +1256,7 @@ td {
   display: inline-flex;
   background: #eae8f3;
   color: #716698;
-  font-size: 9px;
+  font-size: 11px;
   padding: 4px 8px;
   border-radius: 5px;
 }
@@ -1269,8 +1272,8 @@ td {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 10px;
-  color: #9088ad;
+  font-size: 12px;
+  color: var(--color-muted);
   padding: 14px 22px;
 }
 .pagination > div {
@@ -1293,7 +1296,7 @@ td {
   color: #7b719d;
 }
 .team-tip p {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   max-width: 640px;
 }
@@ -1306,7 +1309,7 @@ td {
   color: #5d508a;
   border-radius: 7px;
   padding: 12px 15px;
-  font-size: 11px;
+  font-size: 12px;
   margin-bottom: 20px;
 }
 .member-dialog {
@@ -1326,7 +1329,7 @@ td {
   backdrop-filter: blur(3px);
 }
 .member-dialog > .muted {
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 8px;
 }
 .member-dialog .auth-form {
@@ -1346,7 +1349,7 @@ td {
   margin-bottom: 0;
 }
 .member-dialog .auth-form > p {
-  font-size: 9px;
+  font-size: 12px;
   margin: 10px 0 16px;
 }
 .info-panel {
@@ -1471,7 +1474,7 @@ td {
     gap: 17px;
   }
   .quick-link p {
-    font-size: 9px;
+    font-size: 12px;
   }
   .page-heading h1 {
     font-size: 26px;
@@ -1496,11 +1499,11 @@ td {
   .auth-story {
     padding-inline: 25px;
   }
-  .story-content h1 {
+  .story-content .story-title {
     font-size: 35px;
   }
   .story-content > p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .story-art {
     transform: scale(0.8);
@@ -1512,7 +1515,7 @@ td {
     padding-top: 40px;
   }
   .story-footer {
-    font-size: 9px;
+    font-size: 12px;
   }
   .auth-form-area {
     padding-inline: 28px;
@@ -1520,7 +1523,7 @@ td {
   .auth-form-content {
     max-width: 340px;
   }
-  .auth-form-content h2 {
+  .auth-form-content h1 {
     font-size: 26px;
   }
   .sidebar {
@@ -1543,14 +1546,14 @@ td {
     margin-left: 202px;
   }
   .sidebar nav a {
-    font-size: 11px;
+    font-size: 12px;
     gap: 10px;
   }
   .sidebar-user strong {
     max-width: 90px;
   }
   .sidebar-user > div > span {
-    font-size: 8px;
+    font-size: 12px;
   }
   .page-content {
     padding-inline: 22px;
@@ -1565,7 +1568,7 @@ td {
     font-size: 24px;
   }
   .date-chip {
-    font-size: 9px;
+    font-size: 12px;
     padding: 8px;
   }
   .dashboard-grid {
@@ -1589,7 +1592,7 @@ td {
     padding: 13px;
   }
   .stat-top {
-    font-size: 9px;
+    font-size: 12px;
     gap: 5px;
   }
   .stat-icon {
@@ -1600,7 +1603,7 @@ td {
     width: 17px;
   }
   .stat-card p {
-    font-size: 8px;
+    font-size: 12px;
   }
   .stat-card > strong {
     font-size: 27px;
@@ -1631,18 +1634,18 @@ td {
     position: absolute;
     top: 34px;
     right: 24px;
-    font-size: 10px;
+    font-size: 12px;
     gap: 8px;
   }
   .auth-top-note > a {
-    font-size: 10px;
+    font-size: 12px;
   }
   .auth-form-content {
     max-width: 390px;
     padding: 38px 0;
     margin: auto;
   }
-  .auth-form-content h2 {
+  .auth-form-content h1 {
     font-size: 29px;
   }
   .auth-form-content > .muted {
@@ -1668,7 +1671,7 @@ td {
     max-width: 123px;
   }
   .sidebar-user > div > span {
-    font-size: 9px;
+    font-size: 12px;
   }
   .sidebar-overlay {
     display: block;
@@ -1695,13 +1698,13 @@ td {
     padding-inline: 16px;
   }
   .topbar-safe {
-    font-size: 8px;
+    font-size: 12px;
   }
   .topbar-safe > svg {
     margin-left: 0;
   }
   .breadcrumb {
-    font-size: 9px;
+    font-size: 12px;
     gap: 7px;
   }
   .page-content {
@@ -1716,10 +1719,10 @@ td {
     font-size: 27px;
   }
   .page-heading .muted {
-    font-size: 10px;
+    font-size: 12px;
   }
   .page-heading .form-eyebrow {
-    font-size: 8px;
+    font-size: 12px;
   }
   .date-chip {
     display: none;
@@ -1733,7 +1736,7 @@ td {
     max-width: 295px;
   }
   .welcome-banner p {
-    font-size: 10px;
+    font-size: 12px;
     max-width: 260px;
   }
   .welcome-banner .button {
@@ -1756,7 +1759,7 @@ td {
     padding: 13px 11px;
   }
   .stat-top {
-    font-size: 9px;
+    font-size: 12px;
     align-items: flex-start;
     flex-direction: column-reverse;
     gap: 9px;
@@ -1765,7 +1768,7 @@ td {
     margin-top: 8px;
   }
   .stat-card p {
-    font-size: 8px;
+    font-size: 12px;
     line-height: 1.6;
     min-height: 38px;
   }
@@ -1779,10 +1782,10 @@ td {
     padding: 20px;
   }
   .quick-link strong {
-    font-size: 11px;
+    font-size: 12px;
   }
   .quick-link p {
-    font-size: 9px;
+    font-size: 12px;
   }
   .account-summary {
     padding: 22px;
@@ -1792,7 +1795,7 @@ td {
   }
   .page-footer {
     margin-top: 25px;
-    font-size: 8px;
+    font-size: 12px;
   }
   .team-panel {
     padding: 0;
@@ -1801,10 +1804,10 @@ td {
     padding: 17px;
   }
   .team-panel > .section-heading > .muted {
-    font-size: 9px;
+    font-size: 12px;
   }
   .page-heading > .button {
-    font-size: 11px;
+    font-size: 12px;
     min-height: 39px;
     padding: 9px 13px;
   }
@@ -1812,7 +1815,7 @@ td {
     padding: 20px;
   }
   .info-row {
-    font-size: 11px;
+    font-size: 12px;
     flex-wrap: wrap;
     gap: 10px;
   }
@@ -1826,7 +1829,7 @@ td {
     padding: 14px;
   }
   .team-tip p {
-    font-size: 9px;
+    font-size: 12px;
   }
   .member-dialog {
     padding: 22px;
@@ -1854,7 +1857,7 @@ td {
   .auth-mobile-brand {
     margin-bottom: 18px;
   }
-  .auth-form-content h2 {
+  .auth-form-content h1 {
     font-size: 26px;
   }
   .auth-form-content {
@@ -1870,7 +1873,7 @@ td {
     padding: 11px 8px;
   }
   .stat-top {
-    font-size: 8px;
+    font-size: 12px;
   }
   .welcome-banner h2 {
     font-size: 23px;
@@ -1883,7 +1886,7 @@ td {
     gap: 9px;
   }
   .quick-link p {
-    font-size: 8px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2010,7 +2013,7 @@ td {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .student-stats .stat-top {
-  font-size: 11px;
+  font-size: 12px;
 }
 @media (max-width: 900px) {
   .student-stats {

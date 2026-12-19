@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
-import { PageHeading, Stat } from "./ui";
+import { expect, it, vi } from "vitest";
+import { ErrorState, PageHeading, Stat } from "./ui";
 it("distinguishes unavailable counts from actual zero and retains context", () => {
   render(
     <>
@@ -23,4 +23,13 @@ it("distinguishes unavailable counts from actual zero and retains context", () =
   );
   expect(screen.getByText("0")).toBeVisible();
   expect(screen.getByText("—")).toBeVisible();
+});
+it("separates the error message from its retry action", () => {
+  const retry = vi.fn();
+  render(<ErrorState message="Ma’lumot yuklanmadi." onRetry={retry} />);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Ma’lumot yuklanmadi. Qayta urinish",
+  );
+  screen.getByRole("button", { name: "Qayta urinish" }).click();
+  expect(retry).toHaveBeenCalledOnce();
 });
