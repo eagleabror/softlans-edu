@@ -49,7 +49,7 @@ const orderSchema = new Schema(
     chargeId: oid,
     gatewayId: oid,
     provider,
-    sandbox: { type: Boolean, default: false, immutable: true },
+    sandbox: { type: Boolean, required: true, immutable: true },
     createdBy: oid,
     idempotencyKey: { type: String, required: true, immutable: true },
     amountUZS: { ...money, immutable: true },
