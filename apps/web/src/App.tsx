@@ -78,6 +78,15 @@ import type {
 } from "@softlans/contracts";
 import { api, HttpError } from "./api";
 
+type NavItem = {
+  to: string;
+  label: string;
+  ariaLabel?: string;
+  icon: ReactNode;
+  end?: boolean;
+  show: boolean;
+};
+type NavGroup = { id: string; label: string; items: NavItem[] };
 const roleNames: Record<Role, string> = {
   super_admin: "Super administrator",
   business_owner: "Markaz egasi",
@@ -578,6 +587,175 @@ function Shell() {
   const [logoutError, setLogoutError] = useState("");
   const [busy, setBusy] = useState(false);
   const canManage = ["business_owner", "admin"].includes(session.user.role);
+  const isOwner = session.user.role === "business_owner";
+  const hasTenant = Boolean(session.tenant);
+  // Groups only reorder destinations; each item keeps its role/tenant rule.
+  const navGroups: NavGroup[] = [
+    {
+      id: "learning",
+      label: "O‘QUV JARAYONI",
+      items: [
+        {
+          to: "/students",
+          label: "O‘quvchilar",
+          icon: <GraduationCap size={19} />,
+          show: canManage,
+        },
+        {
+          to: "/groups",
+          label: "Guruhlar",
+          icon: <UsersRound size={19} />,
+          show: hasTenant,
+        },
+        {
+          to: "/attendance",
+          label: "Davomat",
+          icon: <ClipboardCheck size={19} />,
+          show: hasTenant,
+        },
+        {
+          to: "/schedules",
+          label: "Dars jadvali",
+          icon: <CalendarClock size={19} />,
+          show: hasTenant,
+        },
+        {
+          to: "/schedules/weekly",
+          label: "Haftalik kalendar",
+          icon: <CalendarDays size={19} />,
+          show: hasTenant,
+        },
+        {
+          to: "/classrooms",
+          label: "Xonalar",
+          icon: <DoorOpen size={19} />,
+          show: canManage,
+        },
+      ],
+    },
+    {
+      id: "finance",
+      label: "MOLIYA",
+      items: [
+        {
+          to: "/billing",
+          label: "To‘lovlar",
+          icon: <CreditCard size={19} />,
+          show: canManage,
+        },
+        {
+          to: "/debts",
+          label: "Qarzdorlar",
+          icon: <HandCoins size={19} />,
+          show: canManage,
+        },
+        {
+          to: "/expenses",
+          label: "Xarajatlar",
+          icon: <Receipt size={19} />,
+          show: canManage,
+        },
+        {
+          to: "/cash/accounts",
+          label: "Kassa va bank hisoblari",
+          icon: <Wallet size={19} />,
+          show: isOwner,
+        },
+        {
+          to: "/payroll",
+          label: "O‘qituvchilar maoshi",
+          icon: <Banknote size={19} />,
+          show: ["business_owner", "teacher"].includes(session.user.role),
+        },
+        {
+          to: "/reports/management",
+          label: "Foyda va pul oqimi",
+          icon: <TrendingUp size={19} />,
+          show: isOwner,
+        },
+        {
+          to: "/reports",
+          label: "Moliyaviy hisobotlar",
+          icon: <ChartColumn size={19} />,
+          end: true,
+          show: canManage,
+        },
+      ],
+    },
+    {
+      id: "crm",
+      label: "CRM VA JAMOA",
+      items: [
+        {
+          to: "/leads",
+          label: "Lead CRM",
+          icon: <UserPlus size={19} />,
+          show: canManage,
+        },
+        {
+          to: "/team",
+          label: "Jamoa",
+          icon: <Users size={19} />,
+          show: canManage,
+        },
+      ],
+    },
+    {
+      id: "settings",
+      label: "SOZLAMALAR",
+      items: [
+        {
+          to: "/center",
+          label: "Markaz ma’lumotlari",
+          icon: <Building2 size={19} />,
+          show: hasTenant,
+        },
+        {
+          to: "/notifications",
+          label: "Telegram xabarnomalari",
+          icon: <BellRing size={19} />,
+          show: hasTenant && canManage,
+        },
+        {
+          to: "/daily-reports",
+          label: "Kunlik hisobotlar",
+          icon: <FileText size={19} />,
+          show: isOwner,
+        },
+        {
+          to: "/settings/telegram",
+          label: "Sozlamalar · Telegram",
+          icon: <Settings2 size={19} />,
+          show: hasTenant,
+        },
+        {
+          to: "/settings/subscription",
+          label: "Sozlamalar · Obuna va tariflar",
+          ariaLabel: "Obuna",
+          icon: <Gem size={19} />,
+          show: isOwner,
+        },
+        {
+          to: "/account",
+          label: "Hisobim",
+          icon: <CircleUserRound size={19} />,
+          show: true,
+        },
+      ],
+    },
+  ];
+  const navLink = (item: NavItem) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end}
+      aria-label={item.ariaLabel ?? item.label}
+      onClick={() => setOpen(false)}
+    >
+      {item.icon}
+      {item.label}
+    </NavLink>
+  );
   async function logout() {
     setBusy(true);
     setLogoutError("");
@@ -613,7 +791,12 @@ function Shell() {
         aria-modal={mobile && open ? true : undefined}
         aria-label="Asosiy menyu paneli"
       >
-        <Link className="logo-link" to="/" onClick={() => setOpen(false)}>
+        <Link
+          className="logo-link"
+          to="/"
+          aria-label="SoftLans edu · Bosh sahifa"
+          onClick={() => setOpen(false)}
+        >
           <Logo />
         </Link>
         <button
@@ -638,221 +821,31 @@ function Shell() {
         </div>
         <span className="nav-label">ASOSIY MENYU</span>
         <nav aria-label="Asosiy menyu">
-          <NavLink
-            to="/"
-            aria-label="Bosh sahifa"
-            end
-            onClick={() => setOpen(false)}
-          >
-            <LayoutDashboard size={19} />
-            Bosh sahifa
-          </NavLink>
-          {canManage && (
-            <NavLink
-              to="/billing"
-              aria-label="To‘lovlar"
-              onClick={() => setOpen(false)}
-            >
-              <CreditCard size={19} />
-              To‘lovlar
-            </NavLink>
-          )}
-          {canManage && (
-            <NavLink
-              to="/expenses"
-              aria-label="Xarajatlar"
-              onClick={() => setOpen(false)}
-            >
-              <Receipt size={19} />
-              Xarajatlar
-            </NavLink>
-          )}
-          {session.user.role === "business_owner" && (
-            <NavLink
-              to="/cash/accounts"
-              aria-label="Kassa va bank hisoblari"
-              onClick={() => setOpen(false)}
-            >
-              <Wallet size={19} />
-              Kassa va bank hisoblari
-            </NavLink>
-          )}
-          {session.user.role === "business_owner" && (
-            <NavLink to="/reports/management" onClick={() => setOpen(false)}>
-              <TrendingUp size={19} />
-              Foyda va pul oqimi
-            </NavLink>
-          )}
-          {canManage && (
-            <NavLink
-              to="/reports"
-              end
-              aria-label="Moliyaviy hisobotlar"
-              onClick={() => setOpen(false)}
-            >
-              <ChartColumn size={19} />
-              Moliyaviy hisobotlar
-            </NavLink>
-          )}
-          {canManage && (
-            <NavLink
-              to="/debts"
-              aria-label="Qarzdorlar"
-              onClick={() => setOpen(false)}
-            >
-              <HandCoins size={19} />
-              Qarzdorlar
-            </NavLink>
-          )}
-          {canManage && (
-            <NavLink
-              to="/team"
-              aria-label="Jamoa"
-              onClick={() => setOpen(false)}
-            >
-              <Users size={19} />
-              Jamoa
-            </NavLink>
-          )}
-          {canManage && (
-            <NavLink
-              to="/leads"
-              aria-label="Lead CRM"
-              onClick={() => setOpen(false)}
-            >
-              <UserPlus size={19} />
-              Lead CRM
-            </NavLink>
-          )}
-          {canManage && (
-            <NavLink
-              to="/students"
-              aria-label="O‘quvchilar"
-              onClick={() => setOpen(false)}
-            >
-              <GraduationCap size={19} />
-              O‘quvchilar
-            </NavLink>
-          )}
-          {session.tenant && (
-            <NavLink
-              to="/groups"
-              aria-label="Guruhlar"
-              onClick={() => setOpen(false)}
-            >
-              <UsersRound size={19} />
-              Guruhlar
-            </NavLink>
-          )}
-          {session.tenant && (
-            <NavLink
-              to="/center"
-              aria-label="Markaz ma’lumotlari"
-              onClick={() => setOpen(false)}
-            >
-              <Building2 size={19} />
-              Markaz ma’lumotlari
-            </NavLink>
-          )}
-          {session.tenant && (
-            <NavLink
-              to="/attendance"
-              aria-label="Davomat"
-              onClick={() => setOpen(false)}
-            >
-              <ClipboardCheck size={19} />
-              Davomat
-            </NavLink>
-          )}
-          {session.tenant && (
-            <NavLink
-              to="/schedules"
-              aria-label="Dars jadvali"
-              onClick={() => setOpen(false)}
-            >
-              <CalendarClock size={19} />
-              Dars jadvali
-            </NavLink>
-          )}
-          {session.tenant && (
-            <NavLink
-              to="/schedules/weekly"
-              aria-label="Haftalik kalendar"
-              onClick={() => setOpen(false)}
-            >
-              <CalendarDays size={19} />
-              Haftalik kalendar
-            </NavLink>
-          )}
-          {canManage && (
-            <NavLink
-              to="/classrooms"
-              aria-label="Xonalar"
-              onClick={() => setOpen(false)}
-            >
-              <DoorOpen size={19} />
-              Xonalar
-            </NavLink>
-          )}
-          {["business_owner", "teacher"].includes(session.user.role) && (
-            <NavLink
-              to="/payroll"
-              aria-label="O‘qituvchilar maoshi"
-              onClick={() => setOpen(false)}
-            >
-              <Banknote size={19} /> O‘qituvchilar maoshi
-            </NavLink>
-          )}
-          {session.user.role === "business_owner" && (
-            <NavLink
-              to="/daily-reports"
-              aria-label="Kunlik hisobotlar"
-              onClick={() => setOpen(false)}
-            >
-              <FileText size={19} />
-              Kunlik hisobotlar
-            </NavLink>
-          )}
-          {session.tenant && (
-            <>
-              {canManage && (
-                <NavLink
-                  to="/notifications"
-                  aria-label="Telegram xabarnomalari"
-                  onClick={() => setOpen(false)}
-                >
-                  <BellRing size={19} />
-                  Telegram xabarnomalari
-                </NavLink>
-              )}
-              <NavLink
-                to="/settings/telegram"
-                aria-label="Sozlamalar · Telegram"
-                onClick={() => setOpen(false)}
+          {navLink({
+            to: "/",
+            label: "Bosh sahifa",
+            icon: <LayoutDashboard size={19} />,
+            end: true,
+            show: true,
+          })}
+          {navGroups.map((group) => {
+            const items = group.items.filter((item) => item.show);
+            if (!items.length) return null;
+            const labelId = `nav-group-${group.id}`;
+            return (
+              <div
+                key={group.id}
+                className="nav-group"
+                role="group"
+                aria-labelledby={labelId}
               >
-                <Settings2 size={19} />
-                Sozlamalar · Telegram
-              </NavLink>
-            </>
-          )}
-          {session.user.role === "business_owner" && (
-            <NavLink
-              to="/settings/subscription"
-              aria-label="Obuna"
-              onClick={() => setOpen(false)}
-            >
-              <Gem size={19} />
-              Sozlamalar · Obuna va tariflar
-            </NavLink>
-          )}
-          <NavLink
-            to="/account"
-            aria-label="Hisobim"
-            onClick={() => setOpen(false)}
-          >
-            <CircleUserRound size={19} />
-            Hisobim
-          </NavLink>
+                <span className="nav-label" id={labelId}>
+                  {group.label}
+                </span>
+                {items.map(navLink)}
+              </div>
+            );
+          })}
         </nav>
         <div className="sidebar-bottom">
           <div className="phase-card">
