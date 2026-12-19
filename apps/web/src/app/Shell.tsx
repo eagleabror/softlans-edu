@@ -21,6 +21,7 @@ import {
   UserPlus,
   UsersRound,
   Smartphone,
+  NotebookPen,
   Wallet,
   Building2,
   ChevronLeft,
@@ -77,6 +78,9 @@ import {
   TenantSubscription,
   TrialLessons,
   TuitionPayments,
+  HomeworkList,
+  HomeworkDetail,
+  Gradebook,
 } from "./lazyPages";
 import { Dashboard } from "./Dashboard";
 import { Team } from "./Team";
@@ -170,6 +174,12 @@ export function Shell() {
           to: "/attendance",
           label: "Davomat",
           icon: <ClipboardCheck size={19} />,
+          show: hasTenant,
+        },
+        {
+          to: "/homework",
+          label: "Uy vazifalari",
+          icon: <NotebookPen size={19} />,
           show: hasTenant,
         },
         {
@@ -589,6 +599,9 @@ export function Shell() {
               )}
               {session.tenant && (
                 <>
+                  <Route path="/homework" element={<HomeworkList />} />
+                  <Route path="/homework/gradebook" element={<Gradebook />} />
+                  <Route path="/homework/:id" element={<HomeworkDetail />} />
                   <Route path="/attendance" element={<Attendance />} />
                   <Route path="/attendance/today" element={<Attendance />} />
                   <Route

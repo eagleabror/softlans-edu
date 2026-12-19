@@ -19,6 +19,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  NotebookPen,
   ShieldCheck,
   UserRound,
   X,
@@ -46,6 +47,7 @@ import {
 } from "../../components/ui";
 import { PasswordSecurity } from "../auth/PasswordSecurity";
 import { SecuritySettings } from "../auth/MfaSecurity";
+import { StudentHomework } from "../homework/StudentHomework";
 import "./StudentPortal.css";
 
 const money = (value: number) =>
@@ -826,6 +828,7 @@ const navigation = [
   { to: "/student", label: "Asosiy", icon: LayoutDashboard, end: true },
   { to: "/student/schedule", label: "Dars jadvali", icon: CalendarDays },
   { to: "/student/attendance", label: "Davomatim", icon: ClipboardCheck },
+  { to: "/student/homework", label: "Uy vazifalarim", icon: NotebookPen },
   { to: "/student/payments", label: "To‘lovlarim", icon: CreditCard },
   { to: "/student/profile", label: "Profilim", icon: UserRound },
 ];
@@ -998,6 +1001,7 @@ export function StudentPortal({
             />
             <Route path="/student/schedule" element={<StudentSchedule />} />
             <Route path="/student/attendance" element={<StudentAttendance />} />
+            <Route path="/student/homework" element={<StudentHomework />} />
             <Route path="/student/payments" element={<StudentPayments />} />
             <Route path="/student/profile" element={<StudentProfile />} />
             <Route

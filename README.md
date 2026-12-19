@@ -117,6 +117,10 @@ default is **off**. This change does not activate production scheduling.
 Tuition online payments: students/parents pay charges through the center's own
 Payme/Click merchant; see [tuition online payments](docs/tuition-online-payments.md).
 
+Homework and grades: teachers assign homework to their groups, students answer
+from the portal and staff grade with feedback and a gradebook; see
+[homework and grades](docs/homework-and-grades.md).
+
 Scheduled GitHub workflows (all opt-in via repository variables, `main` only):
 `tuition-billing.yml` (daily), `payroll-monthly.yml` (hourly close-policy poll) and
 `notifications.yml` (every 10 minutes, Telegram reminders; see
