@@ -6,12 +6,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { createApp } from "../apps/api/src/app.js";
-import { parseConfig } from "../apps/api/src/config.js";
-import { connectDatabase } from "../apps/api/src/db.js";
-import { ensureIndexes, Tenant, User } from "../apps/api/src/models.js";
-import { createInitialTrial } from "../apps/api/src/saas-service.js";
-import { createSession } from "../apps/api/src/security.js";
-import { cashDay } from "../apps/api/src/cash-service.js";
+import { parseConfig } from "../apps/api/src/core/config.js";
+import { connectDatabase } from "../apps/api/src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../apps/api/src/core/models.js";
+import { createInitialTrial } from "../apps/api/src/saas/saas-service.js";
+import { createSession } from "../apps/api/src/auth/security.js";
+import { cashDay } from "../apps/api/src/cash/cash-service.js";
 
 // Only a newly created disposable local replica set; never reads environment DB URIs.
 process.env.MONGOMS_DOWNLOAD_DIR ??= resolve("apps/work/mongodb-binaries");

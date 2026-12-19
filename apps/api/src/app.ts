@@ -1,37 +1,37 @@
-import { studentPortalRouter, studentAccountsRouter } from "./student-portal.js";
-import { cashRouter } from "./cash.js";
-import { managementRouter } from "./management-reports.js";
-import { mfaSecurityRouter, beginLoginChallenge, passwordSession } from "./mfa-security.js";
-import { DeviceSession } from "./security-models.js";
-import { payrollScheduler } from "./payroll-scheduler.js";
-import { tuitionScheduler, tuitionAutomation } from "./tuition-scheduler.js";
-import { passwordSecurityRouter } from "./password-security.js";
-import type { PasswordEmail } from "./password-email.js";
-import { onboardingRouter } from "./onboarding.js";
-import { Plan } from "./saas-models.js";
+import { studentPortalRouter, studentAccountsRouter } from "./students/student-portal.js";
+import { cashRouter } from "./cash/cash.js";
+import { managementRouter } from "./reports/management-reports.js";
+import { mfaSecurityRouter, beginLoginChallenge, passwordSession } from "./auth/mfa-security.js";
+import { DeviceSession } from "./auth/security-models.js";
+import { payrollScheduler } from "./payroll/payroll-scheduler.js";
+import { tuitionScheduler, tuitionAutomation } from "./billing/tuition-scheduler.js";
+import { passwordSecurityRouter } from "./auth/password-security.js";
+import type { PasswordEmail } from "./auth/password-email.js";
+import { onboardingRouter } from "./saas/onboarding.js";
+import { Plan } from "./saas/saas-models.js";
 import {
   leadsRouter,
   trialsRouter,
   followUpsRouter,
   leadStatistics,
-} from "./leads.js";
-import { superAdminRouter } from "./super-admin.js";
-import { saasRouter, saasAdminRouter } from "./saas.js";
-import { paymentOwnerRouter, paymentAdminRouter } from "./payment-routes.js";
-import { paymentCallbacks } from "./payment-callbacks.js";
-import { createInitialTrial } from "./saas-service.js";
-import { studentImportsRouter } from "./student-imports.js";
-import { notificationScheduler } from "./notification-scheduler.js";
-import { BackgroundLifecycle } from "./background-lifecycle.js";
-import { databaseReadiness } from "./readiness.js";
-import { dailyReportRouter } from "./daily-report-api.js";
-import { notificationRouter } from "./notification-api.js";
-import { telegramRouter, telegramWebhook } from "./telegram.js";
-import { payrollRouter } from "./payroll.js";
-import { attendanceRouter, attendanceSummary } from "./attendance.js";
-import { analyticsRouter } from "./analytics.js";
-import { debtsRouter, debtSummary } from "./debts.js";
-import { billingRouter, billingSummary } from "./billing.js";
+} from "./leads/leads.js";
+import { superAdminRouter } from "./saas/super-admin.js";
+import { saasRouter, saasAdminRouter } from "./saas/saas.js";
+import { paymentOwnerRouter, paymentAdminRouter } from "./payments/payment-routes.js";
+import { paymentCallbacks } from "./payments/payment-callbacks.js";
+import { createInitialTrial } from "./saas/saas-service.js";
+import { studentImportsRouter } from "./students/student-imports.js";
+import { notificationScheduler } from "./notifications/notification-scheduler.js";
+import { BackgroundLifecycle } from "./core/background-lifecycle.js";
+import { databaseReadiness } from "./monitoring/readiness.js";
+import { dailyReportRouter } from "./attendance/daily-report-api.js";
+import { notificationRouter } from "./notifications/notification-api.js";
+import { telegramRouter, telegramWebhook } from "./notifications/telegram.js";
+import { payrollRouter } from "./payroll/payroll.js";
+import { attendanceRouter, attendanceSummary } from "./attendance/attendance.js";
+import { analyticsRouter } from "./reports/analytics.js";
+import { debtsRouter, debtSummary } from "./billing/debts.js";
+import { billingRouter, billingSummary } from "./billing/billing.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -40,10 +40,10 @@ import { rateLimit, type Options } from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
-import type { Config } from "./config.js";
-import { Tenant, User, type UserRecord } from "./models.js";
-import { AppError, errorHandler } from "./errors.js";
-import { registerSchema, loginSchema, teamSchema } from "./validation.js";
+import type { Config } from "./core/config.js";
+import { Tenant, User, type UserRecord } from "./core/models.js";
+import { AppError, errorHandler } from "./core/errors.js";
+import { registerSchema, loginSchema, teamSchema } from "./core/validation.js";
 import {
   authenticate,
   studentAccountAvailable,
@@ -55,17 +55,17 @@ import {
   createSession,
   cookieOptions,
   COOKIE_NAME,
-} from "./security.js";
+} from "./auth/security.js";
 import type { Role, SessionView, UserView } from "@softlans/contracts";
-import { notFound, serveFrontend } from "./frontend.js";
+import { notFound, serveFrontend } from "./core/frontend.js";
 
 import {
   classroomsRouter,
   schedulesRouter,
   scheduleStatistics,
-} from "./schedules.js";
-import { groupsRouter, groupStatistics } from "./groups.js";
-import { studentsRouter, studentStatistics } from "./students.js";
+} from "./schedules/schedules.js";
+import { groupsRouter, groupStatistics } from "./groups/groups.js";
+import { studentsRouter, studentStatistics } from "./students/students.js";
 
 const dummyHash = bcrypt.hashSync("softlans-internal-timing-padding", 12);
 export function userView(user: UserRecord): UserView {

@@ -4,22 +4,22 @@ import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { GrammyError } from "grammy";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User, Student } from "../src/models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User, Student } from "../src/core/models.js";
 import {
   GuardianLink,
   NotificationJob,
   NotificationSettings,
   AttendanceEvent,
-} from "../src/notification-models.js";
-import { TelegramDispatch, TelegramUpdate } from "../src/telegram-models.js";
-import { Charge } from "../src/billing-models.js";
-import { LessonSession } from "../src/attendance-models.js";
-import { Group, Membership } from "../src/group-models.js";
-import { Schedule } from "../src/schedule-models.js";
-import { createSession } from "../src/security.js";
-import { hashToken } from "../src/telegram.js";
+} from "../src/notifications/notification-models.js";
+import { TelegramDispatch, TelegramUpdate } from "../src/notifications/telegram-models.js";
+import { Charge } from "../src/billing/billing-models.js";
+import { LessonSession } from "../src/attendance/attendance-models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
+import { Schedule } from "../src/schedules/schedule-models.js";
+import { createSession } from "../src/auth/security.js";
+import { hashToken } from "../src/notifications/telegram.js";
 import {
   processNotification,
   enqueueNotification,
@@ -28,8 +28,8 @@ import {
   debtEligible,
   attendanceEnabled,
   sourceEligible,
-} from "../src/notifications.js";
-import { localDate } from "../src/schedule-time.js";
+} from "../src/notifications/notifications.js";
+import { localDate } from "../src/schedules/schedule-time.js";
 const config = parseConfig({
   NODE_ENV: "test",
   APP_ORIGIN: "http://localhost:5173",
@@ -734,7 +734,7 @@ it("diagnostics are owner-only, tenant scoped, validated and contain no recipien
 });
 it("scheduler diagnostics report never-seen, recent and stale runs without global counts", async () => {
   const { NotificationProcessorState } =
-    await import("../src/notification-models.js");
+    await import("../src/notifications/notification-models.js");
   expect((await diagnostics()).body.processor.state).toBe("never_seen");
   await NotificationProcessorState.create({
     _id: "automation",
@@ -751,7 +751,7 @@ it("scheduler diagnostics report never-seen, recent and stale runs without globa
 });
 it("one planner failure cannot prevent guardian delivery, and logs are safe", async () => {
   const { runNotificationAutomation } =
-    await import("../src/notification-automation.js");
+    await import("../src/notifications/notification-automation.js");
   const guardians = vi.fn().mockResolvedValue(undefined),
     owners = vi.fn().mockRejectedValue(new Error("private student bot-secret")),
     process = vi.fn().mockResolvedValue(false),
@@ -773,7 +773,7 @@ it("one planner failure cannot prevent guardian delivery, and logs are safe", as
 });
 it("processor completes in-app reminders without bot configuration and skips Telegram delivery", async () => {
   const { runNotificationAutomation } =
-    await import("../src/notification-automation.js");
+    await import("../src/notifications/notification-automation.js");
   const overrides = {
     saas: vi.fn().mockResolvedValue(undefined),
     guardians: vi.fn().mockResolvedValue(undefined),
@@ -869,9 +869,9 @@ it("persists a known in-flight send during shutdown while marking its batch inte
     key: "shutdown-in-flight",
   });
   const { runNotificationAutomation } =
-    await import("../src/notification-automation.js");
+    await import("../src/notifications/notification-automation.js");
   const { NotificationProcessorState } =
-    await import("../src/notification-models.js");
+    await import("../src/notifications/notification-models.js");
   const abort = new AbortController();
   let finish!: () => void;
   const send = vi.fn(

@@ -4,10 +4,10 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { createSession } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { createSession } from "../src/auth/security.js";
 import {
   cashModels,
   CashMovement,
@@ -15,14 +15,14 @@ import {
   CashAudit,
   CashAccount,
   ExpenseCategory,
-} from "../src/cash-models.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing-models.js";
+} from "../src/cash/cash-models.js";
+import { Charge, Payment, PaymentReversal } from "../src/billing/billing-models.js";
 import {
   Payroll,
   SalaryPayout,
   SalaryPayoutReversal,
-} from "../src/payroll-models.js";
-import { cashDay, exactSum } from "../src/cash-service.js";
+} from "../src/payroll/payroll-models.js";
+import { cashDay, exactSum } from "../src/cash/cash-service.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   NODE_ENV: "test",

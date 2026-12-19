@@ -63,16 +63,16 @@ Added tests cover ledger/cache divergence, unpaid/partial/full/cancelled charges
 
 Files changed:
 
-- `apps/api/src/debts.ts`: reporting pipeline, APIs, CSV and summary service.
-- `apps/api/src/debt-validation.ts`: strict validated report filters.
-- `apps/api/src/billing-models.ts`: tenant charge report indexes.
+- `apps/api/src/billing/debts.ts`: reporting pipeline, APIs, CSV and summary service.
+- `apps/api/src/billing/debt-validation.ts`: strict validated report filters.
+- `apps/api/src/billing/billing-models.ts`: tenant charge report indexes.
 - `apps/api/src/app.ts`: authenticated routes and dashboard integration.
 - `apps/api/package.json`: includes debts in integration test command.
 - `apps/api/tests/debts.test.ts`: synthetic financial/security integration tests.
-- `apps/web/src/Debts.tsx`: Uzbek debt pages and dashboard cards.
-- `apps/web/src/Debts.test.tsx`: UI regression tests.
+- `apps/web/src/features/billing/Debts.tsx`: Uzbek debt pages and dashboard cards.
+- `apps/web/src/features/billing/Debts.test.tsx`: UI regression tests.
 - `apps/web/src/App.tsx`: guarded navigation/routes and dashboard cards.
-- `apps/web/src/styles.css`: responsive debt tables and controls.
+- `apps/web/src/styles/styles.css`: responsive debt tables and controls.
 - `packages/contracts/src/index.ts`: debt response contracts.
 - `docs/phase-3.2-debts.md`: accounting policy, APIs, limits, verification and manual checklist.
 

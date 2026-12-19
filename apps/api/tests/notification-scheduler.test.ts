@@ -2,13 +2,13 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { parseConfig } from "../src/config.js";
+import { parseConfig } from "../src/core/config.js";
 import { createApp } from "../src/app.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes } from "../src/models.js";
-import { NotificationSchedulerLease } from "../src/notification-models.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes } from "../src/core/models.js";
+import { NotificationSchedulerLease } from "../src/notifications/notification-models.js";
 const mocks = vi.hoisted(() => ({ run: vi.fn() }));
-vi.mock("../src/notification-automation.js", () => ({
+vi.mock("../src/notifications/notification-automation.js", () => ({
   runNotificationAutomation: mocks.run,
 }));
 // Synthetic test-only values; no actual credential or guardian fixture.
@@ -246,13 +246,13 @@ it("accepts in-app SaaS scheduling even when Telegram configuration is unavailab
 });
 it("runs the existing durable processor for an actual pending job via the HTTP trigger", async () => {
   const real = await vi.importActual<
-    typeof import("../src/notification-automation.js")
-  >("../src/notification-automation.js");
-  const { Tenant, Student } = await import("../src/models.js");
+    typeof import("../src/notifications/notification-automation.js")
+  >("../src/notifications/notification-automation.js");
+  const { Tenant, Student } = await import("../src/core/models.js");
   const { GuardianLink, NotificationSettings, NotificationJob } =
-    await import("../src/notification-models.js");
+    await import("../src/notifications/notification-models.js");
   const { enqueueNotification, processNotification } =
-    await import("../src/notifications.js");
+    await import("../src/notifications/notifications.js");
   const tenant = await Tenant.create({ name: "Synthetic center" });
   const student = await Student.create({
     tenantId: tenant._id,
@@ -295,7 +295,7 @@ it("runs the existing durable processor for an actual pending job via the HTTP t
     expect((await NotificationJob.findById(job!._id))?.status).toBe("sent"),
   );
   await released();
-  const { NotificationProcessorState } = await import("../src/notification-models.js");
+  const { NotificationProcessorState } = await import("../src/notifications/notification-models.js");
   const state = await NotificationProcessorState.findById("automation");
   expect(state?.stage).toBe("completed");
   expect(state?.lastCompletedAt).toBeInstanceOf(Date);
@@ -306,7 +306,7 @@ it("runs the existing durable processor for an actual pending job via the HTTP t
 });
 it("rejects new triggers and readiness during shutdown without starting background work", async () => {
   const { BackgroundLifecycle } =
-    await import("../src/background-lifecycle.js");
+    await import("../src/core/background-lifecycle.js");
   const lifecycle = new BackgroundLifecycle();
   lifecycle.stop();
   const app = createApp(config, { lifecycle });

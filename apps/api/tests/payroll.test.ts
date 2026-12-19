@@ -1,42 +1,42 @@
 import {
   PayrollRun,
   PayrollRunItem,
-} from "../src/payroll-automation-models.js";
+} from "../src/payroll/payroll-automation-models.js";
 import {
   generatePayrollBatch,
   previousPayrollMonth,
   payrollDueAt,
   runPayrollScheduler,
-} from "../src/payroll-automation.js";
+} from "../src/payroll/payroll-automation.js";
 import {
   NotificationJob,
   NotificationSettings,
-} from "../src/notification-models.js";
-import { TelegramIntegration } from "../src/telegram-models.js";
-import { processNotification } from "../src/notifications.js";
-import { TelegramDispatch } from "../src/telegram-models.js";
-import { payrollReadyEligibility } from "../src/payroll-notifications.js";
+} from "../src/notifications/notification-models.js";
+import { TelegramIntegration } from "../src/notifications/telegram-models.js";
+import { processNotification } from "../src/notifications/notifications.js";
+import { TelegramDispatch } from "../src/notifications/telegram-models.js";
+import { payrollReadyEligibility } from "../src/payroll/payroll-notifications.js";
 import { beforeAll, afterAll, beforeEach, it, expect } from "vitest";
 import { randomBytes, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { Group } from "../src/group-models.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing-models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { Group } from "../src/groups/group-models.js";
+import { Charge, Payment, PaymentReversal } from "../src/billing/billing-models.js";
 import {
   SalaryRule,
   Payroll,
   SalaryPayout,
   SalaryPayoutReversal,
   PayrollAudit,
-} from "../src/payroll-models.js";
-import { createSession } from "../src/security.js";
-import { percentageSalary } from "../src/payroll-calculation.js";
-import { monthBounds } from "../src/billing-validation.js";
+} from "../src/payroll/payroll-models.js";
+import { createSession } from "../src/auth/security.js";
+import { percentageSalary } from "../src/payroll/payroll-calculation.js";
+import { monthBounds } from "../src/billing/billing-validation.js";
 const origin = "http://localhost:5173";
 const config = parseConfig({
   PAYROLL_SCHEDULER_SECRET: randomBytes(48).toString("base64url"),

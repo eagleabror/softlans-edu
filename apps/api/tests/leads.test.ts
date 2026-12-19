@@ -9,28 +9,28 @@ import {
 } from "vitest";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
-import { createSession } from "../src/security.js";
+import { createSession } from "../src/auth/security.js";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Student, Tenant, User } from "../src/models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Student, Tenant, User } from "../src/core/models.js";
 import {
   Lead,
   TrialLesson,
   FollowUp,
   LeadHistory,
-} from "../src/lead-models.js";
+} from "../src/leads/lead-models.js";
 import {
   conversionRate,
   leadCreate,
   transitions,
-} from "../src/lead-validation.js";
-import { Schedule, Classroom } from "../src/schedule-models.js";
-import { Group } from "../src/group-models.js";
-import { LessonSession } from "../src/attendance-models.js";
-import { Charge } from "../src/billing-models.js";
+} from "../src/leads/lead-validation.js";
+import { Schedule, Classroom } from "../src/schedules/schedule-models.js";
+import { Group } from "../src/groups/group-models.js";
+import { LessonSession } from "../src/attendance/attendance-models.js";
+import { Charge } from "../src/billing/billing-models.js";
 
 const origin = "http://localhost:5173";
 const secret = randomBytes(48).toString("hex");

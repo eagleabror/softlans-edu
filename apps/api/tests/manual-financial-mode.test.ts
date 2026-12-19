@@ -4,15 +4,15 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { Group } from "../src/group-models.js";
-import { Schedule } from "../src/schedule-models.js";
-import { Charge } from "../src/billing-models.js";
-import { Payroll, SalaryPayout, PayrollAudit } from "../src/payroll-models.js";
-import { createSession } from "../src/security.js";
-import { DeviceSession } from "../src/security-models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { Group } from "../src/groups/group-models.js";
+import { Schedule } from "../src/schedules/schedule-models.js";
+import { Charge } from "../src/billing/billing-models.js";
+import { Payroll, SalaryPayout, PayrollAudit } from "../src/payroll/payroll-models.js";
+import { createSession } from "../src/auth/security.js";
+import { DeviceSession } from "../src/auth/security-models.js";
 
 // No process.env URI or scheduler credentials: only a new disposable loopback DB.
 const origin = "http://localhost:5173";

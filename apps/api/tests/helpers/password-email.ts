@@ -1,4 +1,4 @@
-import type { PasswordEmail } from "../../src/password-email.js";
+import type { PasswordEmail } from "../../src/auth/password-email.js";
 /** In-memory test mailbox. Never loaded by production; contains secrets, so never log it. */
 export class TestPasswordEmail implements PasswordEmail {
   messages: { to: string; resetUrl: string }[] = [];
