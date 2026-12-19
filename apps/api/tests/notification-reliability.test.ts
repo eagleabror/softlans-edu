@@ -9,31 +9,31 @@ import {
 } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes } from "../src/models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes } from "../src/core/models.js";
 import {
   NotificationJob,
   NotificationProcessorState,
   NotificationSchedulerLease,
   OperationalAlertState,
-} from "../src/notification-models.js";
-import { runNotificationAutomation } from "../src/notification-automation.js";
+} from "../src/notifications/notification-models.js";
+import { runNotificationAutomation } from "../src/notifications/notification-automation.js";
 import {
   acquireRunLease,
   releaseRunLease,
   renewRunLease,
-} from "../src/notification-lease.js";
+} from "../src/notifications/notification-lease.js";
 import {
   platformNotificationSnapshot,
   processorStatus,
   queueSnapshot,
-} from "../src/notification-monitoring.js";
+} from "../src/notifications/notification-monitoring.js";
 import {
   evaluateAlerts,
   sendOperatorAlert,
-} from "../src/operational-alerts.js";
-import { BackgroundLifecycle } from "../src/background-lifecycle.js";
+} from "../src/monitoring/operational-alerts.js";
+import { BackgroundLifecycle } from "../src/core/background-lifecycle.js";
 const config = parseConfig({
   NODE_ENV: "test",
   APP_ORIGIN: "http://localhost:5173",

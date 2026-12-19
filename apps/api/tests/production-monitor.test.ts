@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { startProductionMonitor } from "../src/production-monitor.js";
-import { BackgroundLifecycle } from "../src/background-lifecycle.js";
-import { parseConfig } from "../src/config.js";
+import { startProductionMonitor } from "../src/monitoring/production-monitor.js";
+import { BackgroundLifecycle } from "../src/core/background-lifecycle.js";
+import { parseConfig } from "../src/core/config.js";
 const mock = vi.hoisted(() => ({
   ready: vi.fn(),
   snapshot: vi.fn(),
   codes: vi.fn(),
   alert: vi.fn(),
 }));
-vi.mock("../src/readiness.js", () => ({ databaseReadiness: () => mock.ready }));
-vi.mock("../src/notification-monitoring.js", () => ({
+vi.mock("../src/monitoring/readiness.js", () => ({ databaseReadiness: () => mock.ready }));
+vi.mock("../src/notifications/notification-monitoring.js", () => ({
   platformNotificationSnapshot: mock.snapshot,
 }));
-vi.mock("../src/operational-alerts.js", () => ({
+vi.mock("../src/monitoring/operational-alerts.js", () => ({
   evaluateAlerts: mock.codes,
   sendOperatorAlert: mock.alert,
 }));

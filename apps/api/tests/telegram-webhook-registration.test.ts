@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "grammy";
-import type { Config } from "../src/config.js";
-import { registerTelegramWebhook, telegramWebhookUrl } from "../src/telegram-webhook-registration.js";
+import type { Config } from "../src/core/config.js";
+import { registerTelegramWebhook, telegramWebhookUrl } from "../src/notifications/telegram-webhook-registration.js";
 
 const storage = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn() }));
-vi.mock("../src/telegram-models.js", async (original) => ({
-  ...(await original<typeof import("../src/telegram-models.js")>()),
+vi.mock("../src/notifications/telegram-models.js", async (original) => ({
+  ...(await original<typeof import("../src/notifications/telegram-models.js")>()),
   TelegramWebhookRegistration: {
     findById: () => ({ lean: storage.read }),
     updateOne: storage.write,

@@ -1,18 +1,18 @@
-import { TuitionRun } from "../src/tuition-run-model.js";
+import { TuitionRun } from "../src/billing/tuition-run-model.js";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { randomBytes, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User, Student } from "../src/models.js";
-import { Group, Membership } from "../src/group-models.js";
-import { Schedule } from "../src/schedule-models.js";
-import { Charge, Payment } from "../src/billing-models.js";
-import { SalaryPayout } from "../src/payroll-models.js";
-import { configuredPasswordEmail } from "../src/password-email.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User, Student } from "../src/core/models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
+import { Schedule } from "../src/schedules/schedule-models.js";
+import { Charge, Payment } from "../src/billing/billing-models.js";
+import { SalaryPayout } from "../src/payroll/payroll-models.js";
+import { configuredPasswordEmail } from "../src/auth/password-email.js";
 
 // Never accepts a supplied URI: only this newly created loopback replica set.
 // No actual Telegram/email credentials, production records or endpoint calls.

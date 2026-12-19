@@ -6,12 +6,12 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { randomBytes } from "node:crypto";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { createSession } from "../src/security.js";
-import { hashResetToken, recoveryMessage } from "../src/password-security.js";
-import { configuredPasswordEmail, resetUrl } from "../src/password-email.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { createSession } from "../src/auth/security.js";
+import { hashResetToken, recoveryMessage } from "../src/auth/password-security.js";
+import { configuredPasswordEmail, resetUrl } from "../src/auth/password-email.js";
 import { TestPasswordEmail } from "./helpers/password-email.js";
 
 const origin = "http://localhost:5173";

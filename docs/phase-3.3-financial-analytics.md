@@ -94,7 +94,7 @@ changes are included.
 
 ## Changed files
 
-- `apps/api/src/analytics.ts`: validation, ledger aggregation, APIs, CSV and RBAC.
+- `apps/api/src/reports/analytics.ts`: validation, ledger aggregation, APIs, CSV and RBAC.
 - `apps/api/src/app.ts`: authenticated route mounting.
 - `packages/contracts/src/index.ts`: shared report/group contracts.
 - `apps/web/src/FinancialReports.tsx`: dashboard and charts.

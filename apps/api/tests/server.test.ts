@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { randomBytes } from "node:crypto";
-vi.mock("../src/production-monitor.js", () => ({ startProductionMonitor: () => () => {} }));
+vi.mock("../src/monitoring/production-monitor.js", () => ({ startProductionMonitor: () => () => {} }));
 
 const mocks = vi.hoisted(() => ({
   createApp: vi.fn(),
@@ -12,13 +12,13 @@ const mocks = vi.hoisted(() => ({
   listen: vi.fn(),
   disconnect: vi.fn(),
 }));
-vi.mock("../src/telegram-webhook-registration.js", () => ({
+vi.mock("../src/notifications/telegram-webhook-registration.js", () => ({
   registerTelegramWebhook: mocks.registerWebhook,
 }));
 vi.mock("../src/app.js", () => ({ createApp: mocks.createApp }));
-vi.mock("../src/models.js", () => ({ ensureIndexes: mocks.indexes }));
-vi.mock("../src/db.js", async (original) => ({
-  ...(await original<typeof import("../src/db.js")>()),
+vi.mock("../src/core/models.js", () => ({ ensureIndexes: mocks.indexes }));
+vi.mock("../src/core/db.js", async (original) => ({
+  ...(await original<typeof import("../src/core/db.js")>()),
   openDatabaseConnection: mocks.open,
   verifyReplicaSet: mocks.verify,
 }));
@@ -135,7 +135,7 @@ describe("server startup failure logging", () => {
     expect(mocks.listen).not.toHaveBeenCalled();
   });
   it("logs missing replica-set support separately and never initializes indexes", async () => {
-    const { ReplicaSetRequiredError } = await import("../src/db.js");
+    const { ReplicaSetRequiredError } = await import("../src/core/db.js");
     mocks.verify.mockRejectedValue(new ReplicaSetRequiredError());
     await import("../src/server.js");
     expect(diagnostic()).toEqual({

@@ -4,10 +4,10 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Tenant, User } from "../src/models.js";
-import { createSession } from "../src/security.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { createSession } from "../src/auth/security.js";
 import {
   cashModels,
   CashMovement,
@@ -15,26 +15,26 @@ import {
   CashAccount,
   ExpenseCategory,
   CashAudit,
-} from "../src/cash-models.js";
+} from "../src/cash/cash-models.js";
 import {
   Charge,
   ChargeAdjustment,
   Payment,
   PaymentReversal,
-} from "../src/billing-models.js";
+} from "../src/billing/billing-models.js";
 import {
   Payroll,
   SalaryPayout,
   SalaryPayoutReversal,
   SalaryRule,
-} from "../src/payroll-models.js";
-import { Group } from "../src/group-models.js";
+} from "../src/payroll/payroll-models.js";
+import { Group } from "../src/groups/group-models.js";
 import {
   managementReport,
   managementInput,
   reportSum,
   managementCsv,
-} from "../src/management-reports.js";
+} from "../src/reports/management-reports.js";
 const config = parseConfig({
   NODE_ENV: "test",
   APP_ORIGIN: "http://localhost:5173",

@@ -132,9 +132,9 @@ Base inspected: latest main `b638433b73fd1047b8d99e36aa3eda5149edcb87` (includes
 
 Changed files:
 
-- `apps/api/src/telegram.ts`: authenticated CRM routes and independently authenticated webhook/commands/link transactions.
-- `apps/api/src/telegram-models.ts`: integration, receipt, outbox and global pacing schemas/indexes.
-- `apps/api/src/telegram-delivery.ts`: internal enqueue, claims, retries and status tracking.
+- `apps/api/src/notifications/telegram.ts`: authenticated CRM routes and independently authenticated webhook/commands/link transactions.
+- `apps/api/src/notifications/telegram-models.ts`: integration, receipt, outbox and global pacing schemas/indexes.
+- `apps/api/src/notifications/telegram-delivery.ts`: internal enqueue, claims, retries and status tracking.
 - `apps/api/src/scripts/telegram-dispatch.ts`: bounded manual task runner.
 - `apps/api/src/app.ts`, `models.ts`, `config.ts`: existing server, startup indexes and optional backend configuration integration.
 - `apps/api/tests/telegram.test.ts`: security/integration/delivery regression coverage.

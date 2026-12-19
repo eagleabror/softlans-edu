@@ -6,17 +6,17 @@ import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Role } from "@softlans/contracts";
 import { createApp } from "../src/app.js";
-import { parseConfig } from "../src/config.js";
-import { connectDatabase } from "../src/db.js";
-import { ensureIndexes, Student, Tenant, User } from "../src/models.js";
-import { Group, Membership } from "../src/group-models.js";
-import { Classroom, Schedule } from "../src/schedule-models.js";
-import { AttendanceRecord, LessonSession } from "../src/attendance-models.js";
-import { Charge, Payment, PaymentReversal } from "../src/billing-models.js";
-import { createSession } from "../src/security.js";
-import { newSecret, seal, totp } from "../src/mfa-crypto.js";
-import { addDays, dayOfWeek, localDate } from "../src/schedule-time.js";
-import { Subscription } from "../src/saas-models.js";
+import { parseConfig } from "../src/core/config.js";
+import { connectDatabase } from "../src/core/db.js";
+import { ensureIndexes, Student, Tenant, User } from "../src/core/models.js";
+import { Group, Membership } from "../src/groups/group-models.js";
+import { Classroom, Schedule } from "../src/schedules/schedule-models.js";
+import { AttendanceRecord, LessonSession } from "../src/attendance/attendance-models.js";
+import { Charge, Payment, PaymentReversal } from "../src/billing/billing-models.js";
+import { createSession } from "../src/auth/security.js";
+import { newSecret, seal, totp } from "../src/auth/mfa-crypto.js";
+import { addDays, dayOfWeek, localDate } from "../src/schedules/schedule-time.js";
+import { Subscription } from "../src/saas/saas-models.js";
 
 const origin = "http://localhost:5173",
   password = "synthetic-student-password";

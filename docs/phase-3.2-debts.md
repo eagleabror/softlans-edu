@@ -63,9 +63,9 @@ Added tests cover ledger/cache divergence, unpaid/partial/full/cancelled charges
 
 Files changed:
 
-- `apps/api/src/debts.ts`: reporting pipeline, APIs, CSV and summary service.
-- `apps/api/src/debt-validation.ts`: strict validated report filters.
-- `apps/api/src/billing-models.ts`: tenant charge report indexes.
+- `apps/api/src/billing/debts.ts`: reporting pipeline, APIs, CSV and summary service.
+- `apps/api/src/billing/debt-validation.ts`: strict validated report filters.
+- `apps/api/src/billing/billing-models.ts`: tenant charge report indexes.
 - `apps/api/src/app.ts`: authenticated routes and dashboard integration.
 - `apps/api/package.json`: includes debts in integration test command.
 - `apps/api/tests/debts.test.ts`: synthetic financial/security integration tests.

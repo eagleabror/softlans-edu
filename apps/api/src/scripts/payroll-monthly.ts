@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
 import { z } from "zod";
-import { parseConfig } from "../config.js";
-import { connectDatabase } from "../db.js";
-import { ensureIndexes } from "../models.js";
-import { runPayrollScheduler, payrollCursor } from "../payroll-automation.js";
-import { billingMonth } from "../billing-validation.js";
+import { parseConfig } from "../core/config.js";
+import { connectDatabase } from "../core/db.js";
+import { ensureIndexes } from "../core/models.js";
+import { runPayrollScheduler, payrollCursor } from "../payroll/payroll-automation.js";
+import { billingMonth } from "../billing/billing-validation.js";
 // Uses the same closing policy and durable cursor protocol as the HTTP scheduler.
 // No HTTP acknowledgement can make this process exit successfully.
 try {

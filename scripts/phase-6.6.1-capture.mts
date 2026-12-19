@@ -6,20 +6,20 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { createApp } from "../apps/api/src/app.js";
-import { parseConfig } from "../apps/api/src/config.js";
-import { connectDatabase } from "../apps/api/src/db.js";
+import { parseConfig } from "../apps/api/src/core/config.js";
+import { connectDatabase } from "../apps/api/src/core/db.js";
 import {
   ensureIndexes,
   Student,
   Tenant,
   User,
-} from "../apps/api/src/models.js";
-import { Charge } from "../apps/api/src/billing-models.js";
-import { Group, Membership } from "../apps/api/src/group-models.js";
-import { Classroom, Schedule } from "../apps/api/src/schedule-models.js";
-import { generateTuitionMonth } from "../apps/api/src/tuition-service.js";
-import { createInitialTrial } from "../apps/api/src/saas-service.js";
-import { createSession } from "../apps/api/src/security.js";
+} from "../apps/api/src/core/models.js";
+import { Charge } from "../apps/api/src/billing/billing-models.js";
+import { Group, Membership } from "../apps/api/src/groups/group-models.js";
+import { Classroom, Schedule } from "../apps/api/src/schedules/schedule-models.js";
+import { generateTuitionMonth } from "../apps/api/src/billing/tuition-service.js";
+import { createInitialTrial } from "../apps/api/src/saas/saas-service.js";
+import { createSession } from "../apps/api/src/auth/security.js";
 
 // Only synthetic data and a newly allocated local replica set; no external URI.
 process.env.MONGOMS_DOWNLOAD_DIR ??= resolve("work/mongodb-binaries");

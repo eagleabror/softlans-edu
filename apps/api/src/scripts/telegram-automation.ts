@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
-import { parseConfig } from "../config.js";
-import { connectDatabase } from "../db.js";
-import { ensureIndexes } from "../models.js";
-import { runNotificationAutomation } from "../notification-automation.js";
+import { parseConfig } from "../core/config.js";
+import { connectDatabase } from "../core/db.js";
+import { ensureIndexes } from "../core/models.js";
+import { runNotificationAutomation } from "../notifications/notification-automation.js";
 let stage = "configuration";
 try {
   const config = parseConfig(process.env);

@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
-import { parseConfig } from "../src/config.js";
+import { parseConfig } from "../src/core/config.js";
 import {
   canCreateRole,
   cookieOptions,
   tenantScope,
   type Principal,
-} from "../src/security.js";
+} from "../src/auth/security.js";
 import {
   registerSchema,
   passwordSchema,
   teamSchema,
-} from "../src/validation.js";
-import { User } from "../src/models.js";
+} from "../src/core/validation.js";
+import { User } from "../src/core/models.js";
 
 const env = {
   APP_ORIGIN: "http://localhost:5173",

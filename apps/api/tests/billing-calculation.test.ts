@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   calculateTuition,
   type BillingSchedule,
-} from "../src/billing-calculation.js";
+} from "../src/billing/billing-calculation.js";
 const schedules: BillingSchedule[] = [1, 3, 5].map((dayOfWeek) => ({
   id: String(dayOfWeek),
   dayOfWeek,

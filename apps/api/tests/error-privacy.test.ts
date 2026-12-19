@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import express from "express";
 import request from "supertest";
-import { errorHandler } from "../src/errors.js";
+import { errorHandler } from "../src/core/errors.js";
 
 afterEach(() => vi.restoreAllMocks());
 it("logs route templates and request IDs without URL parameters, secrets or bodies", async () => {

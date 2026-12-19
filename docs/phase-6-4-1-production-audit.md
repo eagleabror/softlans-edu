@@ -28,7 +28,7 @@ Quyidagi baholar real kod xususiyati va undan kelib chiqadigan shartli ssenariyn
 
 ### M1 — Medium: xato logida konkret URL (tuzatildi)
 
-- Komponent: `apps/api/src/errors.ts`.
+- Komponent: `apps/api/src/core/errors.ts`.
 - Texnik sabab: 500 javob logi `req.path`ni yozardi. Query chiqarilmasa ham URL path foydalanuvchi nazoratida; pathga ism yoki tasodifan secret joylashtirilsa, DB/handler xatosida logga tushardi.
 - Ssenariy/ta’sir: server xatosiga uchragan so‘rov shaxsiy qiymatni log retention va log operatorlariga tarqatishi mumkin. Bu productionda ma’lumot sizganining dalili emas.
 - Yechim: konkret URL o‘rniga faqat server route template yoki `unmatched`, requestId va method. Body, cookie, query, raw error yo‘q; javob konvensiyasi saqlandi.

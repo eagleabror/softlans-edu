@@ -71,14 +71,14 @@ ExcelJS ichki `uuid` qaramligi uchun root `overrides` orqali xavfsizlik tuzatmas
 
 | Fayl | O‘zgarish |
 | --- | --- |
-| `apps/api/src/import-parser.ts` | CSV/XLSX va ZIP xavfsizlik tekshiruvi |
-| `apps/api/src/import-worker.ts` | Parser jarayoni |
-| `apps/api/src/import-validation.ts` | Mapping, sana, formula va dublikat mezoni |
-| `apps/api/src/import-models.ts` | Sessiya, TTL va audit modellari |
-| `apps/api/src/student-imports.ts` | Preview, mapping, commit, tarix, holat va namuna API |
+| `apps/api/src/students/import-parser.ts` | CSV/XLSX va ZIP xavfsizlik tekshiruvi |
+| `apps/api/src/students/import-worker.ts` | Parser jarayoni |
+| `apps/api/src/students/import-validation.ts` | Mapping, sana, formula va dublikat mezoni |
+| `apps/api/src/students/import-models.ts` | Sessiya, TTL va audit modellari |
+| `apps/api/src/students/student-imports.ts` | Preview, mapping, commit, tarix, holat va namuna API |
 | `apps/api/src/app.ts` | Mavjud Origin/auth himoyasi ostida router ulash |
-| `apps/api/src/models.ts` | Student importId va yangi indekslar |
-| `apps/api/src/students.ts` | Oddiy yaratishni import bilan bir xil tenant lock ostida bajarish |
+| `apps/api/src/core/models.ts` | Student importId va yangi indekslar |
+| `apps/api/src/students/students.ts` | Oddiy yaratishni import bilan bir xil tenant lock ostida bajarish |
 | `apps/api/tests/student-imports.test.ts` | 20 backend testi |
 | `apps/api/package.json` | Parser qaramliklari |
 | `apps/web/src/StudentImport.tsx` | O‘zbekcha import wizard va tarix |

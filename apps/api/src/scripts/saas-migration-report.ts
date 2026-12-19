@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
-import { parseConfig } from "../config.js";
-import { connectDatabase } from "../db.js";
-import { Tenant } from "../models.js";
-import { Subscription } from "../saas-models.js";
+import { parseConfig } from "../core/config.js";
+import { connectDatabase } from "../core/db.js";
+import { Tenant } from "../core/models.js";
+import { Subscription } from "../saas/saas-models.js";
 
 // Read-only preflight: no collection/index creation, trial grants, or tenant updates.
 try {

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { databaseReadiness } from "../src/readiness.js";
+import { databaseReadiness } from "../src/monitoring/readiness.js";
 const mock = vi.hoisted(() => ({
   command: vi.fn(),
   connection: { readyState: 1, db: {} },

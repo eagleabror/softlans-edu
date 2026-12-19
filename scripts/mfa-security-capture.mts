@@ -7,10 +7,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { createApp } from '../apps/api/src/app.js';
-import { parseConfig } from '../apps/api/src/config.js';
-import { connectDatabase } from '../apps/api/src/db.js';
-import { ensureIndexes, Tenant, User } from '../apps/api/src/models.js';
-import { totp, unseal } from '../apps/api/src/mfa-crypto.js';
+import { parseConfig } from '../apps/api/src/core/config.js';
+import { connectDatabase } from '../apps/api/src/core/db.js';
+import { ensureIndexes, Tenant, User } from '../apps/api/src/core/models.js';
+import { totp, unseal } from '../apps/api/src/auth/mfa-crypto.js';
 
 // Real local API + disposable replica set. No external URI or production secret is read.
 const root = 'artifacts/mfa-security';

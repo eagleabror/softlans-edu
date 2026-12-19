@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
-import { parseConfig } from "../config.js";
-import { connectDatabase } from "../db.js";
-import { ensureIndexes } from "../models.js";
-import { runTuitionBatch } from "../tuition-service.js";
+import { parseConfig } from "../core/config.js";
+import { connectDatabase } from "../core/db.js";
+import { ensureIndexes } from "../core/models.js";
+import { runTuitionBatch } from "../billing/tuition-service.js";
 try {
   const args = process.argv.slice(2);
   if (args.some(a => a !== "--dry-run")) throw new Error("INVALID_ARGUMENT");
