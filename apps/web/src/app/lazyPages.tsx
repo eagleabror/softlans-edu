@@ -46,16 +46,6 @@ export const DailyReports = lazyNamed(
   () => import("../features/attendance/DailyReports"),
   "DailyReports",
 );
-const teacherAttendance = () =>
-  import("../features/teacher-attendance/TeacherAttendance");
-export const TeacherAttendance = lazyNamed(
-  teacherAttendance,
-  "TeacherAttendance",
-);
-export const TeacherAttendanceReportPage = lazyNamed(
-  teacherAttendance,
-  "TeacherAttendanceReportPage",
-);
 const homework = () => import("../features/homework/Homework");
 export const HomeworkList = lazyNamed(homework, "HomeworkList");
 export const HomeworkDetail = lazyNamed(homework, "HomeworkDetail");

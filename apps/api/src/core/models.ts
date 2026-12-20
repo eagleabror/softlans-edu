@@ -40,7 +40,6 @@ import { tuitionPaymentModels } from "../payments/tuition-models.js";
 import { homeworkModels } from "../homework/homework-models.js";
 import { examModels } from "../exams/exam-models.js";
 import { certificateModels } from "../certificates/certificate-models.js";
-import { teacherAttendanceModels } from "../teacher-attendance/teacher-attendance-models.js";
 import { branchModels, branchRef } from "../branches/branch-models.js";
 import { SaasReminder } from "../saas/saas-reminders-models.js";
 import { ensureSaasDefaults } from "../saas/saas-service.js";
@@ -239,7 +238,6 @@ export async function ensureIndexes() {
     ...homeworkModels,
     ...examModels,
     ...certificateModels,
-    ...teacherAttendanceModels,
     ...branchModels,
     SaasReminder,
     PlatformAudit,
