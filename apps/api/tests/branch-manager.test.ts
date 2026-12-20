@@ -620,6 +620,7 @@ it("scopes attendance, homework, exams, certificates, leads and notifications", 
         .delete("/api/certificates/branding/logo")
         .set("Cookie", admin)
         .set("Origin", origin)
+        .send({})
     ).status,
   ).toBe(403);
 
