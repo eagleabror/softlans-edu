@@ -435,7 +435,9 @@ export function Billing({
                       )}
                       {c.discountAmount > 0 && (
                         <p className="small">
-                          Chegirma: {uzs(c.discountAmount)}
+                          Chegirma
+                          {c.discountLabel ? ` (${c.discountLabel})` : ""}:{" "}
+                          {uzs(c.discountAmount)}
                         </p>
                       )}
                     </td>

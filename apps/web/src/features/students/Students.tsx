@@ -1,4 +1,5 @@
 import { StudentAccount } from "./StudentAccount";
+import { StudentDiscounts } from "../discounts/Discounts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { GraduationCap, Plus } from "lucide-react";
@@ -428,6 +429,7 @@ export function StudentDetail() {
           status={student.status}
         />
       )}
+      {student && <StudentDiscounts studentId={student.id} />}
       <dialog
         ref={dialog}
         className="member-dialog student-dialog"

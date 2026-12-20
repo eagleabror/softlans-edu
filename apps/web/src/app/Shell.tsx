@@ -25,6 +25,7 @@ import {
   FileCheck2,
   Award,
   MapPin,
+  BadgePercent,
   Wallet,
   Building2,
   ChevronLeft,
@@ -90,6 +91,7 @@ import {
   CertificateList,
   CertificateDetail,
   Branches,
+  Discounts,
 } from "./lazyPages";
 import { Dashboard } from "./Dashboard";
 import { Team } from "./Team";
@@ -240,6 +242,12 @@ export function Shell() {
           label: "Onlayn to‘lovlar",
           icon: <Smartphone size={19} />,
           show: canManage,
+        },
+        {
+          to: "/discounts",
+          label: "Chegirmalar",
+          icon: <BadgePercent size={19} />,
+          show: canManage && hasTenant,
         },
         {
           to: "/debts",
@@ -735,6 +743,9 @@ export function Shell() {
               {canManage && <Route path="/team" element={<Team />} />}
               {canManage && session.tenant && (
                 <Route path="/branches" element={<Branches />} />
+              )}
+              {canManage && session.tenant && (
+                <Route path="/discounts" element={<Discounts />} />
               )}
               {canManage && (
                 <>
