@@ -13,7 +13,7 @@ import {
   Stat,
   StatusBadge,
 } from "../../components/ui";
-import { dayLabel, tashkentToday, timeLabel } from "./Homework";
+import { dayLabel, tashkentToday, timeLabel } from "../learning/shared";
 import "./Homework.css";
 
 function AnswerForm({

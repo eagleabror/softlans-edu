@@ -22,6 +22,7 @@ import {
   UsersRound,
   Smartphone,
   NotebookPen,
+  FileCheck2,
   Wallet,
   Building2,
   ChevronLeft,
@@ -81,6 +82,8 @@ import {
   HomeworkList,
   HomeworkDetail,
   Gradebook,
+  ExamList,
+  ExamDetail,
 } from "./lazyPages";
 import { Dashboard } from "./Dashboard";
 import { Team } from "./Team";
@@ -180,6 +183,12 @@ export function Shell() {
           to: "/homework",
           label: "Uy vazifalari",
           icon: <NotebookPen size={19} />,
+          show: hasTenant,
+        },
+        {
+          to: "/exams",
+          label: "Imtihonlar",
+          icon: <FileCheck2 size={19} />,
           show: hasTenant,
         },
         {
@@ -602,6 +611,8 @@ export function Shell() {
                   <Route path="/homework" element={<HomeworkList />} />
                   <Route path="/homework/gradebook" element={<Gradebook />} />
                   <Route path="/homework/:id" element={<HomeworkDetail />} />
+                  <Route path="/exams" element={<ExamList />} />
+                  <Route path="/exams/:id" element={<ExamDetail />} />
                   <Route path="/attendance" element={<Attendance />} />
                   <Route path="/attendance/today" element={<Attendance />} />
                   <Route

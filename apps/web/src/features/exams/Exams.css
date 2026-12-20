@@ -1,0 +1,63 @@
+/* Exams reuse the homework layout classes; only exam-specific pieces live here. */
+.exam-sections {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 12px;
+  padding: 16px;
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+.exam-sections legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.exam-section-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.exam-section-row label {
+  margin-bottom: 0;
+}
+.exam-sections > .button {
+  justify-self: start;
+}
+.exam-absent {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--color-brand);
+}
+.exam-pass,
+.exam-fail {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.exam-pass {
+  color: #227449;
+}
+.exam-fail {
+  color: #9b503d;
+}
+.student-exam-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.student-exam-sections li {
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-line);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .exam-section-row {
+    grid-template-columns: 1fr;
+  }
+}
