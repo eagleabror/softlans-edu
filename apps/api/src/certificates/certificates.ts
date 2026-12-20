@@ -2,7 +2,9 @@ import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
+import type { Response } from "express";
 import type {
+  CertificateBrandingView,
   CertificateFromExamResult,
   CertificateListView,
   CertificateView,
@@ -19,6 +21,7 @@ import { Exam, ExamResult } from "../exams/exam-models.js";
 import { summary } from "../exams/exams.js";
 import {
   Certificate,
+  CertificateBranding,
   CertificateCounter,
   type CertificateDoc,
 } from "./certificate-models.js";
@@ -35,7 +38,64 @@ const title = z.string().trim().min(1).max(200);
 const missing = () => new AppError(404, "NOT_FOUND", "Sertifikat topilmadi.");
 const verifyCodePattern = /^[A-Za-z0-9_-]{22}$/;
 
-const view = (c: CertificateDoc, config: Config): CertificateView => ({
+const MAX_LOGO_BYTES = 200 * 1024;
+const logoSignatures: Record<string, (b: Buffer) => boolean> = {
+  "image/png": (b) =>
+    b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
+  "image/jpeg": (b) => b.subarray(0, 3).equals(Buffer.from([255, 216, 255])),
+  "image/webp": (b) =>
+    b.subarray(0, 4).toString("latin1") === "RIFF" &&
+    b.subarray(8, 12).toString("latin1") === "WEBP",
+};
+const invalidLogo = () =>
+  new AppError(400, "INVALID_LOGO", "Logo PNG, JPG yoki WebP rasm bo‘lsin.");
+
+/** Accepts a base64 data URL and checks the bytes really are the declared raster type. */
+function parseLogo(dataUrl: string) {
+  const m =
+    /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(
+      dataUrl,
+    );
+  if (!m) throw invalidLogo();
+  const logo = Buffer.from(m[2]!, "base64");
+  if (logo.length > MAX_LOGO_BYTES)
+    throw new AppError(
+      400,
+      "LOGO_TOO_LARGE",
+      "Logo hajmi 200 KB dan oshmasin.",
+    );
+  if (!logoSignatures[m[1]!]!(logo)) throw invalidLogo();
+  return { logo, logoType: m[1]! };
+}
+
+/** Cache-busting stamp of the center logo, or null when none is set. */
+async function logoStamp(tenantId: mongoose.Types.ObjectId) {
+  const b = await CertificateBranding.findOne({ tenantId }).select("updatedAt");
+  return b ? (b.get("updatedAt") as Date).getTime() : null;
+}
+const publicLogoUrl = (code: string, stamp: number | null) =>
+  stamp === null ? null : `/api/public/certificates/${code}/logo?v=${stamp}`;
+
+function sendLogo(
+  res: Response,
+  b: { logo: Buffer; logoType: string },
+  cache: "public" | "private",
+) {
+  res
+    .set({
+      "Content-Type": b.logoType,
+      "Content-Disposition": "inline",
+      "Content-Security-Policy": "default-src 'none'",
+      "Cache-Control": `${cache}, max-age=86400`,
+    })
+    .send(b.logo);
+}
+
+const view = (
+  c: CertificateDoc,
+  config: Config,
+  stamp: number | null,
+): CertificateView => ({
   id: c.id as string,
   number: c.number,
   studentId: c.studentId.toString(),
@@ -52,6 +112,7 @@ const view = (c: CertificateDoc, config: Config): CertificateView => ({
   revokeReason: c.revokeReason,
   verifyCode: c.verifyCode,
   verifyUrl: `${config.APP_ORIGIN}/verify/${c.verifyCode}`,
+  logoUrl: publicLogoUrl(c.verifyCode, stamp),
   createdAt: c.get("createdAt").toISOString(),
 });
 
@@ -108,15 +169,16 @@ export function certificatesRouter(config: Config) {
       ...(q.studentId ? { studentId: q.studentId } : {}),
       ...(q.status ? { status: q.status } : {}),
     };
-    const [rows, total] = await Promise.all([
+    const [rows, total, stamp] = await Promise.all([
       Certificate.find(filter)
         .sort({ createdAt: -1, _id: -1 })
         .skip((q.page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE),
       Certificate.countDocuments(filter),
+      logoStamp(filter.tenantId),
     ]);
     res.json({
-      certificates: rows.map((c) => view(c, config)),
+      certificates: rows.map((c) => view(c, config, stamp)),
       total,
       page: q.page,
       pageSize: PAGE_SIZE,
@@ -163,7 +225,9 @@ export function certificatesRouter(config: Config) {
       scoreText: input.scoreText,
       issueDate: input.issueDate,
     });
-    res.status(201).json({ certificate: view(created, config) });
+    res.status(201).json({
+      certificate: view(created, config, await logoStamp(scope.tenantId)),
+    });
   });
 
   // Issues one certificate to every student who passed a published exam.
@@ -232,6 +296,38 @@ export function certificatesRouter(config: Config) {
     } satisfies CertificateFromExamResult);
   });
 
+  const brandingView = (stamp: number | null): CertificateBrandingView => ({
+    logoUrl:
+      stamp === null ? null : `/api/certificates/branding/logo?v=${stamp}`,
+  });
+  router.get("/branding", async (req, res) => {
+    res.json(
+      brandingView(await logoStamp(tenantScope(principal(req)).tenantId)),
+    );
+  });
+  router.get("/branding/logo", async (req, res) => {
+    const b = await CertificateBranding.findOne(tenantScope(principal(req)));
+    if (!b) throw new AppError(404, "NOT_FOUND", "Logo yuklanmagan.");
+    sendLogo(res, b, "private");
+  });
+  router.put("/branding/logo", async (req, res) => {
+    const input = z
+      .object({ image: z.string().max(300_000) })
+      .strict()
+      .parse(req.body);
+    const { tenantId } = tenantScope(principal(req));
+    const b = await CertificateBranding.findOneAndUpdate(
+      { tenantId },
+      { $set: parseLogo(input.image) },
+      { upsert: true, returnDocument: "after", runValidators: true },
+    );
+    res.json(brandingView((b!.get("updatedAt") as Date).getTime()));
+  });
+  router.delete("/branding/logo", async (req, res) => {
+    await CertificateBranding.deleteOne(tenantScope(principal(req)));
+    res.json(brandingView(null));
+  });
+
   router.get("/:id", async (req, res) => {
     if (!mongoose.isObjectIdOrHexString(req.params.id)) throw missing();
     const c = await Certificate.findOne({
@@ -239,7 +335,7 @@ export function certificatesRouter(config: Config) {
       _id: req.params.id,
     });
     if (!c) throw missing();
-    res.json({ certificate: view(c, config) });
+    res.json({ certificate: view(c, config, await logoStamp(c.tenantId)) });
   });
 
   router.post("/:id/revoke", async (req, res) => {
@@ -269,7 +365,7 @@ export function certificatesRouter(config: Config) {
         "NOT_REVOCABLE",
         "Sertifikat topilmadi yoki allaqachon bekor qilingan.",
       );
-    res.json({ certificate: view(c, config) });
+    res.json({ certificate: view(c, config, await logoStamp(c.tenantId)) });
   });
   return router;
 }
@@ -283,14 +379,18 @@ export function studentCertificatesRouter(config: Config) {
     const actor = principal(req);
     if (!actor.user.studentId)
       throw new AppError(404, "NOT_FOUND", "O‘quvchi topilmadi.");
-    const rows = await Certificate.find({
-      ...tenantScope(actor),
-      studentId: actor.user.studentId,
-      status: "issued",
-    })
-      .sort({ issueDate: -1, _id: -1 })
-      .limit(200);
-    res.json({ certificates: rows.map((c) => view(c, config)) });
+    const scope = tenantScope(actor);
+    const [rows, stamp] = await Promise.all([
+      Certificate.find({
+        ...scope,
+        studentId: actor.user.studentId,
+        status: "issued",
+      })
+        .sort({ issueDate: -1, _id: -1 })
+        .limit(200),
+      logoStamp(scope.tenantId),
+    ]);
+    res.json({ certificates: rows.map((c) => view(c, config, stamp)) });
   });
   return router;
 }
@@ -311,5 +411,15 @@ publicCertificateRouter.get("/:code", async (req, res) => {
     issueDate: c.issueDate,
     status: c.status,
     revokedAt: c.revokedAt?.toISOString() ?? null,
+    logoUrl: publicLogoUrl(c.verifyCode, await logoStamp(c.tenantId)),
   } satisfies PublicCertificateView);
+});
+publicCertificateRouter.get("/:code/logo", async (req, res) => {
+  if (!verifyCodePattern.test(req.params.code)) throw missing();
+  const c = await Certificate.findOne({ verifyCode: req.params.code }).select(
+    "tenantId",
+  );
+  const b = c && (await CertificateBranding.findOne({ tenantId: c.tenantId }));
+  if (!b) throw new AppError(404, "NOT_FOUND", "Logo topilmadi.");
+  sendLogo(res, b, "public");
 });

@@ -844,6 +844,8 @@ export interface CertificateView {
   verifyCode: string;
   verifyUrl: string;
   createdAt: string;
+  /** Same-origin image path of the center logo, or null when none is set. */
+  logoUrl: string | null;
 }
 export interface CertificateListView {
   certificates: CertificateView[];
@@ -879,4 +881,9 @@ export interface PublicCertificateView {
   issueDate: string;
   status: CertificateStatus;
   revokedAt: string | null;
+  logoUrl: string | null;
+}
+
+export interface CertificateBrandingView {
+  logoUrl: string | null;
 }

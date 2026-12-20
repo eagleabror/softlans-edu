@@ -194,6 +194,7 @@ it("issues numbered certificates that can be verified publicly and revoked", asy
     issueDate: "2026-12-20",
     status: "issued",
     revokedAt: null,
+    logoUrl: null,
   });
   expect(
     (await request(app).get(`/api/public/certificates/${"x".repeat(22)}`))
@@ -295,4 +296,74 @@ it("issues certificates to students who passed a published exam, once", async ()
       )
     ).status,
   ).toBe(403);
+});
+
+it("stores one validated center logo and serves it on certificates", async () => {
+  const png = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    randomBytes(64),
+  ]);
+  const dataUrl = (type: string, bytes: Buffer) =>
+    `data:${type};base64,${bytes.toString("base64")}`;
+  const put = (image: string, cookie = owner) =>
+    send("put", "/api/certificates/branding/logo", { image }, cookie);
+
+  expect((await get("/api/certificates/branding", owner)).body).toEqual({
+    logoUrl: null,
+  });
+  expect((await put(dataUrl("image/png", png), teacher)).status).toBe(403);
+  // SVG and bytes that do not match the declared type are refused.
+  const svg = await put(dataUrl("image/svg+xml", Buffer.from("<svg/>")));
+  expect(svg.status).toBe(400);
+  expect(svg.body.code).toBe("INVALID_LOGO");
+  expect((await put(dataUrl("image/png", randomBytes(64)))).body.code).toBe(
+    "INVALID_LOGO",
+  );
+  const big = Buffer.concat([png, Buffer.alloc(200 * 1024)]);
+  expect((await put(dataUrl("image/png", big))).body.code).toBe(
+    "LOGO_TOO_LARGE",
+  );
+
+  const saved = await put(dataUrl("image/png", png));
+  expect(saved.status).toBe(200);
+  expect(saved.body.logoUrl).toMatch(
+    /^\/api\/certificates\/branding\/logo\?v=\d+$/,
+  );
+  const staffLogo = await get("/api/certificates/branding/logo", owner);
+  expect(staffLogo.headers["content-type"]).toBe("image/png");
+  expect(Buffer.compare(staffLogo.body as Buffer, png)).toBe(0);
+  expect((await get("/api/certificates/branding/logo", foreign)).status).toBe(
+    404,
+  );
+
+  const created = await send(
+    "post",
+    "/api/certificates",
+    { studentId: String(aliceId), title: "Kursni tamomladi" },
+    owner,
+  );
+  const code = created.body.certificate.verifyCode as string;
+  expect(created.body.certificate.logoUrl).toMatch(
+    new RegExp(`^/api/public/certificates/${code}/logo\\?v=\\d+$`),
+  );
+  const verified = await request(app).get(`/api/public/certificates/${code}`);
+  expect(verified.body.logoUrl).toBe(created.body.certificate.logoUrl);
+  const publicLogo = await request(app).get(
+    `/api/public/certificates/${code}/logo`,
+  );
+  expect(publicLogo.status).toBe(200);
+  expect(publicLogo.headers["content-type"]).toBe("image/png");
+  expect(publicLogo.headers["content-security-policy"]).toBe(
+    "default-src 'none'",
+  );
+
+  const removed = await request(app)
+    .delete("/api/certificates/branding/logo")
+    .set("Cookie", owner)
+    .set("Origin", origin)
+    .send({});
+  expect(removed.body).toEqual({ logoUrl: null });
+  expect(
+    (await request(app).get(`/api/public/certificates/${code}/logo`)).status,
+  ).toBe(404);
 });

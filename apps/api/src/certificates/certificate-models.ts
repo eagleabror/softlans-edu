@@ -67,10 +67,33 @@ const counterSchema = new Schema(
 );
 counterSchema.index({ tenantId: 1, year: 1 }, { unique: true });
 
+// One logo per center, shown on every certificate the center has issued.
+const brandingSchema = new Schema(
+  {
+    tenantId: ref("Tenant"),
+    logo: { type: Buffer, required: true },
+    logoType: {
+      type: String,
+      required: true,
+      enum: ["image/png", "image/jpeg", "image/webp"],
+    },
+  },
+  { timestamps: true, strict: "throw" },
+);
+brandingSchema.index({ tenantId: 1 }, { unique: true });
+
 export const Certificate = mongoose.model("Certificate", certificateSchema);
+export const CertificateBranding = mongoose.model(
+  "CertificateBranding",
+  brandingSchema,
+);
 export const CertificateCounter = mongoose.model(
   "CertificateCounter",
   counterSchema,
 );
 export type CertificateDoc = InstanceType<typeof Certificate>;
-export const certificateModels = [Certificate, CertificateCounter];
+export const certificateModels = [
+  Certificate,
+  CertificateCounter,
+  CertificateBranding,
+];
