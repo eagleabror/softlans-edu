@@ -22,9 +22,17 @@ export function CertificateSheet({
         </p>
       )}
       <header>
-        <span className="certificate-seal" aria-hidden="true">
-          <Award size={34} />
-        </span>
+        {c.logoUrl ? (
+          <img
+            className="certificate-logo"
+            src={c.logoUrl}
+            alt={`${c.centerName} logotipi`}
+          />
+        ) : (
+          <span className="certificate-seal" aria-hidden="true">
+            <Award size={34} />
+          </span>
+        )}
         <p className="certificate-center">{c.centerName}</p>
         <h2>SERTIFIKAT</h2>
         <p className="certificate-number">№ {c.number}</p>

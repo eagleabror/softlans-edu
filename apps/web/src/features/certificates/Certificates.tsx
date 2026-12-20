@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type {
+  CertificateBrandingView,
   CertificateFromExamResult,
   CertificateListView,
   CertificateView,
@@ -357,6 +358,114 @@ function FromExamForm({
   );
 }
 
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const readAsDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Faylni o‘qib bo‘lmadi."));
+    reader.readAsDataURL(file);
+  });
+
+function BrandingPanel() {
+  const branding = useLoad<CertificateBrandingView>("/certificates/branding");
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [done, setDone] = useState("");
+  async function change(body: string, method: "PUT" | "DELETE", note: string) {
+    setBusy(true);
+    setError("");
+    setDone("");
+    try {
+      await api("/certificates/branding/logo", { method, body });
+      setDone(note);
+      branding.reload();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    if (!LOGO_TYPES.includes(file.type)) {
+      setError("Logo PNG, JPG yoki WebP rasm bo‘lsin.");
+      return;
+    }
+    if (file.size > 200 * 1024) {
+      setError("Logo hajmi 200 KB dan oshmasin.");
+      return;
+    }
+    const image = await readAsDataUrl(file).catch((e: Error) => {
+      setError(e.message);
+      return null;
+    });
+    if (image) await change(JSON.stringify({ image }), "PUT", "Logo saqlandi.");
+  }
+  const logoUrl = branding.data?.logoUrl ?? null;
+  return (
+    <section
+      className="panel certificate-branding"
+      aria-labelledby="certificate-branding-title"
+    >
+      <div className="certificate-branding-preview">
+        {logoUrl ? (
+          <img src={logoUrl} alt="Markaz logotipi" />
+        ) : (
+          <span>Logo yo‘q</span>
+        )}
+      </div>
+      <div className="certificate-branding-text">
+        <h2 id="certificate-branding-title">Sertifikatdagi logo</h2>
+        <p className="muted">
+          Markazingiz logotipi barcha sertifikatlarda chiqadi. PNG, JPG yoki
+          WebP, 200 KB gacha. Logo bo‘lmasa, medal belgisi chiqadi.
+        </p>
+        {error && (
+          <p className="notice" role="alert">
+            {error}
+          </p>
+        )}
+        {done && (
+          <p className="success-note" role="status">
+            {done}
+          </p>
+        )}
+      </div>
+      <div className="homework-actions">
+        <label className="button light" htmlFor="certificate-logo-file">
+          {busy
+            ? "Saqlanmoqda…"
+            : logoUrl
+              ? "Logoni almashtirish"
+              : "Logo yuklash"}
+        </label>
+        <input
+          id="certificate-logo-file"
+          className="certificate-file"
+          type="file"
+          accept={LOGO_TYPES.join(",")}
+          disabled={busy}
+          onChange={(e) => {
+            void upload(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        {logoUrl && (
+          <button
+            type="button"
+            className="button light"
+            disabled={busy}
+            onClick={() => change("{}", "DELETE", "Logo olib tashlandi.")}
+          >
+            Logoni olib tashlash
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function CertificateList() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"" | "manual" | "exam">(""),
@@ -400,6 +509,7 @@ export function CertificateList() {
       {mode === "exam" && (
         <FromExamForm onCancel={() => setMode("")} onIssued={list.reload} />
       )}
+      <BrandingPanel />
       <div className="panel homework-filters">
         <label htmlFor="certificate-filter-status" className="homework-field">
           Holat

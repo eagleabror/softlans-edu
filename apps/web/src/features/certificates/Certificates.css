@@ -32,6 +32,56 @@
   background: var(--color-brand);
   color: #fff;
 }
+.certificate-logo {
+  display: block;
+  max-width: 220px;
+  max-height: 96px;
+  object-fit: contain;
+}
+.certificate-branding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.certificate-branding-preview {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 80px;
+  border: 1px dashed var(--color-control);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+.certificate-branding-preview img {
+  max-width: 144px;
+  max-height: 64px;
+  object-fit: contain;
+}
+.certificate-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.certificate-branding label.button {
+  cursor: pointer;
+}
+.certificate-branding label.button:has(+ .certificate-file:focus-visible) {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+.certificate-branding-text {
+  flex: 1 1 240px;
+}
+.certificate-branding-text h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
 .certificate-center {
   margin: 8px 0 0;
   font-weight: 600;
