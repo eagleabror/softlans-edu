@@ -4,6 +4,7 @@ import { principal, type Principal } from "../auth/security.js";
 import { AppError } from "../core/errors.js";
 import { Branch } from "./branch-models.js";
 import { Group, Membership } from "../groups/group-models.js";
+import { Student } from "../core/models.js";
 
 /** A record may only be put in an active branch of its own center. */
 export async function assertAssignableBranch(
@@ -116,4 +117,28 @@ export async function managedStudentCondition(
     .session(session ?? null)
     .distinct("studentId");
   return { $or: [{ branchId }, { _id: { $in: enrolled } }] };
+}
+
+/**
+ * Ids of the students a branch manager may see (see managedStudentCondition);
+ * null for everyone else.
+ */
+export async function managedStudentIds(
+  actor: Principal,
+  session?: mongoose.ClientSession,
+): Promise<mongoose.Types.ObjectId[] | null> {
+  if (!managedBranch(actor)) return null;
+  const condition = await managedStudentCondition(actor, session);
+  return Student.find({ tenantId: actor.tenantId, ...condition })
+    .session(session ?? null)
+    .distinct("_id");
+}
+
+/**
+ * Staff a branch manager may pick (assignees, teachers): their branch and
+ * center-wide staff. Empty for everyone else.
+ */
+export function managedStaffCondition(actor: Principal) {
+  const branchId = managedBranch(actor);
+  return branchId ? { branchId: { $in: [branchId, null] } } : {};
 }

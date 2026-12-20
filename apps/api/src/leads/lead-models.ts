@@ -1,5 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import { statuses, sources, phoneKey } from "./lead-validation.js";
+import { branchRef } from "../branches/branch-models.js";
 const tenantId = {
   type: Schema.Types.ObjectId,
   required: true,
@@ -30,6 +31,8 @@ const leadSchema = new Schema(
     convertedStudentId: ref("Student"),
     archivedAt: { type: Date, default: null },
     createdBy: ref("User", true),
+    // The branch the lead is handled by; null for the whole center.
+    branchId: branchRef,
   },
   options,
 );
@@ -44,6 +47,7 @@ leadSchema.index({
   _id: -1,
 });
 leadSchema.index({ tenantId: 1, phoneKey: 1 });
+leadSchema.index({ tenantId: 1, branchId: 1, archivedAt: 1, createdAt: -1 });
 leadSchema.index({ tenantId: 1, assignedTo: 1, createdAt: -1 });
 export const Lead = mongoose.model("Lead", leadSchema);
 const trialSchema = new Schema(

@@ -13,12 +13,23 @@ import type {
 import type { Config } from "../core/config.js";
 import { Student, Tenant } from "../core/models.js";
 import { Group } from "../groups/group-models.js";
-import { principal, requireRoles, tenantScope } from "../auth/security.js";
+import {
+  principal,
+  requireRoles,
+  tenantScope,
+  type Principal,
+} from "../auth/security.js";
 import { AppError } from "../core/errors.js";
 import { localDate } from "../schedules/schedule-time.js";
 import { studentName } from "../groups/teaching-access.js";
 import { Exam, ExamResult } from "../exams/exam-models.js";
 import { summary } from "../exams/exams.js";
+import {
+  denyBranchManager,
+  managedCondition,
+  managedStudentCondition,
+  managedStudentIds,
+} from "../branches/branch-access.js";
 import {
   Certificate,
   CertificateBranding,
@@ -151,6 +162,12 @@ async function centerName(tenantId: mongoose.Types.ObjectId) {
   return (await Tenant.findById(tenantId).select("name"))?.name ?? "";
 }
 
+/** Branch managers reach only the certificates of the students they see. */
+async function certificateScope(actor: Principal) {
+  const ids = await managedStudentIds(actor);
+  return { ...tenantScope(actor), ...(ids ? { studentId: { $in: ids } } : {}) };
+}
+
 export function certificatesRouter(config: Config) {
   const router = Router();
   router.use(requireRoles("business_owner", "admin"));
@@ -164,9 +181,17 @@ export function certificatesRouter(config: Config) {
       })
       .strict()
       .parse(req.query);
+    const scope = await certificateScope(principal(req));
     const filter = {
-      ...tenantScope(principal(req)),
-      ...(q.studentId ? { studentId: q.studentId } : {}),
+      ...scope,
+      ...(q.studentId
+        ? {
+            $and: [
+              { studentId: q.studentId },
+              ...("studentId" in scope ? [{ studentId: scope.studentId }] : []),
+            ],
+          }
+        : {}),
       ...(q.status ? { status: q.status } : {}),
     };
     const [rows, total, stamp] = await Promise.all([
@@ -201,14 +226,17 @@ export function certificatesRouter(config: Config) {
     const scope = tenantScope(actor);
     const student = await Student.findOne({
       ...scope,
+      ...(await managedStudentCondition(actor)),
       _id: input.studentId,
       status: { $ne: "archived" },
     }).select("firstName lastName");
     if (!student) throw new AppError(404, "NOT_FOUND", "O‘quvchi topilmadi.");
     const group = input.groupId
-      ? await Group.findOne({ ...scope, _id: input.groupId }).select(
-          "courseName",
-        )
+      ? await Group.findOne({
+          ...scope,
+          ...managedCondition(actor),
+          _id: input.groupId,
+        }).select("courseName")
       : null;
     if (input.groupId && !group)
       throw new AppError(404, "NOT_FOUND", "Guruh topilmadi.");
@@ -239,7 +267,15 @@ export function certificatesRouter(config: Config) {
     const actor = principal(req);
     const scope = tenantScope(actor);
     const exam = await Exam.findOne({ ...scope, _id: input.examId });
-    if (!exam) throw new AppError(404, "NOT_FOUND", "Imtihon topilmadi.");
+    if (
+      !exam ||
+      !(await Group.exists({
+        ...scope,
+        ...managedCondition(actor),
+        _id: exam.groupId,
+      }))
+    )
+      throw new AppError(404, "NOT_FOUND", "Imtihon topilmadi.");
     if (exam.status !== "published")
       throw new AppError(
         409,
@@ -310,7 +346,8 @@ export function certificatesRouter(config: Config) {
     if (!b) throw new AppError(404, "NOT_FOUND", "Logo yuklanmagan.");
     sendLogo(res, b, "private");
   });
-  router.put("/branding/logo", async (req, res) => {
+  // The logo is printed on every certificate of the center.
+  router.put("/branding/logo", denyBranchManager, async (req, res) => {
     const input = z
       .object({ image: z.string().max(300_000) })
       .strict()
@@ -323,7 +360,7 @@ export function certificatesRouter(config: Config) {
     );
     res.json(brandingView((b!.get("updatedAt") as Date).getTime()));
   });
-  router.delete("/branding/logo", async (req, res) => {
+  router.delete("/branding/logo", denyBranchManager, async (req, res) => {
     await CertificateBranding.deleteOne(tenantScope(principal(req)));
     res.json(brandingView(null));
   });
@@ -331,7 +368,7 @@ export function certificatesRouter(config: Config) {
   router.get("/:id", async (req, res) => {
     if (!mongoose.isObjectIdOrHexString(req.params.id)) throw missing();
     const c = await Certificate.findOne({
-      ...tenantScope(principal(req)),
+      ...(await certificateScope(principal(req))),
       _id: req.params.id,
     });
     if (!c) throw missing();
@@ -346,7 +383,7 @@ export function certificatesRouter(config: Config) {
     if (!mongoose.isObjectIdOrHexString(req.params.id)) throw missing();
     const c = await Certificate.findOneAndUpdate(
       {
-        ...tenantScope(principal(req)),
+        ...(await certificateScope(principal(req))),
         _id: req.params.id,
         status: "issued",
       },

@@ -56,6 +56,7 @@ export const leadCreate = z
     assignedTo: objectId.nullable().optional(),
     notes: text(2000).optional(),
     nextFollowUpAt: z.iso.datetime({ offset: true }).nullable().optional(),
+    branchId: objectId.nullable().optional(),
   })
   .strict();
 export const leadUpdate = leadCreate
@@ -85,6 +86,7 @@ export const leadList = z
     source: z.enum(sources).optional(),
     assignedTo: objectId.optional(),
     archived: z.enum(["true", "false"]).default("false"),
+    branchId: z.union([objectId, z.literal("none")]).optional(),
   })
   .strict();
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);

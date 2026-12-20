@@ -11,6 +11,8 @@ import { Membership } from "../src/groups/group-models.js";
 import { Charge } from "../src/billing/billing-models.js";
 import { currentBillingMonth } from "../src/billing/billing-validation.js";
 import { createSession } from "../src/auth/security.js";
+import { LessonSession } from "../src/attendance/attendance-models.js";
+import { localDate } from "../src/schedules/schedule-time.js";
 
 const origin = "http://localhost:5173";
 const config = parseConfig({
@@ -468,4 +470,256 @@ it("scopes students, charges, payments and debts to the branch", async () => {
   expect((await get(`/billing/automation?month=${month}`, admin)).status).toBe(
     403,
   );
+});
+
+it("scopes attendance, homework, exams, certificates, leads and notifications", async () => {
+  const s = await setup();
+  const ali = (
+    await send(
+      "post",
+      "/students",
+      { firstName: "Ali", lastName: "Sinov" },
+      admin,
+    )
+  ).body.student.id as string;
+  const vali = (
+    await send("post", "/students", {
+      firstName: "Vali",
+      lastName: "Sinov",
+      branchId: s.theirs,
+    })
+  ).body.student.id as string;
+  for (const [groupId, studentId] of [
+    [s.ownGroup, ali],
+    [s.otherGroup, vali],
+  ])
+    await Membership.create({
+      tenantId: tenant,
+      groupId,
+      studentId,
+      enrolledAt: new Date(),
+    });
+
+  // Attendance: only lesson sessions of the manager's groups.
+  const today = localDate();
+  const session = (groupId: string, studentId: string) =>
+    LessonSession.create({
+      tenantId: tenant,
+      groupId,
+      scheduleId: new mongoose.Types.ObjectId(),
+      teacherId,
+      lessonDate: today,
+      startTime: "09:00",
+      endTime: "10:00",
+      groupName: "Guruh",
+      roster: [studentId],
+    });
+  const ownSession = await session(s.ownGroup, ali);
+  const otherSession = await session(s.otherGroup, vali);
+  const sessions = await get("/attendance/sessions", admin);
+  expect(sessions.body.sessions.map((x: { id: string }) => x.id)).toEqual([
+    ownSession.id,
+  ]);
+  expect(
+    (await get(`/attendance/sessions?groupId=${s.otherGroup}`, admin)).status,
+  ).toBe(404);
+  expect(
+    (await get(`/attendance/sessions/${otherSession.id}/roster`, admin)).status,
+  ).toBe(404);
+  const mark = (id: string) =>
+    send(
+      "post",
+      `/attendance/sessions/${id}/attendance`,
+      {
+        revision: 0,
+        records: [
+          { studentId: id === ownSession.id ? ali : vali, status: "present" },
+        ],
+      },
+      admin,
+    );
+  expect((await mark(otherSession.id)).status).toBe(404);
+  expect((await mark(ownSession.id)).status).toBe(200);
+  expect(
+    (
+      await send(
+        "patch",
+        `/attendance/sessions/${otherSession.id}`,
+        { revision: 0, status: "cancelled" },
+        admin,
+      )
+    ).status,
+  ).toBe(404);
+  expect((await get("/attendance/sessions")).body.total).toBe(2);
+
+  // Homework and exams follow the manager's groups.
+  const homework = (groupId: string, c = admin) =>
+    send(
+      "post",
+      "/homework",
+      { groupId, title: "Mashq", dueDate: today, maxScore: 10 },
+      c,
+    );
+  expect((await homework(s.otherGroup)).status).toBe(404);
+  expect((await homework(s.ownGroup)).status).toBe(201);
+  const foreignHomework = (await homework(s.otherGroup, owner)).body.homework
+    .id as string;
+  expect((await get("/homework", admin)).body.total).toBe(1);
+  expect((await get(`/homework/${foreignHomework}`, admin)).status).toBe(404);
+  expect(
+    (await get("/homework/groups", admin)).body.groups.map(
+      (g: { id: string }) => g.id,
+    ),
+  ).toEqual([s.ownGroup]);
+  const exam = (groupId: string, c = admin) =>
+    send(
+      "post",
+      "/exams",
+      {
+        groupId,
+        title: "Oraliq",
+        examDate: today,
+        sections: [{ name: "Grammatika", maxScore: 50 }],
+      },
+      c,
+    );
+  expect((await exam(s.otherGroup)).status).toBe(404);
+  expect((await exam(s.ownGroup)).status).toBe(201);
+  const foreignExam = (await exam(s.otherGroup, owner)).body.exam.id as string;
+  expect((await get("/exams", admin)).body.total).toBe(1);
+  expect((await get(`/exams/${foreignExam}`, admin)).status).toBe(404);
+
+  // Certificates: only the manager's students; the center logo is the owner's.
+  const certificate = (studentId: string, c = admin) =>
+    send("post", "/certificates", { studentId, title: "Kurs" }, c);
+  expect((await certificate(vali)).status).toBe(404);
+  expect((await certificate(ali)).status).toBe(201);
+  const foreignCertificate = (await certificate(vali, owner)).body.certificate
+    .id as string;
+  expect((await get("/certificates", admin)).body.total).toBe(1);
+  expect((await get(`/certificates?studentId=${vali}`, admin)).body.total).toBe(
+    0,
+  );
+  expect((await get(`/certificates/${foreignCertificate}`, admin)).status).toBe(
+    404,
+  );
+  expect(
+    (
+      await send(
+        "post",
+        `/certificates/${foreignCertificate}/revoke`,
+        { reason: "Xato" },
+        admin,
+      )
+    ).status,
+  ).toBe(409);
+  expect((await get("/certificates")).body.total).toBe(2);
+  expect(
+    (
+      await request(app)
+        .delete("/api/certificates/branding/logo")
+        .set("Cookie", admin)
+        .set("Origin", origin)
+    ).status,
+  ).toBe(403);
+
+  // Leads: the manager's branch leads; new ones land in their branch.
+  const lead = (fullName: string, extra: object = {}, c = admin) =>
+    send(
+      "post",
+      "/leads",
+      {
+        fullName,
+        interestedCourse: "Ingliz tili",
+        source: "instagram",
+        ...extra,
+      },
+      c,
+    );
+  const ownLead = await lead("Lola Karimova");
+  expect(ownLead.status).toBe(201);
+  expect(ownLead.body.lead.branchId).toBe(s.mine);
+  expect(
+    (await lead("Begona Lid", { branchId: s.theirs })).body.error.code,
+  ).toBe("BRANCH_SCOPE");
+  const foreignLead = (
+    await lead("Nodira Aliyeva", { branchId: s.theirs }, owner)
+  ).body.lead.id as string;
+  const unassignedLead = (await lead("Umumiy Lid", {}, owner)).body.lead
+    .id as string;
+  expect(
+    (await get("/leads", admin)).body.items.map((l: { id: string }) => l.id),
+  ).toEqual([ownLead.body.lead.id]);
+  expect((await get(`/leads/${foreignLead}`, admin)).status).toBe(404);
+  expect((await get(`/leads/${unassignedLead}`, admin)).status).toBe(404);
+  expect(
+    (await send("patch", `/leads/${foreignLead}`, { notes: "x" }, admin))
+      .status,
+  ).toBe(404);
+  expect(
+    (
+      await send(
+        "patch",
+        `/leads/${ownLead.body.lead.id}`,
+        { branchId: s.theirs },
+        admin,
+      )
+    ).body.error.code,
+  ).toBe("BRANCH_SCOPE");
+  expect((await get(`/leads?branchId=none`)).body.total).toBe(1);
+  expect((await get("/leads/statistics", admin)).body.total).toBe(1);
+  expect((await get("/leads/statistics")).body.total).toBe(3);
+  const resources = await get("/leads/resources", admin);
+  expect(resources.body.groups.map((g: { id: string }) => g.id)).toEqual([
+    s.ownGroup,
+  ]);
+  const trial = (groupId: string, leadId: string) =>
+    send(
+      "post",
+      "/trial-lessons",
+      {
+        leadId,
+        groupId,
+        trialDate: today,
+        startTime: "15:00",
+        endTime: "16:00",
+      },
+      admin,
+    );
+  expect((await trial(s.otherGroup, ownLead.body.lead.id)).status).toBe(404);
+  expect((await trial(s.ownGroup, foreignLead)).status).toBe(404);
+  const followUp = await send(
+    "post",
+    "/follow-ups",
+    {
+      leadId: foreignLead,
+      assignedTo: ownerId,
+      dueAt: new Date(Date.now() + 86400000).toISOString(),
+      title: "Qo‘ng‘iroq",
+    },
+    owner,
+  );
+  expect(followUp.status).toBe(201);
+  expect((await get("/follow-ups", admin)).body.total).toBe(0);
+  expect(
+    (
+      await send(
+        "patch",
+        `/follow-ups/${followUp.body.followUp.id}`,
+        { status: "completed" },
+        admin,
+      )
+    ).status,
+  ).toBe(404);
+  const dashboard = await get("/dashboard", admin);
+  expect(dashboard.body.leads.total).toBe(1);
+  expect(dashboard.body.attendance.totalSessions).toBeGreaterThanOrEqual(1);
+
+  // Guardian links of other branches' students stay hidden.
+  expect(
+    (await get(`/notifications/guardians?studentId=${vali}`, admin)).status,
+  ).toBe(404);
+  expect(
+    (await get(`/notifications/guardians?studentId=${ali}`, admin)).status,
+  ).toBe(200);
 });
