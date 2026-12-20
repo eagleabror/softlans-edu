@@ -9,6 +9,7 @@ import {
 } from "../billing/billing-validation.js";
 import { assertQuota } from "../saas/saas-entitlements.js";
 import { Charge } from "../billing/billing-models.js";
+import { discountFor } from "../discounts/discount-service.js";
 import { lockBilling } from "../billing/billing-lock.js";
 import { lockScheduling } from "../schedules/schedule-lock.js";
 import { Schedule } from "../schedules/schedule-models.js";
@@ -342,9 +343,22 @@ groupsRouter.get("/:id/billing-preview", manage, async (req, res) => {
       month,
       tx,
     );
+    const discount = await discountFor(
+      tenant.tenantId,
+      student._id,
+      g._id,
+      month,
+      calculation.calculatedAmount,
+      tx,
+    );
     return {
       calculation,
       previewKey: previewKey(calculation),
+      discount: discount && {
+        amount: discount.amount,
+        label: discount.label,
+        finalAmount: calculation.calculatedAmount - discount.amount,
+      },
       existingCharge: !!existing,
       automatic:
         calculation.readiness === "ready" &&

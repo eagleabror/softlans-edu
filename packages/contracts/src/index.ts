@@ -275,6 +275,8 @@ export interface TuitionPreview {
   calculation: BillingCalculation;
   existingCharge: boolean;
   automatic: boolean;
+  /** The discount rule that would apply, if any. */
+  discount?: { amount: number; label: string; finalAmount: number } | null;
 }
 export interface ChargeView {
   id: string;
@@ -285,6 +287,8 @@ export interface ChargeView {
   groupName: string;
   originalAmount: number;
   discountAmount: number;
+  /** Name of the discount rule, or "Qo‘lda o‘zgartirilgan"; empty without one. */
+  discountLabel?: string;
   prorationAmount?: number;
   calculation?: BillingCalculation | null;
   finalAmount: number;
@@ -931,4 +935,40 @@ export interface BranchSummaryView {
   month: string;
   rows: BranchSummaryRow[];
   activeStudentsTotal: number;
+}
+
+export type DiscountKind = "percent" | "fixed";
+export type DiscountTrigger = "manual" | "sibling" | "multi_group";
+export interface DiscountRuleView {
+  id: string;
+  name: string;
+  kind: DiscountKind;
+  /** Percent (1–100) or UZS per monthly charge. */
+  value: number;
+  trigger: DiscountTrigger;
+  startMonth: string;
+  endMonth: string | null;
+  status: "active" | "archived";
+  /** Students with an active assignment (manual rules). */
+  assignedCount: number;
+  /** Charges of the current month that carry this rule. */
+  monthCharges: number;
+  monthAmount: number;
+  createdAt: string;
+}
+export interface StudentDiscountView {
+  id: string;
+  studentId: string;
+  studentName: string;
+  ruleId: string;
+  ruleName: string;
+  kind: DiscountKind;
+  value: number;
+  groupId: string | null;
+  groupName: string | null;
+  startMonth: string;
+  endMonth: string | null;
+  note: string;
+  status: "active" | "ended";
+  createdAt: string;
 }

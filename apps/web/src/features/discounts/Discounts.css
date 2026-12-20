@@ -1,0 +1,82 @@
+.discounts-module {
+  display: grid;
+  gap: var(--space-6);
+}
+.discounts-module td {
+  color: var(--color-content);
+}
+.discounts-module td.numeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.discount-form h2,
+.discounts-module .panel > h2,
+.discount-panel-head h2,
+.student-discounts h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.discount-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.discount-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.discounts-module .panel > h2 + p {
+  margin: var(--space-2) 0 var(--space-4);
+}
+@media (min-width: 1200px) {
+  .discount-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.student-discounts {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+.student-discounts > p {
+  margin: 0;
+}
+.discount-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.discount-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+.discount-list p {
+  margin: var(--space-1) 0 0;
+}
+.discount-assign {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.discounts-module td .discount-actions {
+  flex-wrap: nowrap;
+}
+.discount-assign .student-form-grid {
+  width: 100%;
+}
+.discount-assign label {
+  display: grid;
+  gap: var(--space-2);
+}

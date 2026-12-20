@@ -78,6 +78,13 @@ const chargeSchema = new Schema(
     },
     originalAmount: money,
     discountAmount: { ...money, default: 0 },
+    // The discount rule applied at generation; a hand-edited discount has none.
+    discountRuleId: {
+      type: Schema.Types.ObjectId,
+      ref: "DiscountRule",
+      default: null,
+    },
+    discountLabel: { type: String, trim: true, maxlength: 120, default: "" },
     finalAmount: money,
     // Transactionally maintained cache, reconciled from immutable payments/reversals on every write.
     paidAmount: { ...money, default: 0 },

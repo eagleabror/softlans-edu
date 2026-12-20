@@ -142,6 +142,13 @@ export function EnrollmentBilling({
           ) : (
             <>
               <TuitionCalculation calculation={preview.calculation} />
+              {preview.discount && (
+                <p>
+                  Chegirma ({preview.discount.label}): −
+                  {uzs(preview.discount.amount)}. To‘lanadi:{" "}
+                  <strong>{uzs(preview.discount.finalAmount)}</strong>
+                </p>
+              )}
               {!preview.automatic && (
                 <p>
                   Hozir hisob yaratilmaydi. Guruh va jadval tayyor bo‘lgach,

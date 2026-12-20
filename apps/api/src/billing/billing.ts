@@ -47,6 +47,7 @@ export function chargeView(c: InstanceType<typeof Charge>) {
     billingMonth: c.billingMonth,
     originalAmount: c.originalAmount,
     discountAmount: c.discountAmount,
+    discountLabel: c.discountLabel ?? "",
     prorationAmount: c.prorationAmount ?? 0,
     calculation: c.toObject().calculation ?? null,
     finalAmount: c.finalAmount,
@@ -356,6 +357,12 @@ billingRouter.patch(
             "Avval to‘lovni qaytaring. Hisob to‘lovdan kam bo‘lmasin.",
           );
         const before = chargeView(c);
+        // A hand-edited discount no longer follows the generated rule.
+        if (input.discountAmount !== c.discountAmount)
+          c.set({
+            discountRuleId: null,
+            discountLabel: input.discountAmount ? "Qo‘lda o‘zgartirilgan" : "",
+          });
         c.set({
           originalAmount: input.originalAmount,
           discountAmount: input.discountAmount,

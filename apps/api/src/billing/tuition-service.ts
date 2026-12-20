@@ -10,6 +10,7 @@ import { calculateTuition } from "./billing-calculation.js";
 import { currentBillingMonth, monthBounds } from "./billing-validation.js";
 import { localDate } from "../schedules/schedule-time.js";
 import { lockBilling } from "./billing-lock.js";
+import { discountFor } from "../discounts/discount-service.js";
 import type {
   BillingCalculation,
   TuitionBatchResult,
@@ -124,14 +125,24 @@ async function planTuitionCharge(
   const calculation = await tuitionCalculation(g, m, month, tx, dueDay, cache);
   if (calculation.readiness === "schedule_missing")
     return "schedule_missing" as const;
+  const discount = await discountFor(
+    g.tenantId,
+    m.studentId,
+    g._id,
+    month,
+    calculation.calculatedAmount,
+    tx,
+  );
   return {
     ...filter,
     generatedBy: actor,
     payrollTeacherId: g.teacherId,
     originalAmount: g.monthlyFee,
     prorationAmount: calculation.prorationAmount,
-    discountAmount: 0,
-    finalAmount: calculation.calculatedAmount,
+    discountAmount: discount?.amount ?? 0,
+    discountRuleId: discount?.ruleId ?? null,
+    discountLabel: discount?.label ?? "",
+    finalAmount: calculation.calculatedAmount - (discount?.amount ?? 0),
     paidAmount: 0,
     dueDate: calculation.dueDate,
     calculation,
