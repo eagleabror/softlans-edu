@@ -21,7 +21,12 @@
   color: var(--lp-ink);
   font-size: 16px;
   line-height: 1.5;
+  /* Positioned so absolutely placed helpers (screen-reader text, honeypot)
+     are clipped here instead of widening the page on phones. `clip` keeps the
+     sticky header working, unlike `hidden`, which makes this a scroll box. */
+  position: relative;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 .landing h1,
 .landing h2,
@@ -76,8 +81,12 @@
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 .lp-row {
@@ -861,6 +870,7 @@
 
 /* Comparison */
 .lp-table-wrap {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--lp-line);
   border-radius: 18px;
@@ -960,6 +970,7 @@
   color: #c5cde6;
 }
 .lp-form {
+  position: relative;
   background: #fff;
   color: var(--lp-ink);
   border-radius: 22px;
@@ -1000,7 +1011,10 @@
 }
 .lp-honeypot {
   position: absolute !important;
-  left: -10000px;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -1142,14 +1156,30 @@
   }
 }
 @media (max-width: 560px) {
+  .lp-wrap {
+    padding-inline: 16px;
+  }
+  .lp-nav-inner {
+    gap: 12px;
+  }
   .lp-brand {
-    font-size: 17px;
+    gap: 8px;
+    font-size: 16px;
+  }
+  .lp-brand > span,
+  .lp-nav .lp-btn,
+  .lp-login {
+    white-space: nowrap;
   }
   .lp-nav-actions {
     gap: 12px;
   }
+  .lp-login {
+    font-size: 14px;
+  }
   .lp-nav .lp-btn {
     padding: 10px 12px;
+    font-size: 14px;
   }
   .lp-board-cols {
     grid-template-columns: 1fr;
