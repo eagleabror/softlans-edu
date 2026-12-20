@@ -129,6 +129,10 @@ Certificates: owners and admins issue numbered certificates by hand or to every
 student who passed a published exam, print them with the center logo and share a
 public verification link; see [certificates](docs/certificates.md).
 
+Branches: owners add branches, groups and classrooms are assigned to them, and
+the Filiallar page compares students, monthly collections and debt per branch;
+see [branches](docs/branches.md).
+
 Scheduled GitHub workflows (all opt-in via repository variables, `main` only):
 `tuition-billing.yml` (daily), `payroll-monthly.yml` (hourly close-policy poll) and
 `notifications.yml` (every 10 minutes, Telegram reminders; see
