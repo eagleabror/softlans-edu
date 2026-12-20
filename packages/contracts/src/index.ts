@@ -824,3 +824,59 @@ export interface StudentExamsView {
   page: number;
   pageSize: number;
 }
+
+export type CertificateStatus = "issued" | "revoked";
+export interface CertificateView {
+  id: string;
+  number: string;
+  studentId: string;
+  studentName: string;
+  centerName: string;
+  groupId: string | null;
+  examId: string | null;
+  title: string;
+  courseName: string;
+  scoreText: string;
+  issueDate: string;
+  status: CertificateStatus;
+  revokedAt: string | null;
+  revokeReason: string;
+  verifyCode: string;
+  verifyUrl: string;
+  createdAt: string;
+}
+export interface CertificateListView {
+  certificates: CertificateView[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+export interface CertificateInput {
+  studentId: string;
+  groupId: string | null;
+  title: string;
+  courseName: string;
+  scoreText: string;
+  issueDate: string;
+}
+export interface CertificateFromExamInput {
+  examId: string;
+  title: string;
+  issueDate: string;
+}
+export interface CertificateFromExamResult {
+  issued: number;
+  skipped: number;
+}
+/** The only fields anyone holding the verification link can see. */
+export interface PublicCertificateView {
+  number: string;
+  studentName: string;
+  centerName: string;
+  title: string;
+  courseName: string;
+  scoreText: string;
+  issueDate: string;
+  status: CertificateStatus;
+  revokedAt: string | null;
+}

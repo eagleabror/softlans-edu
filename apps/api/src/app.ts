@@ -39,6 +39,11 @@ import {
 } from "./payments/tuition-routes.js";
 import { homeworkRouter, studentHomeworkRouter } from "./homework/homework.js";
 import { examsRouter, studentExamsRouter } from "./exams/exams.js";
+import {
+  certificatesRouter,
+  publicCertificateRouter,
+  studentCertificatesRouter,
+} from "./certificates/certificates.js";
 import { createInitialTrial } from "./saas/saas-service.js";
 import { studentImportsRouter } from "./students/student-imports.js";
 import { notificationScheduler } from "./notifications/notification-scheduler.js";
@@ -405,6 +410,18 @@ export function createApp(
   app.use("/api/student/homework", authenticated, studentHomeworkRouter);
   app.use("/api/exams", authenticated, examsRouter);
   app.use("/api/student/exams", authenticated, studentExamsRouter);
+  app.use("/api/certificates", authenticated, certificatesRouter(config));
+  app.use(
+    "/api/student/certificates",
+    authenticated,
+    studentCertificatesRouter(config),
+  );
+  // Public verification needs no session; codes are 128-bit random tokens.
+  app.use(
+    "/api/public/certificates",
+    limiter(60, 60_000),
+    publicCertificateRouter,
+  );
   app.use("/api/student", authenticated, studentPortalRouter);
   app.use(
     "/api/students",
