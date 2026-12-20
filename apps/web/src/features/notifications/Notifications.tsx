@@ -15,6 +15,8 @@ type Settings = {
   debtTemplate: string;
   attendanceTemplate: string;
   lessonTemplate: string;
+  leadReminders?: boolean;
+  leadReminderTime?: string;
 };
 type Guardian = {
   id: string;
@@ -282,6 +284,38 @@ export function Notifications({ owner }: { owner: boolean }) {
             Asia/Tashkent. Boshlanish va tugash teng bo‘lsa, tinch vaqt
             o‘chiriladi.
           </p>
+          <fieldset>
+            <legend>Lidlar bo‘yicha xodimlarga eslatma</legend>
+            <label className="flex items-center gap-3 py-2">
+              <input
+                type="checkbox"
+                checked={!!settings.leadReminders}
+                disabled={busy}
+                onChange={(e) =>
+                  setSettings({ ...settings, leadReminders: e.target.checked })
+                }
+              />
+              Kunlik eslatma: bugungi va muddati o‘tgan qo‘ng‘iroqlar, sinov
+              darslari
+            </label>
+            <label>
+              Yuborish vaqti
+              <input
+                className="plain-input w-full"
+                type="time"
+                required
+                disabled={!settings.leadReminders}
+                value={settings.leadReminderTime ?? "09:00"}
+                onChange={(e) =>
+                  setSettings({ ...settings, leadReminderTime: e.target.value })
+                }
+              />
+            </label>
+            <p>
+              Telegram ulagan egasi va administratorlarga, o‘zlariga
+              biriktirilgan lidlar bo‘yicha yuboriladi.
+            </p>
+          </fieldset>
           <label>
             Xabar tili
             <select

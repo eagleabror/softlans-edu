@@ -6,19 +6,25 @@ import { planNotifications, processNotification } from "./notifications.js";
 import { NotificationProcessorState } from "./notification-models.js";
 import { telegramConfigured } from "./telegram.js";
 import { planSaasReminders } from "../saas/saas-reminders.js";
+import { planLeadReminders } from "../leads/lead-reminders.js";
 import {
   acquireRunLease,
   renewRunLease,
   releaseRunLease,
 } from "./notification-lease.js";
 type Stage =
-  "planning_guardians" | "planning_owners" | "planning_saas" | "delivery";
+  | "planning_guardians"
+  | "planning_owners"
+  | "planning_saas"
+  | "planning_leads"
+  | "delivery";
 export async function runNotificationAutomation(
   config: Config,
   overrides: Partial<{
     guardians: () => Promise<unknown>;
     owners: () => Promise<unknown>;
     saas: () => Promise<unknown>;
+    leads: () => Promise<unknown>;
     process: () => Promise<boolean>;
     pause: () => Promise<unknown>;
     now: () => number;
@@ -30,6 +36,7 @@ export async function runNotificationAutomation(
     guardians: () => planNotifications(),
     owners: () => planDailyReports(),
     saas: () => planSaasReminders(),
+    leads: () => planLeadReminders(),
     process: () =>
       processNotification(config, undefined, new Date(), {
         signal: overrides.signal,
@@ -123,6 +130,7 @@ export async function runNotificationAutomation(
         ? ([
             ["planning_guardians", tasks.guardians],
             ["planning_owners", tasks.owners],
+            ["planning_leads", tasks.leads],
           ] as const)
         : []),
     ] as const) {

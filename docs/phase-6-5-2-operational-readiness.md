@@ -95,7 +95,7 @@ Manbalar: [workflow](../.github/workflows/payroll-monthly.yml),
 [manual API](../apps/api/src/payroll/payroll.ts),
 [CLI](../apps/api/src/scripts/payroll-monthly.ts).
 
-- `*/15 * * * *` — har 15 daqiqada yopilish siyosatini tekshiradi. Default:
+- `20 * * * *` — har soatda (UTC :20) yopilish siyosatini tekshiradi; qoralamalar siyosat vaqtidan keyin bir soat ichida yaratiladi. Default:
   **keyingi oyning 1-kuni 00:15 Asia/Tashkent**; `PAYROLL_CLOSE_DAY=1..28`,
   `PAYROLL_CLOSE_TIME=HH:mm`. Default target oldingi Tashkent oyi. Hali ochiq
   oy → `PAYROLL_MONTH_OPEN`, siyosat vaqti kelmasa → `not_due`, hech narsa yaratmaydi.

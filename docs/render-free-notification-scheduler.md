@@ -9,7 +9,7 @@ Build: npm ci --include=dev && npm run build && npm prune --omit=dev
 Start: npm start -w @softlans/api
 ```
 
-The start command serves the CRM/API and registers the Telegram webhook. It does **not** invoke the notification planner/processor. There is no Render worker/cron for this repository, and the repository has no scheduled workflow. A job's `nextAttemptAt` passing does not execute anything by itself. Overdue “Sinov” jobs at 0/5 attempts are consistent with that missing invocation; consent changes, quiet hours and eligibility still need to be distinguished using diagnostics. A separately configured external command runner cannot be ruled out from Render service discovery alone.
+The start command serves the CRM/API and registers the Telegram webhook. It does **not** invoke the notification planner/processor. There is no Render worker/cron for this repository, and (at the time of this investigation) the repository had no scheduled notification workflow; see section 2a. A job's `nextAttemptAt` passing does not execute anything by itself. Overdue “Sinov” jobs at 0/5 attempts are consistent with that missing invocation; consent changes, quiet hours and eligibility still need to be distinguished using diagnostics. A separately configured external command runner cannot be ruled out from Render service discovery alone.
 
 The exact command that plans guardian/owner notifications and processes the durable `NotificationJob` queue is:
 
@@ -72,6 +72,26 @@ These are manual instructions for the owner after reviewing the PR. This investi
 | `APP_ORIGIN`                    | Existing `https://softlans-edu-demo.onrender.com` | Not needed                                   |
 
 No new Render API key, cron-job.org API key or Atlas network allowlist change is needed for this HTTP option. The scheduler contacts the API; only the API contacts Atlas and Telegram. The new secret grants the ability to trigger fixed due-job processing across tenants, so restrict access to the Render environment and scheduler account. All tenant/recipient consent checks still apply inside the processor.
+
+## 2a. GitHub Actions scheduler (recommended, no extra account)
+
+`.github/workflows/notifications.yml` calls the same endpoint every 10 minutes
+(GitHub may delay scheduled runs). It is **opt-in** and does nothing until you set,
+in **GitHub → Settings → Secrets and variables → Actions**:
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `NOTIFICATION_SCHEDULER_ENABLED` | `true` |
+| Variable | `NOTIFICATION_SCHEDULER_URL` | `https://<your-domain>/api/internal/notifications/run` (HTTPS, exact path) |
+| Secret | `NOTIFICATION_SCHEDULER_SECRET` | the same value as on the Render service |
+
+The workflow runs only on `main`, retries a sleeping instance (429/5xx/network)
+up to four times, never retries 401, and accepts only a 202 with
+`accepted` or `already_running_or_rate_limited`. A green run means the batch was
+admitted, not that Telegram delivered every message: check diagnostics and history.
+**Actions → Telegram notification automation → Run workflow** starts one batch
+manually. Use either this workflow or the external scheduler below, not both;
+overlapping triggers are safe but only waste requests.
 
 ## 2. Free external HTTP scheduler — phone setup
 

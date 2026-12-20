@@ -114,6 +114,18 @@ lesson-based engine, read-only monthly preview, tenant scheduler audit history a
 admin results. API/CLI writes require the new `BILLING_SCHEDULER_ENABLED=true` opt-in;
 default is **off**. This change does not activate production scheduling.
 
+Tuition online payments: students/parents pay charges through the center's own
+Payme/Click merchant; see [tuition online payments](docs/tuition-online-payments.md).
+
+Homework and grades: teachers assign homework to their groups, students answer
+from the portal and staff grade with feedback and a gradebook; see
+[homework and grades](docs/homework-and-grades.md).
+
+Scheduled GitHub workflows (all opt-in via repository variables, `main` only):
+`tuition-billing.yml` (daily), `payroll-monthly.yml` (hourly close-policy poll) and
+`notifications.yml` (every 10 minutes, Telegram reminders; see
+[notification scheduler setup](docs/render-free-notification-scheduler.md#2a-github-actions-scheduler-recommended-no-extra-account)).
+
 ## Authentication and tenant boundaries
 
 - Public registration accepts `name`, `email`, `password`, `centerName`, and an optional active `planId` for the 14-day trial. Extra fields are rejected. Both tenant and owner are created in one transaction; unique email indexing resolves races without orphan tenants.

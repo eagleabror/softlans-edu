@@ -1,5 +1,5 @@
 import express, { Router, type ErrorRequestHandler } from "express";
-import mongoose from "mongoose";
+import mongoose, { type ClientSession, type Types } from "mongoose";
 import { createHash } from "node:crypto";
 import { z, ZodError } from "zod";
 import { rateLimit } from "express-rate-limit";
@@ -9,7 +9,6 @@ import {
   GatewayTransaction,
   PaymentOrder,
   PaymentProvider,
-  type Order,
 } from "./payment-models.js";
 import {
   assertOrderCompatible,
@@ -30,6 +29,101 @@ class ProtocolError extends Error {
     super("Payment protocol error");
   }
 }
+// Shared Payme/Click protocol engine. A store binds it to one kind of order:
+// Softlans subscriptions (platform merchant) or tuition (each center's merchant).
+type ProtocolOrder = {
+  _id: Types.ObjectId;
+  tenantId: Types.ObjectId;
+  amountUZS: number;
+  status: string;
+  expiresAt: Date;
+  paidAt?: Date | null;
+  fulfillmentError?: string | null;
+  save(options: { session: ClientSession }): Promise<unknown>;
+};
+type ProtocolGateway = {
+  _id: Types.ObjectId;
+  provider: string;
+  login?: string | null;
+  serviceId?: string | null;
+};
+type Lookup<T> = {
+  session(session: ClientSession): Promise<T | null>;
+};
+export type ProtocolStore = {
+  /** Resolve the authenticated merchant and its decrypted secret from the route key. */
+  gateway(
+    key: string,
+    session: ClientSession,
+  ): Promise<{ gateway: ProtocolGateway; secret: string } | null>;
+  provider: {
+    updateOne(
+      filter: object,
+      update: object,
+      options?: object,
+    ): PromiseLike<unknown>;
+    findByIdAndUpdate(
+      id: Types.ObjectId,
+      update: object,
+      options: object,
+    ): Promise<{ merchantSequence: number } | null>;
+  };
+  order: {
+    findOne(filter: object): Lookup<ProtocolOrder>;
+    findById(id: Types.ObjectId): Lookup<ProtocolOrder>;
+  };
+  transaction: typeof GatewayTransaction;
+  lock(order: ProtocolOrder, session: ClientSession): Promise<unknown>;
+  compatible(order: ProtocolOrder, session: ClientSession): Promise<unknown>;
+  settle(order: ProtocolOrder, session: ClientSession): Promise<unknown>;
+  cancel(order: ProtocolOrder, session: ClientSession): Promise<unknown>;
+  needsReview(
+    order: ProtocolOrder,
+    code: string,
+    session: ClientSession,
+  ): Promise<unknown>;
+};
+const saasStore = (config: Config, provider: "payme" | "click") =>
+  ({
+    async gateway(key, session) {
+      const environment = z.enum(["test", "production"]).parse(key);
+      const gateway = await PaymentProvider.findOne({ provider, environment })
+        .select("+secret")
+        .session(session);
+      if (!gateway) return null;
+      return {
+        gateway,
+        secret: openPaymentSecret(
+          gateway.secret,
+          gatewayBinding(gateway),
+          config,
+        ),
+      };
+    },
+    provider: PaymentProvider,
+    order: PaymentOrder as unknown as ProtocolStore["order"],
+    transaction: GatewayTransaction,
+    lock: (order, session) => lockSubscription(order.tenantId, session),
+    compatible: (order, session) =>
+      assertOrderCompatible(order as never, session),
+    settle: (order, session) => settleOrder(order as never, session),
+    cancel: (order, session) => cancelOrder(order as never, session),
+    async needsReview(order, code, session) {
+      const o = order as unknown as Order;
+      await SaasAudit.create(
+        [
+          {
+            actorId: o.submittedBy,
+            tenantId: o.tenantId,
+            targetId: o._id,
+            action: "online_payment_needs_review",
+            reason: `click · ${o.environment} · ${code}`,
+          },
+        ],
+        { session },
+      );
+    },
+  }) satisfies ProtocolStore;
 const rpcError = (code: number, data?: string) => ({
   error: {
     code,
@@ -47,6 +141,7 @@ const accountSchema = z
   .object({ order_id: z.string().regex(/^[a-f0-9]{24}$/i) })
   .strict();
 type Tx = InstanceType<typeof GatewayTransaction>;
+type Order = InstanceType<typeof PaymentOrder>;
 const txView = (tx: Tx) => ({
   transaction: tx._id.toString(),
   create_time: tx.createTime,
@@ -117,8 +212,15 @@ export function clickSignature(
     .digest("hex");
 }
 
-export function paymentCallbacks(config: Config, provider: "payme" | "click") {
+export function paymentCallbacks(
+  config: Config,
+  provider: "payme" | "click",
+  store: ProtocolStore = saasStore(config, provider),
+) {
   const router = Router();
+  const Provider = store.provider,
+    Orders = store.order,
+    Transactions = store.transaction;
   router.use(
     rateLimit({
       windowMs: 60_000,
@@ -131,7 +233,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
     express.json({ limit: "16kb" }),
     express.urlencoded({ extended: false, limit: "16kb", parameterLimit: 30 }),
   );
-  router.post("/:environment", async (req, res) => {
+  router.post("/:key", async (req, res) => {
     let authenticatedGateway: string | undefined;
     let response: Record<string, unknown>;
     const rpcId =
@@ -139,20 +241,12 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
         ? req.body.id
         : null;
     try {
-      const environment = z
-        .enum(["test", "production"])
-        .parse(req.params.environment);
+      const key = z.string().min(1).max(64).parse(req.params.key);
       response = await mongoose.connection.transaction(async (session) => {
-        const gateway = await PaymentProvider.findOne({ provider, environment })
-          .select("+secret")
-          .session(session);
-        if (!gateway)
+        const resolved = await store.gateway(key, session);
+        if (!resolved)
           throw new ProtocolError(provider === "payme" ? -32504 : -1);
-        const secret = openPaymentSecret(
-          gateway.secret,
-          gatewayBinding(gateway),
-          config,
-        );
+        const { gateway, secret } = resolved;
         if (provider === "payme") {
           const expected = `Basic ${Buffer.from(`${gateway.login}:${secret}`).toString("base64")}`;
           if (!secretMatches(req.get("Authorization") ?? "", expected))
@@ -171,7 +265,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
         }
         authenticatedGateway = gateway._id.toString();
         // Serialize callback processing with key rotation and settings changes.
-        await PaymentProvider.updateOne(
+        await Provider.updateOne(
           { _id: gateway._id },
           { $inc: { activityRevision: 1 } },
           { session },
@@ -190,7 +284,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
             const from = timestamp.parse(p.from),
               to = timestamp.parse(p.to);
             if (to < from) throw new ProtocolError(-32602);
-            const rows = await GatewayTransaction.find({
+            const rows = await Transactions.find({
               gatewayId: gateway._id,
               providerTime: { $gte: from, $lte: to },
             })
@@ -225,17 +319,17 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
             throw new ProtocolError(-32601);
           const tx =
             request.method !== "CheckPerformTransaction"
-              ? await GatewayTransaction.findOne({
+              ? await Transactions.findOne({
                   gatewayId: gateway._id,
                   providerId: identifier.parse(p.id),
                 }).session(session)
               : null;
-          let order: Order | null;
+          let order: ProtocolOrder | null;
           if (creating) {
             const parsedAccount = accountSchema.safeParse(p.account);
             if (!parsedAccount.success)
               throw new ProtocolError(-31050, "order_id");
-            order = await PaymentOrder.findOne({
+            order = await Orders.findOne({
               _id: parsedAccount.data.order_id,
               gatewayId: gateway._id,
             }).session(session);
@@ -244,10 +338,10 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
               throw new ProtocolError(-31001);
           } else {
             if (!tx) throw new ProtocolError(-31003);
-            order = await PaymentOrder.findById(tx.orderId).session(session);
+            order = await Orders.findById(tx.orderId).session(session);
             if (!order) throw new ProtocolError(-31050, "order_id");
           }
-          await lockSubscription(order.tenantId, session);
+          await store.lock(order, session);
           // Mongo transactions retry on the tenant/gateway write conflict, including stale reads.
           if (
             tx &&
@@ -265,7 +359,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
             tx.reason = 4;
             tx.cancelTime = Date.now();
             await tx.save({ session });
-            await cancelOrder(order, session);
+            await store.cancel(order, session);
           }
           if (request.method === "CheckTransaction")
             return { result: txView(tx!) };
@@ -276,7 +370,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
               tx!.reason = reason;
               tx!.cancelTime = Date.now();
               await tx!.save({ session });
-              await cancelOrder(order, session);
+              await store.cancel(order, session);
             }
             return {
               result: {
@@ -296,7 +390,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
                 },
               };
             if (tx!.state !== 1) return rpcError(-31008);
-            await settleOrder(order, session);
+            await store.settle(order, session);
             tx!.state = 2;
             tx!.performTime = Date.now();
             await tx!.save({ session });
@@ -321,18 +415,16 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
           if (
             order.status !== "pending" ||
             order.expiresAt <= new Date() ||
-            (await GatewayTransaction.exists({ orderId: order._id }).session(
-              session,
-            ))
+            (await Transactions.exists({ orderId: order._id }).session(session))
           )
             throw new ProtocolError(-31008);
-          await assertOrderCompatible(order, session);
+          await store.compatible(order, session);
           if (request.method === "CheckPerformTransaction")
             return { result: { allow: true } };
           const time = timestamp.parse(p.time);
           if (time + ORDER_LIFETIME <= Date.now() || time > Date.now() + 60_000)
             throw new ProtocolError(-31008);
-          const [created] = await GatewayTransaction.create(
+          const [created] = await Transactions.create(
             [
               {
                 gatewayId: gateway._id,
@@ -357,15 +449,15 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
           };
         }
         const input = clickInput.parse(req.body);
-        const order = await PaymentOrder.findOne({
+        const order = await Orders.findOne({
           _id: input.merchant_trans_id,
           gatewayId: gateway._id,
         }).session(session);
         if (!order) throw new ProtocolError(-5);
         if (clickAmount(input.amount) !== order.amountUZS * 100)
           throw new ProtocolError(-2);
-        await lockSubscription(order.tenantId, session);
-        const tx = await GatewayTransaction.findOne({
+        await store.lock(order, session);
+        const tx = await Transactions.findOne({
           gatewayId: gateway._id,
           providerId: input.click_trans_id,
         }).session(session);
@@ -386,19 +478,17 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
             throw new ProtocolError(order.status === "paid" ? -4 : -9);
           if (
             order.expiresAt <= new Date() ||
-            (await GatewayTransaction.exists({ orderId: order._id }).session(
-              session,
-            ))
+            (await Transactions.exists({ orderId: order._id }).session(session))
           )
             throw new ProtocolError(-9);
           if (input.error !== "0") throw new ProtocolError(-8);
-          await assertOrderCompatible(order, session);
-          const sequence = await PaymentProvider.findByIdAndUpdate(
+          await store.compatible(order, session);
+          const sequence = await Provider.findByIdAndUpdate(
             gateway._id,
             { $inc: { merchantSequence: 1 } },
             { session, returnDocument: "after" },
           );
-          const [created] = await GatewayTransaction.create(
+          const [created] = await Transactions.create(
             [
               {
                 gatewayId: gateway._id,
@@ -424,13 +514,13 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
           tx.cancelTime = Date.now();
           tx.reason = Number(input.error);
           await tx.save({ session });
-          await cancelOrder(order, session);
+          await store.cancel(order, session);
           return reply(tx, -9);
         }
         if (input.error !== "0") throw new ProtocolError(-8);
         // A prepared Click transaction may complete after the checkout link expires.
         try {
-          await settleOrder(order, session);
+          await store.settle(order, session);
         } catch (error) {
           // Click has already debited the customer before Complete. A business
           // conflict must not masquerade as unpaid or overwrite an admin change.
@@ -440,18 +530,7 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
           order.paidAt = new Date();
           order.fulfillmentError = error.code;
           await order.save({ session });
-          await SaasAudit.create(
-            [
-              {
-                actorId: order.submittedBy,
-                tenantId: order.tenantId,
-                targetId: order._id,
-                action: "online_payment_needs_review",
-                reason: `click · ${order.environment} · ${error.code}`,
-              },
-            ],
-            { session },
-          );
+          await store.needsReview(order, error.code, session);
         }
         tx.state = 2;
         tx.performTime = Date.now();
@@ -459,6 +538,22 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
         return reply(tx);
       });
     } catch (error) {
+      // Unexpected failures log only their class and code: never the payload,
+      // signature, Authorization header or merchant secret.
+      if (!(error instanceof ProtocolError) && !(error instanceof ZodError))
+        console.error(
+          JSON.stringify({
+            event: "payment_callback",
+            provider,
+            name: (error as Error)?.name,
+            code:
+              error instanceof AppError
+                ? error.code
+                : ((error as { codeName?: string; code?: unknown })?.codeName ??
+                  (error as { code?: unknown })?.code ??
+                  null),
+          }),
+        );
       const code =
         error instanceof ProtocolError
           ? error.code
@@ -490,14 +585,16 @@ export function paymentCallbacks(config: Config, provider: "payme" | "click") {
         typeof response.error === "number"
           ? response.error
           : (response.error as { code?: number } | undefined)?.code;
-      await PaymentProvider.updateOne(
-        { _id: authenticatedGateway },
-        {
-          $set: {
-            lastCallbackAt: new Date(),
-            lastError: code ? String(code) : "",
+      await Promise.resolve(
+        Provider.updateOne(
+          { _id: authenticatedGateway },
+          {
+            $set: {
+              lastCallbackAt: new Date(),
+              lastError: code ? String(code) : "",
+            },
           },
-        },
+        ),
       ).catch(() => {});
     }
     res.json(

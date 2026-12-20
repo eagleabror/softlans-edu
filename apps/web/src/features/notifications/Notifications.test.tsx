@@ -71,6 +71,34 @@ it("saves configurable reminders without overriding recipient consent", async ()
     "Sozlamalar saqlandi.",
   );
 });
+it("enables daily lead reminders for staff with a send time", async () => {
+  render(<Notifications owner />);
+  const user = userEvent.setup();
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/notifications/settings"),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Avtomatik eslatmalar" }),
+  );
+  const time = await screen.findByLabelText("Yuborish vaqti");
+  expect(time).toBeDisabled();
+  await user.click(screen.getByRole("checkbox", { name: /Kunlik eslatma/ }));
+  expect(time).toBeEnabled();
+  await user.clear(time);
+  await user.type(time, "08:30");
+  await user.click(screen.getByRole("button", { name: "Saqlash" }));
+  expect(api).toHaveBeenCalledWith(
+    "/notifications/settings",
+    expect.objectContaining({
+      method: "PATCH",
+      body: JSON.stringify({
+        ...settings,
+        leadReminders: true,
+        leadReminderTime: "08:30",
+      }),
+    }),
+  );
+});
 it("guardian invitation requires a selected student and guardianship confirmation", async () => {
   render(<Notifications owner />);
   const user = userEvent.setup();

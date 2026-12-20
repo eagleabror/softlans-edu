@@ -1,0 +1,147 @@
+/* Homework and grades: staff pages and the student portal section. */
+.homework-module > * + *,
+.student-homework > * + * {
+  margin-top: var(--space-5, 20px);
+}
+.homework-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.homework-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-content);
+  font-weight: 500;
+  text-decoration: none;
+}
+.homework-tabs a:hover {
+  background: var(--color-accent);
+}
+.homework-tabs a[aria-current="page"] {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: #fff;
+}
+.homework-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+}
+.homework-field {
+  display: grid;
+  gap: 6px;
+  min-width: min(100%, 240px);
+  font-weight: 500;
+}
+.homework-form label,
+.student-homework-form label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+.homework-form .plain-input,
+.student-homework-form .plain-input {
+  width: 100%;
+  padding: 10px 12px;
+}
+.homework-form textarea,
+.student-homework-form textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+.homework-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.homework-module td.numeric,
+.student-homework td.numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.homework-answer {
+  min-width: 220px;
+  max-width: 420px;
+}
+.homework-answer p,
+.homework-text,
+.student-homework-card p {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.homework-score {
+  width: 96px;
+  padding: 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.homework-feedback {
+  width: 100%;
+  min-width: 200px;
+  padding: 0 10px;
+}
+.homework-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.student-homework-list {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.student-homework-card {
+  display: grid;
+  gap: 8px;
+}
+.student-homework-card header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.student-homework-card h2 {
+  margin: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.student-homework-grade {
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+}
+.student-homework-grade strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .homework-filters > *,
+  .homework-actions > .button {
+    flex: 1 1 100%;
+  }
+}
+/* The legacy table cell color (#8178a2) is below 4.5:1; keep these tables readable. */
+.homework-module td {
+  color: var(--color-content);
+  font-size: 14px;
+}
+.homework-module td a {
+  color: var(--color-brand);
+  font-weight: 500;
+}
+.homework-module td .muted {
+  color: var(--color-muted);
+}

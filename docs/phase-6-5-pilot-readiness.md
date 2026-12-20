@@ -105,7 +105,7 @@ Native drill odatiy `npm test`da ataylab skipped; faqat alohida
 | Jarayon | Repo konfiguratsiyasi | Ushbu auditda bajarilgan | Operatordan qolgan dalil |
 | --- | --- | --- | --- |
 | Billing | `5 19 * * *` UTC = 00:05 Toshkent; URL mavjud bo‘lsa opt-in; current month, 10 tenantlik batch | A02: auth/manual-scheduler concurrency/idempotency; enrollment F01; GitHub external run skipped | Staging va keyinchalik tasdiqlangan pilot URL/secret mosligi; har due sanadagi completed job va tenant/charge sonlari |
-| Payroll | `*/15 * * * *`; default keyingi oyning 1-kuni 00:15 Toshkentdan oldin due emas; 10 teacher/tenant, cursor | F05: uch tenantdan draft; A02: not_due, exception, retry/cursor; GitHub external run skipped | Barcha cursor tugagan, exceptions=0; approved/payout faqat owner qarori; completed run va keyingi tick dalili |
+| Payroll | `20 * * * *` (har soat); default keyingi oyning 1-kuni 00:15 Toshkentdan oldin due emas; 10 teacher/tenant, cursor | F05: uch tenantdan draft; A02: not_due, exception, retry/cursor; GitHub external run skipped | Barcha cursor tugagan, exceptions=0; approved/payout faqat owner qarori; completed run va keyingi tick dalili |
 | Notification | `/api/internal/notifications/run`, alohida secret; repo cron yo‘q; tashqi tick zarur | A02: mocked delivery va concurrency/lease/restart xatti-harakati | HTTP202dan keyin processor completed, backlog/unknown nazorati va ruxsatli haqiqiy delivery dalili |
 
 Amaliy runbook: [billing](phase-6.6.1-prorated-tuition.md),

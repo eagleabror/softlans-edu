@@ -1,9 +1,10 @@
 name: Monthly teacher payroll drafts
 on:
   schedule:
-    # Polls the configured closing policy. Default due: 1st 00:15 Tashkent
-    # (19:15 UTC on the last calendar day of the payroll month).
-    - cron: '*/15 * * * *'
+    # Hourly poll of the configured closing policy (drafts appear within an
+    # hour of it). Default due: 1st 00:15 Tashkent = 19:15 UTC on the last
+    # calendar day of the payroll month, picked up by the 19:20 UTC run.
+    - cron: '20 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:

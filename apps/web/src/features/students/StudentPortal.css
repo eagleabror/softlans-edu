@@ -367,3 +367,26 @@
 .student-portal .plain-input {
   border-color: var(--color-muted);
 }
+
+.portal-pay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.portal-pay .button {
+  min-height: 36px;
+  font-size: 13px;
+}
+.portal-pay-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #9b503d;
+  font-size: 13px;
+}
+.portal-pay-status {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-control, 10px);
+  background: var(--color-accent, #f2efff);
+  color: var(--color-content, #292d32);
+}

@@ -375,13 +375,17 @@ export async function financialReport(
         bucket,
         amount: charges?.debt.find((r) => r._id === bucket)?.amount ?? 0,
       }));
-      const methods = ["cash", "bank_transfer", "click_manual"].map(
-        (method) => ({
-          method,
-          amount: payments?.methods.find((r) => r._id === method)?.amount ?? 0,
-          count: payments?.methods.find((r) => r._id === method)?.count ?? 0,
-        }),
-      );
+      const methods = [
+        "cash",
+        "bank_transfer",
+        "click_manual",
+        "payme_online",
+        "click_online",
+      ].map((method) => ({
+        method,
+        amount: payments?.methods.find((r) => r._id === method)?.amount ?? 0,
+        count: payments?.methods.find((r) => r._id === method)?.count ?? 0,
+      }));
       const total = (key: "billed" | "collected" | "payments" | "count") =>
         monthly.reduce((s, r) => s + r[key], 0);
       const billed = total("billed"),
@@ -455,6 +459,8 @@ const methodNames: Record<string, string> = {
   cash: "Naqd",
   bank_transfer: "Bank o‘tkazmasi",
   click_manual: "Click (qo‘lda)",
+  payme_online: "Payme (onlayn)",
+  click_online: "Click (onlayn)",
 };
 export function reportCsv(data: FinancialReport, kind: Query["report"]) {
   const headers =

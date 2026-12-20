@@ -41,6 +41,9 @@ export const settingsInput = z
     debtTemplate: z.string().trim().max(500),
     attendanceTemplate: z.string().trim().max(500),
     lessonTemplate: z.string().trim().max(500),
+    // Optional so older clients that omit them keep the stored values.
+    leadReminders: z.boolean().optional(),
+    leadReminderTime: time.optional(),
   })
   .strict();
 const missing = () => new AppError(404, "NOT_FOUND", "Ma’lumot topilmadi.");

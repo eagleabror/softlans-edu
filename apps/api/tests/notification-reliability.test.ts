@@ -54,6 +54,7 @@ const tasks = () => ({
   saas: vi.fn().mockResolvedValue(undefined),
   guardians: vi.fn().mockResolvedValue(undefined),
   owners: vi.fn().mockResolvedValue(undefined),
+  leads: vi.fn().mockResolvedValue(undefined),
   process: vi.fn().mockResolvedValue(false),
   pause: vi.fn().mockResolvedValue(undefined),
   log: vi.fn(),

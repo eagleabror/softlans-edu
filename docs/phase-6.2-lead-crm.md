@@ -170,3 +170,23 @@ replica set tayyorlang, `npm run dev`; haqiqiy telefonlar o‘rniga sun’iy ma�
 9. Teacher/Super Admin bilan CRM yo‘llariga kirish taqiqlanganini tekshiring.
 10. Ikkinchi tenantda birinchi tenant lead, Student va xodim ID’larini ishlatish
     ma’lumot ochmasligi yoki yozmasligini tekshiring.
+
+## Avtomatik lid eslatmalari (Telegram)
+
+**Telegram xabarnomalari → Avtomatik eslatmalar → Lidlar bo‘yicha xodimlarga
+eslatma** (faqat biznes egasi sozlaydi, default o‘chiq). Yoqilganda notification
+processor har kuni tanlangan vaqtdan keyin (Asia/Tashkent, default 09:00) Telegram
+ulagan va bildirishnomalari yoqilgan **egasi va administratorlarga** bitta
+`lead_digest` xabarini rejalashtiradi:
+
+- o‘ziga biriktirilgan, bugun muddati kelgan va muddati o‘tgan `pending`
+  follow-up’lar soni va birinchi 5 tasi;
+- o‘ziga biriktirilgan lidlarning bugungi sinov darslari;
+- o‘tgan kunlarda bo‘lib, natijasi hali kiritilmagan sinov darslari soni.
+
+Ish bo‘lmasa xabar yaratilmaydi. Kalit `tenant:user:lead_digest:YYYY-MM-DD`
+kuniga bitta xabarni kafolatlaydi. Yuborishdan oldin sozlama, Telegram ulanishi
+(revision), foydalanuvchi roli/faolligi va sana qayta tekshiriladi; tinch vaqtda
+xabar kutadi. O‘qituvchilarga lid xabari yuborilmaydi. Planner
+`notifications.yml` workflow yoki boshqa tashqi trigger orqali ishga tushadi.
+Kod: `apps/api/src/leads/lead-reminders.ts`, test: `apps/api/tests/lead-reminders.test.ts`.
