@@ -53,6 +53,13 @@ export const Gradebook = lazyNamed(homework, "Gradebook");
 const exams = () => import("../features/exams/Exams");
 export const ExamList = lazyNamed(exams, "ExamList");
 export const ExamDetail = lazyNamed(exams, "ExamDetail");
+const certificates = () => import("../features/certificates/Certificates");
+export const CertificateList = lazyNamed(certificates, "CertificateList");
+export const CertificateDetail = lazyNamed(certificates, "CertificateDetail");
+export const VerifyCertificate = lazyNamed(
+  () => import("../features/certificates/VerifyCertificate"),
+  "VerifyCertificate",
+);
 const billing = () => import("../features/billing/Billing");
 export const TuitionPayments = lazyNamed(
   () => import("../features/payments/TuitionPayments"),

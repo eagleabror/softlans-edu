@@ -106,7 +106,7 @@ const maxTotal = (exam: Pick<ExamDoc, "sections">) =>
   exam.sections.reduce((s, x) => s + x.maxScore, 0);
 const round = (v: number) => Math.round(v * 10) / 10;
 /** Absent students fail; partly entered results have no percentage yet. */
-function summary(exam: ExamDoc, r: ExamResultDoc | undefined) {
+export function summary(exam: ExamDoc, r: ExamResultDoc | undefined) {
   if (!r)
     return {
       scores: exam.sections.map(() => null),

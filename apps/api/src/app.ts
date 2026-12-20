@@ -39,6 +39,11 @@ import {
 } from "./payments/tuition-routes.js";
 import { homeworkRouter, studentHomeworkRouter } from "./homework/homework.js";
 import { examsRouter, studentExamsRouter } from "./exams/exams.js";
+import {
+  certificatesRouter,
+  publicCertificateRouter,
+  studentCertificatesRouter,
+} from "./certificates/certificates.js";
 import { createInitialTrial } from "./saas/saas-service.js";
 import { studentImportsRouter } from "./students/student-imports.js";
 import { notificationScheduler } from "./notifications/notification-scheduler.js";
@@ -226,6 +231,11 @@ export function createApp(
   // Bulk grading carries one feedback note per student.
   app.use("/api/homework", express.json({ limit: "256kb", strict: true }));
   app.use("/api/exams", express.json({ limit: "256kb", strict: true }));
+  // A 200 KB logo is about 270 KB once base64-encoded.
+  app.use(
+    "/api/certificates/branding",
+    express.json({ limit: "320kb", strict: true }),
+  );
   app.use(express.json({ limit: "16kb", strict: true }));
   app.use(cookieParser());
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
@@ -413,6 +423,18 @@ export function createApp(
   app.use("/api/student/homework", authenticated, studentHomeworkRouter);
   app.use("/api/exams", authenticated, examsRouter);
   app.use("/api/student/exams", authenticated, studentExamsRouter);
+  app.use("/api/certificates", authenticated, certificatesRouter(config));
+  app.use(
+    "/api/student/certificates",
+    authenticated,
+    studentCertificatesRouter(config),
+  );
+  // Public verification needs no session; codes are 128-bit random tokens.
+  app.use(
+    "/api/public/certificates",
+    limiter(60, 60_000),
+    publicCertificateRouter,
+  );
   app.use("/api/student", authenticated, studentPortalRouter);
   app.use(
     "/api/students",
