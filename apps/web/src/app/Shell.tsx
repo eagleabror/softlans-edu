@@ -11,6 +11,7 @@ import {
   ChartColumn,
   CircleUserRound,
   ClipboardCheck,
+  UserCheck,
   CreditCard,
   DoorOpen,
   FileText,
@@ -83,6 +84,8 @@ import {
   TrialLessons,
   TuitionPayments,
   HomeworkList,
+  TeacherAttendance,
+  TeacherAttendanceReportPage,
   HomeworkDetail,
   Gradebook,
   ExamList,
@@ -186,6 +189,12 @@ export function Shell() {
           label: "Davomat",
           icon: <ClipboardCheck size={19} />,
           show: hasTenant,
+        },
+        {
+          to: "/teacher-attendance",
+          label: canManage ? "O‘qituvchilar davomati" : "Mening davomatim",
+          icon: <UserCheck size={19} />,
+          show: hasTenant && (canManage || session.user.role === "teacher"),
         },
         {
           to: "/homework",
@@ -628,6 +637,14 @@ export function Shell() {
               )}
               {session.tenant && (
                 <>
+                  <Route
+                    path="/teacher-attendance"
+                    element={<TeacherAttendance manage={canManage} />}
+                  />
+                  <Route
+                    path="/teacher-attendance/report"
+                    element={<TeacherAttendanceReportPage manage={canManage} />}
+                  />
                   <Route path="/homework" element={<HomeworkList />} />
                   <Route path="/homework/gradebook" element={<Gradebook />} />
                   <Route path="/homework/:id" element={<HomeworkDetail />} />
