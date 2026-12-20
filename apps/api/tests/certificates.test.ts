@@ -315,12 +315,12 @@ it("stores one validated center logo and serves it on certificates", async () =>
   // SVG and bytes that do not match the declared type are refused.
   const svg = await put(dataUrl("image/svg+xml", Buffer.from("<svg/>")));
   expect(svg.status).toBe(400);
-  expect(svg.body.code).toBe("INVALID_LOGO");
-  expect((await put(dataUrl("image/png", randomBytes(64)))).body.code).toBe(
-    "INVALID_LOGO",
-  );
+  expect(svg.body.error.code).toBe("INVALID_LOGO");
+  expect(
+    (await put(dataUrl("image/png", randomBytes(64)))).body.error.code,
+  ).toBe("INVALID_LOGO");
   const big = Buffer.concat([png, Buffer.alloc(200 * 1024)]);
-  expect((await put(dataUrl("image/png", big))).body.code).toBe(
+  expect((await put(dataUrl("image/png", big))).body.error.code).toBe(
     "LOGO_TOO_LARGE",
   );
 

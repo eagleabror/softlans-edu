@@ -125,6 +125,10 @@ Exams: staff schedule exams with sections and a pass threshold, enter section
 scores or absence and publish results to the student portal; see
 [exams](docs/exams.md).
 
+Certificates: owners and admins issue numbered certificates by hand or to every
+student who passed a published exam, print them with the center logo and share a
+public verification link; see [certificates](docs/certificates.md).
+
 Scheduled GitHub workflows (all opt-in via repository variables, `main` only):
 `tuition-billing.yml` (daily), `payroll-monthly.yml` (hourly close-policy poll) and
 `notifications.yml` (every 10 minutes, Telegram reminders; see

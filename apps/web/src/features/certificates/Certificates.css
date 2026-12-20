@@ -178,6 +178,29 @@
   gap: 12px;
   align-items: center;
 }
+.certificate-student-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.certificate-student-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.certificate-student-list h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.certificate-public-title {
+  max-width: 960px;
+  margin: 0 auto;
+  font-size: 1.5rem;
+}
 .certificate-public {
   min-height: 100vh;
   padding: 32px 16px;

@@ -21,6 +21,7 @@ import {
   Menu,
   NotebookPen,
   FileCheck2,
+  Award,
   ShieldCheck,
   UserRound,
   X,
@@ -50,6 +51,7 @@ import { PasswordSecurity } from "../auth/PasswordSecurity";
 import { SecuritySettings } from "../auth/MfaSecurity";
 import { StudentHomework } from "../homework/StudentHomework";
 import { StudentExams } from "../exams/StudentExams";
+import { StudentCertificates } from "../certificates/StudentCertificates";
 import "./StudentPortal.css";
 
 const money = (value: number) =>
@@ -832,6 +834,7 @@ const navigation = [
   { to: "/student/attendance", label: "Davomatim", icon: ClipboardCheck },
   { to: "/student/homework", label: "Uy vazifalarim", icon: NotebookPen },
   { to: "/student/exams", label: "Imtihonlarim", icon: FileCheck2 },
+  { to: "/student/certificates", label: "Sertifikatlarim", icon: Award },
   { to: "/student/payments", label: "To‘lovlarim", icon: CreditCard },
   { to: "/student/profile", label: "Profilim", icon: UserRound },
 ];
@@ -1006,6 +1009,10 @@ export function StudentPortal({
             <Route path="/student/attendance" element={<StudentAttendance />} />
             <Route path="/student/homework" element={<StudentHomework />} />
             <Route path="/student/exams" element={<StudentExams />} />
+            <Route
+              path="/student/certificates"
+              element={<StudentCertificates />}
+            />
             <Route path="/student/payments" element={<StudentPayments />} />
             <Route path="/student/profile" element={<StudentProfile />} />
             <Route

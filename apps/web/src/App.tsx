@@ -4,7 +4,11 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { SessionView } from "@softlans/contracts";
 import { api, HttpError } from "./api";
 import { AuthContext, Logo, Notice, Spinner } from "./app/common";
-import { StudentPortal, SuperAdminLayout } from "./app/lazyPages";
+import {
+  StudentPortal,
+  SuperAdminLayout,
+  VerifyCertificate,
+} from "./app/lazyPages";
 import { AuthPage } from "./app/AuthPage";
 import { Shell } from "./app/Shell";
 
@@ -43,6 +47,19 @@ export function App() {
     window.addEventListener("session-expired", expire);
     return () => window.removeEventListener("session-expired", expire);
   }, []);
+  // Certificate verification is public: it never depends on a session.
+  if (location.pathname.startsWith("/verify/"))
+    return (
+      <Suspense
+        fallback={
+          <div className="app-loading">
+            <Spinner />
+          </div>
+        }
+      >
+        <VerifyCertificate />
+      </Suspense>
+    );
   if (["/forgot-password", "/reset-password"].includes(location.pathname))
     return (
       <PasswordSecurity
