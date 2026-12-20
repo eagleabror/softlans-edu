@@ -115,3 +115,7 @@ export const DashboardStudents = lazyNamed(
   () => import("../components/DashboardStudents"),
   "DashboardStudents",
 );
+export const Landing = lazyNamed(
+  () => import("../features/landing/Landing"),
+  "Landing",
+);
