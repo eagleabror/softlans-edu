@@ -195,7 +195,10 @@ discountsRouter.patch("/rules/:id", owner, async (req, res) => {
   });
   if (!rule) throw missing();
   rule.set(input);
-  // Model validation checks the percent cap and the month window.
+  if (rule.kind === "percent" && rule.value > 100)
+    throw new AppError(400, "VALIDATION_ERROR", "Foiz 100 dan oshmasin.");
+  if (rule.endMonth && rule.endMonth < rule.startMonth)
+    throw new AppError(400, "VALIDATION_ERROR", windowMessage.message);
   await rule.save();
   res.json({ rule: (await ruleViews([rule]))[0] });
 });

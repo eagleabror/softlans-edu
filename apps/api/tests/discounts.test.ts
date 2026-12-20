@@ -289,6 +289,7 @@ describe("discounts on generated charges", () => {
         await send("post", "/discounts/assignments", {
           studentId: s.toString(),
           ruleId: manual,
+          startMonth: "2025-01",
         })
       ).status,
     ).toBe(201);
