@@ -50,6 +50,9 @@ const homework = () => import("../features/homework/Homework");
 export const HomeworkList = lazyNamed(homework, "HomeworkList");
 export const HomeworkDetail = lazyNamed(homework, "HomeworkDetail");
 export const Gradebook = lazyNamed(homework, "Gradebook");
+const exams = () => import("../features/exams/Exams");
+export const ExamList = lazyNamed(exams, "ExamList");
+export const ExamDetail = lazyNamed(exams, "ExamDetail");
 const billing = () => import("../features/billing/Billing");
 export const TuitionPayments = lazyNamed(
   () => import("../features/payments/TuitionPayments"),
