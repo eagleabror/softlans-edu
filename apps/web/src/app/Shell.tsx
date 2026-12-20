@@ -24,6 +24,7 @@ import {
   NotebookPen,
   FileCheck2,
   Award,
+  MapPin,
   Wallet,
   Building2,
   ChevronLeft,
@@ -87,6 +88,7 @@ import {
   ExamDetail,
   CertificateList,
   CertificateDetail,
+  Branches,
 } from "./lazyPages";
 import { Dashboard } from "./Dashboard";
 import { Team } from "./Team";
@@ -290,6 +292,12 @@ export function Shell() {
           label: "Jamoa",
           icon: <Users size={19} />,
           show: canManage,
+        },
+        {
+          to: "/branches",
+          label: "Filiallar",
+          icon: <MapPin size={19} />,
+          show: canManage && hasTenant,
         },
       ],
     },
@@ -720,6 +728,9 @@ export function Shell() {
                 </>
               )}
               {canManage && <Route path="/team" element={<Team />} />}
+              {canManage && session.tenant && (
+                <Route path="/branches" element={<Branches />} />
+              )}
               {canManage && (
                 <>
                   <Route path="/students" element={<StudentsList />} />

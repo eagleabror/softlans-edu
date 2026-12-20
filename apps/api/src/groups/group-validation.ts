@@ -1,5 +1,7 @@
 import { z } from "zod";
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i);
+/** A branch id, or "none" for records without a branch. */
+export const branchFilter = z.union([objectId, z.literal("none")]);
 export const groupStatus = z.enum(["active", "paused", "archived"]);
 const text = (max: number) =>
   z
@@ -13,6 +15,7 @@ export const groupCreateSchema = z
     name: text(120),
     courseName: text(120),
     teacherId: objectId,
+    branchId: objectId.nullable().optional(),
     capacity: z.number().int().min(1).max(10000),
     monthlyFee: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
     billingPolicy: z
@@ -39,6 +42,7 @@ export const groupListSchema = z
     search: z.string().trim().max(100).default(""),
     status: groupStatus.optional(),
     teacherId: objectId.optional(),
+    branchId: branchFilter.optional(),
   })
   .strict();
 export const memberListSchema = z

@@ -119,3 +119,7 @@ export const Landing = lazyNamed(
   () => import("../features/landing/Landing"),
   "Landing",
 );
+export const Branches = lazyNamed(
+  () => import("../features/branches/Branches"),
+  "Branches",
+);

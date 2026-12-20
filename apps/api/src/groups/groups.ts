@@ -20,6 +20,10 @@ import { Student, User } from "../core/models.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { AppError } from "../core/errors.js";
 import {
+  assertAssignableBranch,
+  branchCondition,
+} from "../branches/branch-access.js";
+import {
   groupCreateSchema,
   groupUpdateSchema,
   groupListSchema,
@@ -32,6 +36,7 @@ export function groupView(g: GroupRecord) {
     name: g.name,
     courseName: g.courseName,
     teacherId: g.teacherId.toString(),
+    branchId: g.branchId?.toString() ?? null,
     capacity: g.capacity,
     monthlyFee: g.monthlyFee,
     billingPolicy: g.billingPolicy,
@@ -112,6 +117,7 @@ groupsRouter.get("/", async (req, res) => {
   const filter: mongoose.QueryFilter<GroupRecord> = {
     ...scope(req),
     ...(q.status ? { status: q.status } : {}),
+    ...branchCondition(q.branchId),
   };
   if (q.teacherId && principal(req).role !== "teacher")
     filter.teacherId = q.teacherId;
@@ -137,6 +143,7 @@ groupsRouter.post("/", manage, async (req, res) => {
   const input = groupCreateSchema.parse(req.body),
     tenant = tenantScope(principal(req));
   await validateTeacher(input.teacherId, tenant.tenantId);
+  await assertAssignableBranch(tenant.tenantId, input.branchId);
   const group = await mongoose.connection.transaction(async (session) => {
     await assertQuota(
       tenant.tenantId,
@@ -191,6 +198,12 @@ for (const mode of ["update", "archive", "teacher"] as const) {
         session,
       );
       if (!g) throw missing();
+      // Keeping the current branch is allowed even after it was archived.
+      if (
+        "branchId" in input &&
+        (input.branchId ?? null) !== (g.branchId?.toString() ?? null)
+      )
+        await assertAssignableBranch(tenant.tenantId, input.branchId, session);
       await assertQuota(
         tenant.tenantId,
         "group",

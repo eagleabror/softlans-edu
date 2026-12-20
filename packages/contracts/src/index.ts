@@ -153,6 +153,8 @@ export interface GroupInput {
   name: string;
   courseName: string;
   teacherId: string;
+  /** Null when the group belongs to no branch. */
+  branchId?: string | null;
   capacity: number;
   monthlyFee: number;
   status: StudentStatus;
@@ -161,6 +163,7 @@ export interface GroupInput {
 }
 export interface GroupView extends GroupInput {
   id: string;
+  branchId: string | null;
   teacherName?: string;
   activeMemberCount: number;
   createdAt: string;
@@ -194,6 +197,7 @@ export interface GroupMembersView {
 export interface ClassroomView {
   id: string;
   name: string;
+  branchId: string | null;
   capacity: number | null;
   description: string;
   status: "active" | "inactive";
@@ -886,4 +890,41 @@ export interface PublicCertificateView {
 
 export interface CertificateBrandingView {
   logoUrl: string | null;
+}
+
+export type BranchStatus = "active" | "archived";
+export interface BranchView {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  status: BranchStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface BranchListView {
+  branches: BranchView[];
+}
+export interface BranchInput {
+  name: string;
+  address?: string;
+  phone?: string;
+}
+export interface BranchSummaryRow {
+  /** Null for the "Filialsiz" row: groups and rooms without a branch. */
+  branchId: string | null;
+  name: string;
+  status: BranchStatus;
+  activeGroups: number;
+  activeStudents: number;
+  activeClassrooms: number;
+  /** Valid payments recorded in the month, attributed by the charge's group. */
+  collectedAmount: number;
+  outstandingAmount: number;
+  overdueAmount: number;
+}
+export interface BranchSummaryView {
+  month: string;
+  rows: BranchSummaryRow[];
+  activeStudentsTotal: number;
 }

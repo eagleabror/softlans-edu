@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { branchRef } from "../branches/branch-models.js";
 const tenantId = {
   type: Schema.Types.ObjectId,
   ref: "Tenant",
@@ -10,6 +11,7 @@ const classroomSchema = new Schema(
     tenantId,
     name: { type: String, required: true, trim: true, maxlength: 120 },
     nameKey: { type: String, required: true, select: false },
+    branchId: branchRef,
     capacity: {
       type: Number,
       min: 1,
