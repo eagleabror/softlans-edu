@@ -14,7 +14,14 @@ import {
 } from "lucide-react";
 import type { DashboardView } from "@softlans/contracts";
 import { api } from "../api";
-import { Notice, Spinner, roleNames, useAuth, uzbekDate } from "./common";
+import {
+  Notice,
+  Spinner,
+  managedBranchId,
+  roleLabel,
+  useAuth,
+  uzbekDate,
+} from "./common";
 import {
   AttendanceStats,
   DashboardAnalytics,
@@ -45,6 +52,8 @@ export function Dashboard() {
     };
   }, [retry]);
   const owner = ["business_owner", "admin"].includes(session.user.role);
+  // Branch managers get branch figures only, without center-wide money.
+  const centerWide = owner && !managedBranchId(session.user);
   const platform = session.user.role === "super_admin";
   const date = uzbekDate(new Date());
   return (
@@ -74,12 +83,14 @@ export function Dashboard() {
         </div>
       ) : (
         <div className="stats-grid dashboard-primary-stats">
-          <Stat
-            title="Faol o‘quvchilar"
-            value={data.students?.active}
-            icon={<GraduationCap size={24} />}
-            note="Ta’limni davom ettirayotganlar"
-          />
+          {(!owner || centerWide) && (
+            <Stat
+              title="Faol o‘quvchilar"
+              value={data.students?.active}
+              icon={<GraduationCap size={24} />}
+              note="Ta’limni davom ettirayotganlar"
+            />
+          )}
           <Stat
             title="Faol guruhlar"
             value={data.groups?.active}
@@ -92,7 +103,7 @@ export function Dashboard() {
             icon={<BookOpen size={24} />}
             note="Asia/Tashkent · bugun"
           />
-          {owner && (
+          {centerWide && (
             <Stat
               title="Oylik tushum"
               value={
@@ -286,7 +297,7 @@ export function Dashboard() {
             <Layers size={35} strokeWidth={1.3} />
           </span>
           <h3>{session.tenant?.name ?? "SoftLans platformasi"}</h3>
-          <p>{roleNames[session.user.role]}</p>
+          <p>{roleLabel(session.user)}</p>
           <div className="summary-divider" />
           <div className="summary-row">
             <span>Hisob turi</span>

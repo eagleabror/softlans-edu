@@ -42,3 +42,20 @@ Guruh va xonalarda:
 
 - `branchId` maydoni (`null` = filialsiz) `POST`/`PATCH /api/groups` va `/api/classrooms` orqali o‘rnatiladi;
 - ro‘yxatlarda `?branchId=<id>` yoki `?branchId=none` filtri.
+
+## Filial menejeri
+
+Filialga biriktirilgan administrator **filial menejeri** bo‘ladi. Markaz egasi uni "Jamoa" sahifasidagi "Filial" ustunida tanlaydi (`PATCH /api/team/:id/branch`, `{ branchId }`, `null` = butun markaz). Yangi xodim qo‘shishda ham filialni tanlash mumkin. O‘qituvchilarni ham filialga biriktirish mumkin. Filialga biriktirilmagan o‘qituvchilar umumiy hisoblanadi va hamma filiallarda dars bera oladi.
+
+Filial menejeri:
+
+- faqat o‘z filialining guruhlari, xonalari va darslarini ko‘radi va o‘zgartiradi. Yangi guruh va xona avtomatik o‘z filialiga tushadi. Ularni boshqa filialga o‘tkazib bo‘lmaydi (`403 BRANCH_SCOPE`);
+- guruhga o‘z filiali yoki umumiy o‘qituvchilarni biriktiradi;
+- "Jamoa" sahifasida o‘z filiali xodimlarini ko‘radi va faqat o‘z filiali uchun o‘qituvchi qo‘shadi;
+- filiallar hisobotida faqat o‘z filiali qatorini ko‘radi;
+- bosh sahifada o‘z filiali ko‘rsatkichlarini ko‘radi (guruhlar, darslar, xonalar, xodimlar). Markaz tushumi u yerda ko‘rinmaydi;
+- markaz kassasi, xarajatlari va moliyaviy tahlillariga kira olmaydi (`403 BRANCH_SCOPE`). Yangi to‘lovda kassa hisobini tanlash ochiq qoladi.
+
+O‘quvchilar, to‘lovlar, qarzdorlar, lidlar, davomat, uy vazifalari va imtihonlar hozircha markaz bo‘yicha umumiy. Ularni filial bo‘yicha cheklash keyingi bosqich.
+
+Faol xodimi bor filialni arxivlab bo‘lmaydi (`409 BRANCH_IN_USE`).

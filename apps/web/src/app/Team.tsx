@@ -136,7 +136,12 @@ export function Team() {
         ) : (
           data && (
             <>
-              <div className="table-scroll">
+              <div
+                className="table-scroll"
+                role="region"
+                aria-label="Jamoa a’zolari jadvali"
+                tabIndex={0}
+              >
                 <table>
                   <thead>
                     <tr>

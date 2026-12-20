@@ -3459,3 +3459,11 @@ td {
   color: var(--color-brand);
   font-weight: 600;
 }
+/* Team table and tip text use the AA content colour, like the group table. */
+.team-panel td,
+.team-tip {
+  color: var(--color-content);
+}
+.team-branch-select {
+  min-width: 150px;
+}
