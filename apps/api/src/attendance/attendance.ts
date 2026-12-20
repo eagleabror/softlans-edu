@@ -1,4 +1,5 @@
 import { AttendanceEvent } from "../notifications/notification-models.js";
+import { TeacherAttendance } from "../teacher-attendance/teacher-attendance-models.js";
 import { Router, type Request } from "express";
 import mongoose, { type ClientSession } from "mongoose";
 import { z } from "zod";
@@ -148,6 +149,14 @@ async function generate(
     ...(scheduleId ? { _id: scheduleId } : {}),
   }).session(tx);
   for (const s of schedules) await materializeSchedule(s, end, tx, start);
+}
+/** Materializes the actor's lesson sessions for a date range (up to today). */
+export async function generateSessions(
+  actor: Principal,
+  start: string,
+  end: string,
+) {
+  await locked(actor, (tx) => generate(actor, start, end, tx));
 }
 attendanceRouter.post("/sessions", async (req, res) => {
   const q = z
@@ -347,6 +356,26 @@ for (const method of ["post", "patch"] as const)
       s.revision++;
       s.status = count === s.roster.length ? "completed" : "scheduled";
       await s.save({ session: tx });
+      // A teacher taking their own class register has taught the lesson.
+      if (actor.role === "teacher" && s.teacherId.equals(actor.userId))
+        await TeacherAttendance.updateOne(
+          { ...tenant, sessionId: s._id },
+          {
+            $setOnInsert: {
+              groupId: s.groupId,
+              teacherId: s.teacherId,
+              lessonDate: s.lessonDate,
+              status: "conducted",
+              lateMinutes: 0,
+              substituteTeacherId: null,
+              checkedInAt: null,
+              source: "attendance",
+              note: "",
+              markedBy: actor.userId,
+            },
+          },
+          { upsert: true, session: tx },
+        );
       return view(s);
     });
     res.json({ session: result });

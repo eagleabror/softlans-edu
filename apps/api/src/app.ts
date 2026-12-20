@@ -38,6 +38,7 @@ import {
   tuitionPaymentsRouter,
 } from "./payments/tuition-routes.js";
 import { homeworkRouter, studentHomeworkRouter } from "./homework/homework.js";
+import { teacherAttendanceRouter } from "./teacher-attendance/teacher-attendance.js";
 import { examsRouter, studentExamsRouter } from "./exams/exams.js";
 import {
   certificatesRouter,
@@ -245,6 +246,10 @@ export function createApp(
   app.use("/api/attendance", express.json({ limit: "1mb", strict: true }));
   // Bulk grading carries one feedback note per student.
   app.use("/api/homework", express.json({ limit: "256kb", strict: true }));
+  app.use(
+    "/api/teacher-attendance",
+    express.json({ limit: "16kb", strict: true }),
+  );
   app.use("/api/exams", express.json({ limit: "256kb", strict: true }));
   // A 200 KB logo is about 270 KB once base64-encoded.
   app.use(
@@ -451,6 +456,7 @@ export function createApp(
     studentTuitionRouter(config),
   );
   app.use("/api/homework", authenticated, homeworkRouter);
+  app.use("/api/teacher-attendance", authenticated, teacherAttendanceRouter);
   app.use("/api/student/homework", authenticated, studentHomeworkRouter);
   app.use("/api/exams", authenticated, examsRouter);
   app.use("/api/student/exams", authenticated, studentExamsRouter);
