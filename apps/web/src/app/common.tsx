@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Eye, EyeOff, Layers, LoaderCircle, LockKeyhole } from "lucide-react";
-import type { Role, SessionView } from "@softlans/contracts";
+import type { Role, SessionView, UserView } from "@softlans/contracts";
 
 export const roleNames: Record<Role, string> = {
   super_admin: "Super administrator",
@@ -9,6 +9,12 @@ export const roleNames: Record<Role, string> = {
   teacher: "O‘qituvchi",
   student: "O‘quvchi",
 };
+/** A branch manager is an admin assigned to a branch; null for everyone else. */
+export const managedBranchId = (user: UserView) =>
+  user.role === "admin" ? (user.branchId ?? null) : null;
+/** Role label that tells branch managers apart from center administrators. */
+export const roleLabel = (user: UserView) =>
+  managedBranchId(user) ? "Filial menejeri" : roleNames[user.role];
 export function uzbekDate(value: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",

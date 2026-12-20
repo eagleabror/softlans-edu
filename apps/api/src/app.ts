@@ -401,7 +401,16 @@ export function createApp(
   app.use("/api/notifications", authenticated, notificationRouter(config));
   app.use("/api/onboarding", authenticated, onboardingRouter);
   // Center-wide cash and analytics are not branch-scoped: branch managers are refused.
-  app.use("/api/cash", authenticated, denyBranchManager, cashRouter);
+  app.use(
+    "/api/cash",
+    authenticated,
+    // Account names for a new payment receipt stay available to branch managers.
+    (req, res, next) =>
+      req.method === "GET" && req.path === "/draft-options"
+        ? next()
+        : denyBranchManager(req, res, next),
+    cashRouter,
+  );
   app.use("/api/management-reports", authenticated, managementRouter);
   app.use("/api/payroll", authenticated, payrollRouter);
   app.use("/api/saas", authenticated, paymentOwnerRouter(config), saasRouter);

@@ -44,7 +44,8 @@ import {
   Logo,
   Notice,
   Spinner,
-  roleNames,
+  managedBranchId,
+  roleLabel,
   routeFallback,
   useAuth,
 } from "./common";
@@ -160,6 +161,8 @@ export function Shell() {
   const canManage = ["business_owner", "admin"].includes(session.user.role);
   const isOwner = session.user.role === "business_owner";
   const hasTenant = Boolean(session.tenant);
+  // Branch managers do not see center-wide expenses, cash or analytics.
+  const centerFinance = canManage && !managedBranchId(session.user);
   // Groups only reorder destinations; each item keeps its role/tenant rule.
   const navGroups: NavGroup[] = [
     {
@@ -248,7 +251,7 @@ export function Shell() {
           to: "/expenses",
           label: "Xarajatlar",
           icon: <Receipt size={19} />,
-          show: canManage,
+          show: centerFinance,
         },
         {
           to: "/cash/accounts",
@@ -273,7 +276,7 @@ export function Shell() {
           label: "Moliyaviy hisobotlar",
           icon: <ChartColumn size={19} />,
           end: true,
-          show: canManage,
+          show: centerFinance,
         },
       ],
     },
@@ -466,7 +469,7 @@ export function Shell() {
             </span>
             <div>
               <strong>{session.user.name}</strong>
-              <span>{roleNames[session.user.role]}</span>
+              <span>{roleLabel(session.user)}</span>
             </div>
             <button
               className="icon-button"
@@ -533,7 +536,7 @@ export function Shell() {
           <Suspense fallback={routeFallback}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
-              {canManage &&
+              {centerFinance &&
                 ["/expenses", "/expenses/new", "/expenses/:id"].map((path) => (
                   <Route
                     key={path}
@@ -675,14 +678,16 @@ export function Shell() {
               )}
               {canManage && (
                 <>
-                  <Route
-                    path="/reports"
-                    element={
-                      <Suspense fallback={<p role="status">Yuklanmoqda…</p>}>
-                        <FinancialReports />
-                      </Suspense>
-                    }
-                  />
+                  {centerFinance && (
+                    <Route
+                      path="/reports"
+                      element={
+                        <Suspense fallback={<p role="status">Yuklanmoqda…</p>}>
+                          <FinancialReports />
+                        </Suspense>
+                      }
+                    />
+                  )}
                   <Route path="/debts" element={<Debts />} />
                   <Route path="/debts/overdue" element={<Debts overdue />} />
                   <Route path="/debts/groups" element={<Debts groups />} />

@@ -308,6 +308,7 @@ it("scopes team, branches and the dashboard and refuses center money", async () 
   expect(cash.status).toBe(403);
   expect(cash.body.error.code).toBe("BRANCH_SCOPE");
   expect((await get("/cash/expenses")).status).toBe(200);
+  expect((await get("/cash/draft-options", admin)).status).toBe(200);
   expect((await get("/analytics/overview", admin)).body.error?.code).toBe(
     "BRANCH_SCOPE",
   );
