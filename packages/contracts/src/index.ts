@@ -133,6 +133,8 @@ export interface StudentInput {
   birthDate?: string | null;
   enrollmentDate?: string;
   notes?: string;
+  /** Home branch; null = none. */
+  branchId?: string | null;
 }
 export interface StudentView extends StudentInput {
   id: string;

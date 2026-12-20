@@ -25,6 +25,7 @@ import {
   managedBranch,
   managedBranchInput,
   managedCondition,
+  managedStudentCondition,
 } from "../branches/branch-access.js";
 import type { Principal } from "../auth/security.js";
 import {
@@ -324,6 +325,7 @@ groupsRouter.get("/:id/billing-preview", manage, async (req, res) => {
     }).session(tx);
     const student = await Student.findOne({
       ...tenant,
+      ...(await managedStudentCondition(principal(req), tx)),
       _id: studentId,
       status: { $ne: "archived" },
     }).session(tx);
@@ -370,7 +372,12 @@ groupsRouter.post("/:id/members", manage, async (req, res) => {
     await lockBilling(tenant.tenantId, session);
     // Write the student too: concurrent archival must serialize with enrollment.
     const student = await Student.findOneAndUpdate(
-      { _id: studentId, ...tenant, status: { $ne: "archived" } },
+      {
+        _id: studentId,
+        ...tenant,
+        ...(await managedStudentCondition(principal(req), session)),
+        status: { $ne: "archived" },
+      },
       { $inc: { membershipRevision: 1 } },
       { session, returnDocument: "after" },
     );

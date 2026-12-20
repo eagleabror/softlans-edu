@@ -201,6 +201,8 @@ const studentSchema = new Schema(
       default: "active",
     },
     notes: { type: String, trim: true, maxlength: 2000 },
+    // Home branch; branch managers also see students enrolled in their groups.
+    branchId: branchRef,
     importId: { type: Schema.Types.ObjectId, immutable: true },
     membershipRevision: { type: Number, default: 0, select: false },
     createdBy: {
@@ -213,6 +215,7 @@ const studentSchema = new Schema(
   { timestamps: true, strict: "throw" },
 );
 studentSchema.index({ tenantId: 1, phone: 1 });
+studentSchema.index({ tenantId: 1, branchId: 1, status: 1 });
 studentSchema.index({ tenantId: 1, enrollmentDate: -1, _id: -1 });
 studentSchema.index({ tenantId: 1, status: 1, enrollmentDate: -1, _id: -1 });
 export const Student = mongoose.model("Student", studentSchema);

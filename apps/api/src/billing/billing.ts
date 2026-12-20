@@ -16,6 +16,11 @@ import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { AppError } from "../core/errors.js";
 import { lockBilling } from "./billing-lock.js";
 import {
+  denyBranchManager,
+  groupCondition,
+  managedGroupIds,
+} from "../branches/branch-access.js";
+import {
   billingMonth,
   money,
   reason,
@@ -183,7 +188,8 @@ billingRouter.get(
     res.json(result);
   },
 );
-billingRouter.post("/charges/preview", async (req, res) => {
+// Month-wide charge generation covers the whole center.
+billingRouter.post("/charges/preview", denyBranchManager, async (req, res) => {
   const input = z
     .object({
       month: billingMonth,
@@ -202,7 +208,7 @@ billingRouter.post("/charges/preview", async (req, res) => {
     ),
   );
 });
-billingRouter.post("/charges/generate", async (req, res) => {
+billingRouter.post("/charges/generate", denyBranchManager, async (req, res) => {
   const input = z
     .object({
       month: billingMonth,
@@ -222,6 +228,7 @@ billingRouter.post("/charges/generate", async (req, res) => {
 });
 async function filterFor(req: Request, q: z.infer<typeof listInput>) {
   const tenant = scope(req);
+  const groupIds = await managedGroupIds(principal(req));
   let studentId: unknown = q.studentId;
   if (q.search) {
     const tokens = q.search
@@ -240,7 +247,7 @@ async function filterFor(req: Request, q: z.infer<typeof listInput>) {
     ...tenant,
     ...(studentId ? { studentId } : {}),
     ...(q.month ? { billingMonth: q.month } : {}),
-    ...(q.groupId ? { groupId: q.groupId } : {}),
+    ...groupCondition(groupIds, q.groupId),
     ...(q.status === "cancelled"
       ? { cancelled: true }
       : q.status
@@ -299,7 +306,11 @@ billingRouter.get("/charges", async (req, res) => {
 });
 billingRouter.get("/charges/:id", async (req, res) => {
   const tenant = scope(req),
-    charge = await Charge.findOne({ ...tenant, _id: id(req.params.id) });
+    charge = await Charge.findOne({
+      ...tenant,
+      ...groupCondition(await managedGroupIds(principal(req))),
+      _id: id(req.params.id),
+    });
   if (!charge) throw missing();
   const adjustments = await ChargeAdjustment.find({
     ...tenant,
@@ -412,6 +423,7 @@ billingRouter.post("/payments", async (req, res) => {
       }
       const c = await Charge.findOne({
         ...tenant,
+        ...groupCondition(await managedGroupIds(actor, session)),
         _id: input.chargeId,
         cancelled: false,
       }).session(session);
@@ -591,17 +603,26 @@ billingRouter.get("/students/:id/history", async (req, res) =>
 export async function billingSummary(
   tenant: ReturnType<typeof scope>,
   month = currentBillingMonth(),
+  groupIds: mongoose.Types.ObjectId[] | null = null,
 ) {
   const { start, end } = monthBounds(month);
   return mongoose.connection.transaction(
     async (session) => {
       const charges = await Charge.find({
         ...tenant,
+        ...groupCondition(groupIds),
         billingMonth: month,
         cancelled: false,
       }).session(session);
+      // A branch summary counts payments made against its groups' charges.
+      const chargeIds = groupIds
+        ? await Charge.find({ ...tenant, ...groupCondition(groupIds) })
+            .session(session)
+            .distinct("_id")
+        : null;
       const payments = await Payment.find({
         ...tenant,
+        ...(chargeIds ? { chargeId: { $in: chargeIds } } : {}),
         paidAt: { $gte: start, $lt: end },
       }).session(session);
       const reversals = await PaymentReversal.find({
@@ -644,5 +665,11 @@ billingRouter.get("/summary", async (req, res) => {
     .object({ month: billingMonth.default(currentBillingMonth()) })
     .strict()
     .parse(req.query);
-  res.json(await billingSummary(scope(req), q.month));
+  res.json(
+    await billingSummary(
+      scope(req),
+      q.month,
+      await managedGroupIds(principal(req)),
+    ),
+  );
 });

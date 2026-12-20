@@ -12,6 +12,7 @@ import {
   StudentImportSession as Session,
 } from "./import-models.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
+import { managedBranch } from "../branches/branch-access.js";
 import { AppError } from "../core/errors.js";
 import {
   guessMapping,
@@ -459,6 +460,8 @@ studentImportsRouter.post("/:id/commit", async (req, res) => {
                   tenantId,
                   createdBy: actor.userId,
                   importId: log!._id,
+                  // A branch manager's imports belong to their branch.
+                  branchId: managedBranch(actor),
                 },
               ],
               { session },

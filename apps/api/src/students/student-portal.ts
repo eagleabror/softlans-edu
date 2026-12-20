@@ -38,6 +38,7 @@ import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { emailSchema, passwordSchema } from "../core/validation.js";
 import { lockBilling } from "../billing/billing-lock.js";
 import { AppError } from "../core/errors.js";
+import { managedStudentCondition } from "../branches/branch-access.js";
 
 const missing = () => new AppError(404, "NOT_FOUND", "O‘quvchi topilmadi.");
 const accountView = (
@@ -49,6 +50,21 @@ const accountView = (
 });
 export const studentAccountsRouter = Router();
 studentAccountsRouter.use(requireRoles("business_owner", "admin"));
+// Branch managers reach accounts only of the students they can see.
+studentAccountsRouter.use("/:id", async (req, _res, next) => {
+  const visible = await managedStudentCondition(principal(req));
+  if (
+    Object.keys(visible).length &&
+    mongoose.isObjectIdOrHexString(req.params.id) &&
+    !(await Student.exists({
+      ...tenantScope(principal(req)),
+      ...visible,
+      _id: req.params.id,
+    }))
+  )
+    throw missing();
+  next();
+});
 studentAccountsRouter.get("/:id/account", async (req, res) => {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) throw missing();
   const scope = tenantScope(principal(req));

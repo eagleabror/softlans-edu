@@ -6,6 +6,14 @@ import { Student, User, type StudentRecord } from "../core/models.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { AppError } from "../core/errors.js";
 import {
+  assertAssignableBranch,
+  branchCondition,
+  branchScopeDenied,
+  managedBranch,
+  managedBranchInput,
+  managedStudentCondition,
+} from "../branches/branch-access.js";
+import {
   studentCreateSchema,
   studentUpdateSchema,
   studentStatusSchema,
@@ -26,6 +34,7 @@ export function studentView(s: StudentRecord) {
     enrollmentDate: s.enrollmentDate.toISOString().slice(0, 10),
     status: s.status,
     notes: s.notes ?? "",
+    branchId: s.branchId?.toString() ?? null,
     createdBy: s.createdBy.toString(),
     createdAt: s.createdAt.toISOString(),
     updatedAt: s.updatedAt.toISOString(),
@@ -38,6 +47,8 @@ studentsRouter.use(requireRoles("business_owner", "admin"));
 studentsRouter.post("/", async (req, res) => {
   const input = studentCreateSchema.parse(req.body);
   const actor = principal(req);
+  input.branchId = managedBranchInput(actor, input.branchId);
+  await assertAssignableBranch(tenantScope(actor).tenantId, input.branchId);
   const student = await mongoose.connection.transaction(async (session) => {
     await lockBilling(tenantScope(actor).tenantId, session);
     await assertQuota(
@@ -63,9 +74,13 @@ studentsRouter.post("/", async (req, res) => {
 });
 studentsRouter.get("/", async (req, res) => {
   const q = studentListSchema.parse(req.query);
+  const visible = await managedStudentCondition(principal(req));
   const filter: mongoose.QueryFilter<StudentRecord> = {
     ...tenantScope(principal(req)),
     ...(q.status ? { status: q.status } : {}),
+    ...branchCondition(q.branchId),
+    // A branch manager's visibility is combined with the search below.
+    ...(Object.keys(visible).length ? { $and: [visible] } : {}),
   };
   if (q.search) {
     const tokens = normalizeName(q.search).split(" ");
@@ -107,6 +122,7 @@ studentsRouter.get("/:id", async (req, res) => {
   const student = await Student.findOne({
     _id: req.params.id,
     ...tenantScope(principal(req)),
+    ...(await managedStudentCondition(principal(req))),
   });
   if (!student) throw notFound();
   res.json({ student: studentView(student) });
@@ -118,12 +134,32 @@ for (const statusOnly of [false, true]) {
       const input = (
         statusOnly ? studentStatusSchema : studentUpdateSchema
       ).parse(req.body);
+      const actor = principal(req);
+      if ("branchId" in input && input.branchId !== undefined)
+        managedBranchInput(actor, input.branchId);
       const student = await mongoose.connection.transaction(async (session) => {
-        await lockBilling(tenantScope(principal(req)).tenantId, session);
+        await lockBilling(tenantScope(actor).tenantId, session);
         const current = await Student.findOne({
           _id: req.params.id,
-          ...tenantScope(principal(req)),
+          ...tenantScope(actor),
+          ...(await managedStudentCondition(actor, session)),
         }).session(session);
+        if (!current) throw notFound();
+        // Keeping the current branch is allowed even after it was archived.
+        if (
+          "branchId" in input &&
+          input.branchId !== undefined &&
+          (input.branchId ?? null) !== (current.branchId?.toString() ?? null)
+        ) {
+          // A branch manager may claim an unassigned student, not another branch's.
+          if (managedBranch(actor) && current.branchId)
+            throw branchScopeDenied();
+          await assertAssignableBranch(
+            tenantScope(actor).tenantId,
+            input.branchId,
+            session,
+          );
+        }
         await assertQuota(
           tenantScope(principal(req)).tenantId,
           "student",
@@ -163,9 +199,11 @@ for (const statusOnly of [false, true]) {
     },
   );
 }
-export async function studentStatistics(scope: {
-  tenantId: mongoose.Types.ObjectId;
-}) {
+export async function studentStatistics(
+  tenant: { tenantId: mongoose.Types.ObjectId },
+  visible: Record<string, unknown> = {},
+) {
+  const scope = { ...tenant, ...visible };
   const now = new Date();
   const since = new Date(now.getTime() - 30 * 86400000);
   const [total, active, paused, recent] = await Promise.all([
