@@ -36,6 +36,19 @@ export const teamSchema = z
     email: emailSchema,
     password: passwordSchema,
     role: z.enum(["admin", "teacher"]),
+    branchId: z
+      .string()
+      .regex(/^[a-f\d]{24}$/i)
+      .nullable()
+      .optional(),
+  })
+  .strict();
+export const teamBranchSchema = z
+  .object({
+    branchId: z
+      .string()
+      .regex(/^[a-f\d]{24}$/i)
+      .nullable(),
   })
   .strict();
 

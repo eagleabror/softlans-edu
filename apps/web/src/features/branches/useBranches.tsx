@@ -1,6 +1,13 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { BranchListView, BranchView } from "@softlans/contracts";
 import { api } from "../../api";
+import { AuthContext, managedBranchId } from "../../app/common";
+
+/** The signed-in branch manager's branch, or null (also outside a session). */
+export function useManagedBranch() {
+  const auth = useContext(AuthContext);
+  return auth ? managedBranchId(auth.session.user) : null;
+}
 
 /** Branches for selects and filters; only owners and admins may read them. */
 export function useBranches(enabled: boolean) {
@@ -31,13 +38,16 @@ export const branchName = (
 export function BranchOptions({
   branches,
   current,
+  allowNone = true,
 }: {
   branches: BranchView[];
   current?: string | null;
+  /** Branch managers must keep records in their branch. */
+  allowNone?: boolean;
 }) {
   return (
     <>
-      <option value="">Filialsiz</option>
+      {allowNone && <option value="">Filialsiz</option>}
       {branches
         .filter((b) => b.status === "active" || b.id === current)
         .map((b) => (

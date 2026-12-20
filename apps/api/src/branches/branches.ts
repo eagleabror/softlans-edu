@@ -21,7 +21,9 @@ import {
 } from "../billing/billing-validation.js";
 import { validPayments } from "../reports/analytics.js";
 import { objectId } from "../groups/group-validation.js";
+import { User } from "../core/models.js";
 import { Branch, type BranchDoc } from "./branch-models.js";
+import { managedBranch } from "./branch-access.js";
 
 const text = (max: number) =>
   z
@@ -74,9 +76,11 @@ branchesRouter.get("/", async (req, res) => {
     .object({ status: z.enum(["active", "archived"]).optional() })
     .strict()
     .parse(req.query);
+  const own = managedBranch(principal(req));
   const rows = await Branch.find({
     ...tenantScope(principal(req)),
     ...(q.status ? { status: q.status } : {}),
+    ...(own ? { _id: own } : {}),
   })
     .sort({ status: 1, name: 1, _id: 1 })
     .limit(500);
@@ -219,6 +223,17 @@ branchesRouter.get("/summary", async (req, res) => {
       status: "active",
       ...unassigned,
     });
+  // A branch manager sees only their own branch row.
+  const own = managedBranch(principal(req))?.toString();
+  if (own) {
+    const mine = rows.filter((r) => r.branchId === own);
+    res.json({
+      month,
+      rows: mine,
+      activeStudentsTotal: mine[0]?.activeStudents ?? 0,
+    } satisfies BranchSummaryView);
+    return;
+  }
   // A student in two branches is counted in each; the total counts them once.
   const students = new Set(members.map((m) => m.studentId.toString())).size;
   res.json({
@@ -247,19 +262,25 @@ branchesRouter.patch("/:id", owner, async (req, res) => {
   const b = await Branch.findOne({ ...scope, _id: id.data });
   if (!b) throw missing();
   if (input.status === "archived" && b.status !== "archived") {
-    const [groups, rooms] = await Promise.all([
+    const [groups, rooms, staff] = await Promise.all([
       Group.countDocuments({
         ...scope,
         branchId: b._id,
         status: { $ne: "archived" },
       }),
       Classroom.countDocuments({ ...scope, branchId: b._id, status: "active" }),
+      User.countDocuments({
+        ...scope,
+        branchId: b._id,
+        active: true,
+        role: { $in: ["admin", "teacher"] },
+      }),
     ]);
-    if (groups || rooms)
+    if (groups || rooms || staff)
       throw new AppError(
         409,
         "BRANCH_IN_USE",
-        `Filialda ${groups} ta faol guruh va ${rooms} ta faol xona bor. Avval ularni boshqa filialga o‘tkazing yoki arxivlang.`,
+        `Filialda ${groups} ta faol guruh, ${rooms} ta faol xona va ${staff} ta xodim bor. Avval ularni boshqa filialga o‘tkazing yoki arxivlang.`,
       );
   }
   b.set(input);

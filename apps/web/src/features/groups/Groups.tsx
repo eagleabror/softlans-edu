@@ -14,6 +14,7 @@ import {
   BranchOptions,
   branchName,
   useBranches,
+  useManagedBranch,
 } from "../branches/useBranches";
 const statuses = {
   active: "Faol",
@@ -82,6 +83,8 @@ export function GroupsList({ manage }: { manage: boolean }) {
     [page, setPage] = useState(1),
     [retry, setRetry] = useState(0);
   const branches = useBranches(manage);
+  // A branch manager's list is already limited to their branch.
+  const ownBranch = useManagedBranch();
   useEffect(() => {
     let active = true;
     setData(null);
@@ -143,7 +146,7 @@ export function GroupsList({ manage }: { manage: boolean }) {
               ))}
             </select>
           </label>
-          {branches.length > 0 && (
+          {branches.length > 0 && !ownBranch && (
             <label>
               Filial
               <select
@@ -310,12 +313,13 @@ export function GroupForm({
   onSaved?: () => void;
 }) {
   const { id } = useParams(),
-    navigate = useNavigate();
+    navigate = useNavigate(),
+    ownBranch = useManagedBranch();
   const [form, setForm] = useState<GroupInput>({
       name: "",
       courseName: "",
       teacherId: "",
-      branchId: null,
+      branchId: ownBranch,
       capacity: 20,
       monthlyFee: 0,
       billingPolicy: "first_partial_month",
@@ -493,6 +497,7 @@ export function GroupForm({
                     <BranchOptions
                       branches={branches}
                       current={initialBranch}
+                      allowNone={!ownBranch}
                     />
                   </select>
                 </label>

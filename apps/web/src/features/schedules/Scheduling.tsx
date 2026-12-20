@@ -12,6 +12,7 @@ import {
   BranchOptions,
   branchName,
   useBranches,
+  useManagedBranch,
 } from "../branches/useBranches";
 const days = [
   "Dushanba",
@@ -601,7 +602,8 @@ export function Classrooms() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [branchId, setBranchId] = useState("");
-  const branches = useBranches(true);
+  const branches = useBranches(true),
+    ownBranch = useManagedBranch();
   useEffect(() => {
     let active = true;
     setData(null);
@@ -698,9 +700,13 @@ export function Classrooms() {
               <select
                 className="plain-input"
                 name="branchId"
-                defaultValue={room?.branchId ?? ""}
+                defaultValue={room?.branchId ?? ownBranch ?? ""}
               >
-                <BranchOptions branches={branches} current={room?.branchId} />
+                <BranchOptions
+                  branches={branches}
+                  current={room?.branchId}
+                  allowNone={!ownBranch}
+                />
               </select>
             </label>
           )}
@@ -739,7 +745,7 @@ export function Classrooms() {
         </form>
       )}
       <section className="panel schedule-panel">
-        {branches.length > 0 && (
+        {branches.length > 0 && !ownBranch && (
           <label className="classroom-branch-filter">
             Filial
             <select

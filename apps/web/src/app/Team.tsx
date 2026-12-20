@@ -10,7 +10,19 @@ import {
 } from "lucide-react";
 import type { UserView } from "@softlans/contracts";
 import { api } from "../api";
-import { Notice, Password, Spinner, roleNames, useAuth } from "./common";
+import {
+  Notice,
+  Password,
+  Spinner,
+  managedBranchId,
+  roleLabel,
+  useAuth,
+} from "./common";
+import {
+  BranchOptions,
+  branchName,
+  useBranches,
+} from "../features/branches/useBranches";
 
 type TeamView = {
   users: UserView[];
@@ -26,6 +38,36 @@ export function Team() {
   const [version, setVersion] = useState(0);
   const [adding, setAdding] = useState(false);
   const [success, setSuccess] = useState("");
+  const [moving, setMoving] = useState("");
+  const branches = useBranches(true);
+  const owner = session.user.role === "business_owner";
+  const ownBranch = managedBranchId(session.user);
+  /** The owner moves an admin or teacher to a branch, or back to the center. */
+  async function moveToBranch(user: UserView, branchId: string | null) {
+    setMoving(user.id);
+    setError("");
+    setSuccess("");
+    try {
+      const { user: saved } = await api<{ user: UserView }>(
+        `/team/${user.id}/branch`,
+        { method: "PATCH", body: JSON.stringify({ branchId }) },
+      );
+      setData((d) =>
+        d
+          ? { ...d, users: d.users.map((u) => (u.id === saved.id ? saved : u)) }
+          : d,
+      );
+      setSuccess(
+        saved.branchId
+          ? `${saved.name} «${branchName(branches, saved.branchId)}» filialiga biriktirildi.`
+          : `${saved.name} butun markaz bo‘yicha ishlaydi.`,
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setMoving("");
+    }
+  }
   useEffect(() => {
     let active = true;
     setError("");
@@ -81,7 +123,11 @@ export function Team() {
             Jamoa a’zolari{" "}
             {data && <span className="count-tag">{data.total}</span>}
           </h2>
-          <span className="muted small">Faqat sizning markazingiz</span>
+          <span className="muted small">
+            {ownBranch
+              ? `Faqat «${branchName(branches, ownBranch)}» filiali`
+              : "Faqat sizning markazingiz"}
+          </span>
         </div>
         {!data && !error ? (
           <div className="loading-panel">
@@ -90,13 +136,19 @@ export function Team() {
         ) : (
           data && (
             <>
-              <div className="table-scroll">
+              <div
+                className="table-scroll"
+                role="region"
+                aria-label="Jamoa a’zolari jadvali"
+                tabIndex={0}
+              >
                 <table>
                   <thead>
                     <tr>
                       <th>FOYDALANUVCHI</th>
                       <th>EMAIL MANZILI</th>
                       <th>ROL</th>
+                      {branches.length > 0 && <th>FILIAL</th>}
                       <th>HISOB</th>
                     </tr>
                   </thead>
@@ -117,9 +169,36 @@ export function Team() {
                         <td>{user.email}</td>
                         <td>
                           <span className={`role-tag role-${user.role}`}>
-                            {roleNames[user.role]}
+                            {roleLabel(user)}
                           </span>
                         </td>
+                        {branches.length > 0 && (
+                          <td>
+                            {user.role === "business_owner" ? (
+                              <span className="muted small">Butun markaz</span>
+                            ) : owner ? (
+                              <select
+                                className="plain-input team-branch-select"
+                                aria-label={`${user.name}: filial`}
+                                value={user.branchId ?? ""}
+                                disabled={moving === user.id}
+                                onChange={(e) =>
+                                  void moveToBranch(
+                                    user,
+                                    e.target.value || null,
+                                  )
+                                }
+                              >
+                                <BranchOptions
+                                  branches={branches}
+                                  current={user.branchId}
+                                />
+                              </select>
+                            ) : (
+                              branchName(branches, user.branchId)
+                            )}
+                          </td>
+                        )}
                         <td>
                           <span className="muted small">Yaratilgan</span>
                         </td>
@@ -163,9 +242,11 @@ export function Team() {
       <div className="team-tip">
         <ShieldCheck size={20} />
         <p>
-          {session.user.role === "business_owner"
-            ? "Markaz egasi sifatida administrator va o‘qituvchi hisoblarini yarata olasiz."
-            : "Administrator sifatida o‘qituvchi hisoblarini yarata olasiz."}{" "}
+          {owner
+            ? "Markaz egasi sifatida administrator va o‘qituvchi hisoblarini yarata olasiz. Filialga biriktirilgan administrator filial menejeri bo‘ladi va faqat o‘z filialini boshqaradi."
+            : ownBranch
+              ? "Filial menejeri sifatida o‘z filialingiz uchun o‘qituvchi hisoblarini yarata olasiz."
+              : "Administrator sifatida o‘qituvchi hisoblarini yarata olasiz."}{" "}
           Har bir a’zo faqat o‘z markazining ma’lumotlariga kiradi.
         </p>
       </div>
@@ -196,6 +277,10 @@ export function AddMember({
   const { session } = useAuth();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const branches = useBranches(!teacherOnly);
+  const ownBranch = managedBranchId(session.user);
+  const chooseBranch =
+    session.user.role === "business_owner" && branches.length > 0;
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -206,7 +291,14 @@ export function AddMember({
     try {
       await api("/team", {
         method: "POST",
-        body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),
+        body: JSON.stringify(
+          (({ branchId, ...rest }) =>
+            branchId === undefined
+              ? rest
+              : { ...rest, branchId: branchId || null })(
+            Object.fromEntries(new FormData(e.currentTarget)),
+          ),
+        ),
       });
       onAdded();
     } catch (e) {
@@ -237,7 +329,9 @@ export function AddMember({
         </button>
       </div>
       <p className="muted small">
-        Yangi hisob sizning markazingizga biriktiriladi.
+        {ownBranch
+          ? `Yangi hisob «${branchName(branches, ownBranch)}» filialiga biriktiriladi.`
+          : "Yangi hisob sizning markazingizga biriktiriladi."}
       </p>
       <form className="auth-form" onSubmit={submit}>
         <label htmlFor="name">Ism va familiya</label>
@@ -272,6 +366,19 @@ export function AddMember({
             <option value="admin">Administrator</option>
           )}
         </select>
+        {chooseBranch && (
+          <>
+            <label htmlFor="member-branch">Filial</label>
+            <select
+              className="plain-input"
+              id="member-branch"
+              name="branchId"
+              defaultValue=""
+            >
+              <BranchOptions branches={branches} />
+            </select>
+          </>
+        )}
         <label htmlFor="password">Boshlang‘ich parol</label>
         <Password minLength={12} autoComplete="new-password" />
         <p className="muted small">

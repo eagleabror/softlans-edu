@@ -22,7 +22,11 @@ import { AppError } from "../core/errors.js";
 import {
   assertAssignableBranch,
   branchCondition,
+  managedBranch,
+  managedBranchInput,
+  managedCondition,
 } from "../branches/branch-access.js";
+import type { Principal } from "../auth/security.js";
 import {
   groupCreateSchema,
   groupUpdateSchema,
@@ -60,16 +64,20 @@ function scope(req: Parameters<typeof principal>[0]) {
   return {
     ...tenantScope(actor),
     ...(actor.role === "teacher" ? { teacherId: actor.userId } : {}),
+    ...managedCondition(actor),
   };
 }
-async function validateTeacher(
-  teacherId: string,
-  tenantId: mongoose.Types.ObjectId,
-) {
+/** Branch managers work with their branch teachers and shared (unassigned) ones. */
+function teacherBranch(actor: Principal) {
+  const branchId = managedBranch(actor);
+  return branchId ? { branchId: { $in: [branchId, null] } } : {};
+}
+async function validateTeacher(teacherId: string, actor: Principal) {
   if (
     !(await User.exists({
       _id: teacherId,
-      tenantId,
+      ...tenantScope(actor),
+      ...teacherBranch(actor),
       role: "teacher",
       active: true,
     }))
@@ -86,6 +94,7 @@ groupsRouter.get("/teachers", manage, async (req, res) => {
     .parse(req.query);
   const filter = {
     ...tenantScope(principal(req)),
+    ...teacherBranch(principal(req)),
     role: "teacher" as const,
     active: true,
     ...(q.search
@@ -115,9 +124,10 @@ groupsRouter.get("/teachers", manage, async (req, res) => {
 groupsRouter.get("/", async (req, res) => {
   const q = groupListSchema.parse(req.query);
   const filter: mongoose.QueryFilter<GroupRecord> = {
-    ...scope(req),
     ...(q.status ? { status: q.status } : {}),
     ...branchCondition(q.branchId),
+    // Applied last so a branch manager's own branch wins over the filter.
+    ...scope(req),
   };
   if (q.teacherId && principal(req).role !== "teacher")
     filter.teacherId = q.teacherId;
@@ -140,9 +150,11 @@ groupsRouter.get("/", async (req, res) => {
   });
 });
 groupsRouter.post("/", manage, async (req, res) => {
-  const input = groupCreateSchema.parse(req.body),
-    tenant = tenantScope(principal(req));
-  await validateTeacher(input.teacherId, tenant.tenantId);
+  const actor = principal(req),
+    input = groupCreateSchema.parse(req.body),
+    tenant = tenantScope(actor);
+  input.branchId = managedBranchInput(actor, input.branchId);
+  await validateTeacher(input.teacherId, actor);
   await assertAssignableBranch(tenant.tenantId, input.branchId);
   const group = await mongoose.connection.transaction(async (session) => {
     await assertQuota(
@@ -188,15 +200,19 @@ for (const mode of ["update", "archive", "teacher"] as const) {
         : mode === "teacher"
           ? z.object({ teacherId: objectId }).strict().parse(req.body)
           : groupUpdateSchema.parse(req.body);
-    const tenant = tenantScope(principal(req));
+    const actor = principal(req),
+      tenant = tenantScope(actor);
+    if ("branchId" in input) managedBranchInput(actor, input.branchId);
     if ("teacherId" in input && input.teacherId)
-      await validateTeacher(input.teacherId, tenant.tenantId);
+      await validateTeacher(input.teacherId, actor);
     const result = await mongoose.connection.transaction(async (session) => {
       await lockScheduling(tenant.tenantId, session);
       await lockBilling(tenant.tenantId, session);
-      const g = await Group.findOne({ _id: req.params.id, ...tenant }).session(
-        session,
-      );
+      const g = await Group.findOne({
+        _id: req.params.id,
+        ...tenant,
+        ...managedCondition(actor),
+      }).session(session);
       if (!g) throw missing();
       // Keeping the current branch is allowed even after it was archived.
       if (
@@ -302,6 +318,7 @@ groupsRouter.get("/:id/billing-preview", manage, async (req, res) => {
     await lockBilling(tenant.tenantId, tx);
     const g = await Group.findOne({
       ...tenant,
+      ...managedCondition(principal(req)),
       _id: req.params.id,
       status: { $ne: "archived" },
     }).session(tx);
@@ -371,6 +388,7 @@ groupsRouter.post("/:id/members", manage, async (req, res) => {
       {
         _id: req.params.id,
         ...tenant,
+        ...managedCondition(principal(req)),
         status: { $ne: "archived" },
         $expr: { $lt: ["$activeMemberCount", "$capacity"] },
       },
@@ -379,9 +397,11 @@ groupsRouter.post("/:id/members", manage, async (req, res) => {
     );
     if (!g) {
       if (
-        !(await Group.exists({ _id: req.params.id, ...tenant }).session(
-          session,
-        ))
+        !(await Group.exists({
+          _id: req.params.id,
+          ...tenant,
+          ...managedCondition(principal(req)),
+        }).session(session))
       )
         throw missing();
       throw conflict("Guruh arxivlangan yoki sig‘im to‘lgan.");
@@ -431,7 +451,12 @@ groupsRouter.post(
       );
       if (!m) throw missing();
       const g = await Group.findOneAndUpdate(
-        { _id: req.params.id, ...tenant, activeMemberCount: { $gt: 0 } },
+        {
+          _id: req.params.id,
+          ...tenant,
+          ...managedCondition(principal(req)),
+          activeMemberCount: { $gt: 0 },
+        },
         { $inc: { activeMemberCount: -1 } },
         { session },
       );
@@ -440,13 +465,22 @@ groupsRouter.post(
     res.status(204).end();
   },
 );
-export async function groupStatistics(tenant: {
-  tenantId: mongoose.Types.ObjectId;
-}) {
+export async function groupStatistics(
+  tenant: { tenantId: mongoose.Types.ObjectId },
+  branchId: mongoose.Types.ObjectId | null = null,
+) {
+  const branch = branchId ? { branchId } : {};
+  const groupIds = branchId
+    ? await Group.find({ ...tenant, ...branch }).distinct("_id")
+    : null;
   const [total, active, activeMemberships] = await Promise.all([
-    Group.countDocuments(tenant),
-    Group.countDocuments({ ...tenant, status: "active" }),
-    Membership.countDocuments({ ...tenant, status: "active" }),
+    Group.countDocuments({ ...tenant, ...branch }),
+    Group.countDocuments({ ...tenant, ...branch, status: "active" }),
+    Membership.countDocuments({
+      ...tenant,
+      status: "active",
+      ...(groupIds ? { groupId: { $in: groupIds } } : {}),
+    }),
   ]);
   return { total, active, activeMemberships };
 }
