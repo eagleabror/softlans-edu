@@ -17,6 +17,10 @@ import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { newLinkToken, hashToken, telegramConfigured } from "./telegram.js";
 import { AppError } from "../core/errors.js";
 import { enqueueNotification } from "./notifications.js";
+import {
+  managedStudentCondition,
+  managedStudentIds,
+} from "../branches/branch-access.js";
 const id = z.string().regex(/^[a-f\d]{24}$/i);
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const settingsInput = z
@@ -47,6 +51,11 @@ export const settingsInput = z
   })
   .strict();
 const missing = () => new AppError(404, "NOT_FOUND", "Ma’lumot topilmadi.");
+/** Branch managers reach only the guardians and messages of their students. */
+async function studentLimit(req: Express.Request) {
+  const ids = await managedStudentIds(principal(req));
+  return ids ? { studentId: { $in: ids } } : {};
+}
 export function notificationRouter(config: Config) {
   const r = Router();
   // Admins have explicit link/history permission in this policy; owner-only settings and sends.
@@ -111,7 +120,13 @@ export function notificationRouter(config: Config) {
   });
   r.get("/guardians", async (req, res) => {
     const { studentId } = z.object({ studentId: id }).strict().parse(req.query);
-    if (!(await Student.exists({ ...scope(req), _id: studentId })))
+    if (
+      !(await Student.exists({
+        ...scope(req),
+        ...(await managedStudentCondition(principal(req))),
+        _id: studentId,
+      }))
+    )
       throw missing();
     const guardians = await GuardianLink.find({ ...scope(req), studentId })
       .sort({ createdAt: -1 })
@@ -203,6 +218,7 @@ export function notificationRouter(config: Config) {
     z.object({}).strict().parse(req.body);
     const g = await GuardianLink.findOne({
       ...scope(req),
+      ...(await studentLimit(req)),
       _id: id.parse(req.params.id),
     });
     if (!g) throw missing();
@@ -235,9 +251,15 @@ export function notificationRouter(config: Config) {
       .strict()
       .refine((v) => Object.keys(v).length > 0)
       .parse(req.body);
+    const limit = await studentLimit(req);
+    const guardianId = id.parse(req.params.id);
+    if (
+      !(await GuardianLink.exists({ ...scope(req), ...limit, _id: guardianId }))
+    )
+      throw missing();
     await audit(req, "guardian_preferences_restricted");
     const result = await GuardianLink.updateOne(
-      { ...scope(req), _id: id.parse(req.params.id) },
+      { ...scope(req), ...limit, _id: guardianId },
       { $set: input, $inc: { revision: 1 } },
     );
     if (!result.matchedCount) throw missing();
@@ -251,6 +273,7 @@ export function notificationRouter(config: Config) {
         .parse(req.query);
       const filter: ModelFilter<typeof NotificationJob> = {
         ...scope(req),
+        ...(await studentLimit(req)),
         kind: { $in: ["debt", "attendance", "lesson", "test"] },
         ...(failed ? { status: "failed" } : {}),
       };
@@ -274,6 +297,7 @@ export function notificationRouter(config: Config) {
       {
         $match: {
           ...scope(req),
+          ...(await studentLimit(req)),
           kind: { $in: ["debt", "attendance", "lesson", "test"] },
         },
       },

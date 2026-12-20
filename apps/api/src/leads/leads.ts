@@ -9,6 +9,15 @@ import { Group } from "../groups/group-models.js";
 import { Schedule } from "../schedules/schedule-models.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { AppError } from "../core/errors.js";
+import {
+  assertAssignableBranch,
+  branchCondition,
+  managedBranch,
+  managedBranchInput,
+  managedCondition,
+  managedStaffCondition,
+  managedStudentCondition,
+} from "../branches/branch-access.js";
 import { lockScheduling } from "../schedules/schedule-lock.js";
 import { lockBilling } from "../billing/billing-lock.js";
 import {
@@ -34,20 +43,33 @@ const missing = () => new AppError(404, "NOT_FOUND", "Ma’lumot topilmadi.");
 const conflict = (message: string) =>
   new AppError(409, "CRM_CONFLICT", message);
 const scope = (req: Request) => tenantScope(principal(req));
+/** Branch managers handle only their branch leads; others the whole center. */
+const leadScope = (req: Request) => ({
+  ...scope(req),
+  ...managedCondition(principal(req)),
+});
+/**
+ * Trials and follow-ups carry no branch: a branch manager reaches those of
+ * their branch leads. Empty for everyone else.
+ */
+async function leadIdCondition(req: Request, session?: ClientSession) {
+  if (!managedBranch(principal(req))) return {};
+  const ids = await Lead.find(leadScope(req))
+    .session(session ?? null)
+    .distinct("_id");
+  return { leadId: { $in: ids } };
+}
 const id = (v: unknown) => objectId.parse(v);
 export function view(row: { toObject: () => Record<string, unknown> }) {
   const { _id, tenantId, __v, phoneKey, ...data } = row.toObject();
   return { id: String(_id), ...data };
 }
-async function staff(
-  tenant: ReturnType<typeof scope>,
-  staffId: unknown,
-  session?: ClientSession,
-) {
+async function staff(req: Request, staffId: unknown, session?: ClientSession) {
   if (!staffId) return;
   if (
     !(await User.exists({
-      ...tenant,
+      ...scope(req),
+      ...managedStaffCondition(principal(req)),
       _id: staffId,
       active: true,
       role: { $in: ["business_owner", "admin"] },
@@ -61,7 +83,7 @@ async function activeLead(
   session: ClientSession,
 ) {
   const row = await Lead.findOne({
-    ...scope(req),
+    ...leadScope(req),
     _id: id(leadId),
     archivedAt: null,
   }).session(session);
@@ -93,6 +115,7 @@ leadsRouter.use(requireRoles("business_owner", "admin"));
 leadsRouter.get("/staff", async (req, res) => {
   const users = await User.find({
     ...scope(req),
+    ...managedStaffCondition(principal(req)),
     active: true,
     role: { $in: ["business_owner", "admin"] },
   })
@@ -102,10 +125,19 @@ leadsRouter.get("/staff", async (req, res) => {
 });
 leadsRouter.get("/resources", async (req, res) => {
   const [groups, teachers] = await Promise.all([
-    Group.find({ ...scope(req), status: "active" })
+    Group.find({
+      ...scope(req),
+      ...managedCondition(principal(req)),
+      status: "active",
+    })
       .sort({ name: 1 })
       .limit(100),
-    User.find({ ...scope(req), role: "teacher", active: true })
+    User.find({
+      ...scope(req),
+      ...managedStaffCondition(principal(req)),
+      role: "teacher",
+      active: true,
+    })
       .sort({ name: 1 })
       .limit(100),
   ]);
@@ -115,12 +147,14 @@ leadsRouter.get("/resources", async (req, res) => {
   });
 });
 leadsRouter.get("/statistics", async (req, res) =>
-  res.json(await leadStatistics(scope(req))),
+  res.json(await leadStatistics(scope(req), managedBranch(principal(req)))),
 );
 leadsRouter.get("/", async (req, res) => {
   const q = leadList.parse(req.query);
   const filter: mongoose.QueryFilter<unknown> = {
     ...scope(req),
+    ...branchCondition(q.branchId),
+    ...managedCondition(principal(req)),
     archivedAt: q.archived === "true" ? { $ne: null } : null,
     ...(q.status ? { status: q.status } : {}),
     ...(q.source ? { source: q.source } : {}),
@@ -152,9 +186,11 @@ leadsRouter.get("/", async (req, res) => {
 });
 leadsRouter.post("/", async (req, res) => {
   const input = leadCreate.parse(req.body);
+  const branchId = managedBranchInput(principal(req), input.branchId);
   const row = await mongoose.connection.transaction(async (session) => {
     await lockBilling(scope(req).tenantId, session);
-    await staff(scope(req), input.assignedTo, session);
+    await assertAssignableBranch(scope(req).tenantId, branchId, session);
+    await staff(req, input.assignedTo, session);
     const [row] = await Lead.create(
       // Type-only: Mongoose 9 create() types omit null, but an explicit null
       // (unassigned lead) is still stored as before.
@@ -162,6 +198,7 @@ leadsRouter.post("/", async (req, res) => {
         {
           ...input,
           assignedTo: input.assignedTo as string | undefined,
+          branchId: branchId ?? null,
           ...scope(req),
           createdBy: principal(req).userId,
         },
@@ -174,20 +211,25 @@ leadsRouter.post("/", async (req, res) => {
   res.status(201).json({ lead: view(row) });
 });
 leadsRouter.get("/:id/duplicates", async (req, res) => {
-  const lead = await Lead.findOne({ ...scope(req), _id: id(req.params.id) });
+  const lead = await Lead.findOne({
+    ...leadScope(req),
+    _id: id(req.params.id),
+  });
   if (!lead) throw missing();
   const key = phoneKey(lead.phone);
   const [leads, students] = key
     ? await Promise.all([
         Lead.find({
-          ...scope(req),
+          ...leadScope(req),
           _id: { $ne: lead._id },
           phoneKey: key,
         }).limit(20),
-        Student.find({
-          ...scope(req),
-          $or: [{ phone: key }, { phone: "+" + key }],
-        }).limit(20),
+        managedStudentCondition(principal(req)).then((visible) =>
+          Student.find({
+            ...scope(req),
+            $and: [visible, { $or: [{ phone: key }, { phone: "+" + key }] }],
+          }).limit(20),
+        ),
       ])
     : [[], []];
   res.json({
@@ -204,7 +246,7 @@ leadsRouter.get("/:id/duplicates", async (req, res) => {
 leadsRouter.get("/:id/history", async (req, res) => {
   const q = z.object(paging).strict().parse(req.query);
   const filter = { ...scope(req), leadId: id(req.params.id) };
-  if (!(await Lead.exists({ ...scope(req), _id: filter.leadId })))
+  if (!(await Lead.exists({ ...leadScope(req), _id: filter.leadId })))
     throw missing();
   res.json({
     items: (
@@ -220,7 +262,7 @@ leadsRouter.get("/:id/history", async (req, res) => {
   });
 });
 leadsRouter.get("/:id", async (req, res) => {
-  const row = await Lead.findOne({ ...scope(req), _id: id(req.params.id) });
+  const row = await Lead.findOne({ ...leadScope(req), _id: id(req.params.id) });
   if (!row) throw missing();
   res.json({ lead: view(row) });
 });
@@ -246,8 +288,15 @@ for (const action of ["edit", "status", "archive", "assign"] as const) {
           throw conflict(
             "Konvertatsiya qilingan leadni o‘zgartirib bo‘lmaydi.",
           );
-        if ("assignedTo" in input)
-          await staff(scope(req), input.assignedTo, session);
+        if ("assignedTo" in input) await staff(req, input.assignedTo, session);
+        if ("branchId" in input) {
+          input.branchId = managedBranchInput(principal(req), input.branchId);
+          await assertAssignableBranch(
+            scope(req).tenantId,
+            input.branchId,
+            session,
+          );
+        }
         if ("status" in input) {
           if (!transitions[row.status].includes(input.status))
             throw conflict("Bu status o‘tishiga ruxsat yo‘q.");
@@ -293,6 +342,7 @@ leadsRouter.post("/:id/convert", async (req, res) => {
     if (input.existingStudentId) {
       student = await Student.findOne({
         ...scope(req),
+        ...(await managedStudentCondition(principal(req), session)),
         _id: input.existingStudentId,
         status: { $ne: "archived" },
       }).session(session);
@@ -310,8 +360,23 @@ leadsRouter.post("/:id/convert", async (req, res) => {
         throw conflict(
           "Bu telefondagi o‘quvchi mavjud. Dublikatni tekshirib, mavjud o‘quvchi bilan bog‘lang.",
         );
+      // The new student joins the lead's branch unless another is chosen.
+      const branchId = managedBranchInput(
+        principal(req),
+        data.branchId === undefined
+          ? (lead.branchId?.toString() ?? null)
+          : data.branchId,
+      );
+      await assertAssignableBranch(scope(req).tenantId, branchId, session);
       [student] = await Student.create(
-        [{ ...data, ...scope(req), createdBy: principal(req).userId }],
+        [
+          {
+            ...data,
+            branchId: branchId ?? null,
+            ...scope(req),
+            createdBy: principal(req).userId,
+          },
+        ],
         { session },
       );
     }
@@ -348,9 +413,17 @@ for (const isTrial of [true, false]) {
     const today = localDate();
     const start = new Date(today + "T00:00:00+05:00");
     const end = new Date(start.getTime() + 86400000);
+    const leads = await leadIdCondition(req);
     const filter = {
       ...scope(req),
-      ...(q.leadId ? { leadId: q.leadId } : {}),
+      ...(q.leadId || leads.leadId
+        ? {
+            $and: [
+              ...(q.leadId ? [{ leadId: q.leadId }] : []),
+              ...(leads.leadId ? [leads] : []),
+            ],
+          }
+        : {}),
       ...(q.assignedTo
         ? { [isTrial ? "teacherId" : "assignedTo"]: q.assignedTo }
         : {}),
@@ -394,14 +467,16 @@ for (const isTrial of [true, false]) {
 }
 async function checkTrial(
   input: z.infer<typeof trialInput>,
-  tenant: ReturnType<typeof scope>,
+  req: Request,
   session: ClientSession,
   exclude?: string,
 ) {
+  const tenant = scope(req);
   if (
     input.groupId &&
     !(await Group.exists({
       ...tenant,
+      ...managedCondition(principal(req)),
       _id: input.groupId,
       status: "active",
     }).session(session))
@@ -411,6 +486,7 @@ async function checkTrial(
     input.teacherId &&
     !(await User.exists({
       ...tenant,
+      ...managedStaffCondition(principal(req)),
       _id: input.teacherId,
       role: "teacher",
       active: true,
@@ -478,6 +554,7 @@ for (const create of [true, false]) {
       if (input.groupId && !input.teacherId) {
         const group = await Group.findOne({
           ...scope(req),
+          ...managedCondition(principal(req)),
           _id: input.groupId,
         }).session(session);
         if (!group) throw missing();
@@ -494,7 +571,7 @@ for (const create of [true, false]) {
             leadId: input.leadId,
           }).session(session);
       if (!row) throw missing();
-      await checkTrial(input, scope(req), session, create ? undefined : row.id);
+      await checkTrial(input, req, session, create ? undefined : row.id);
       row.set(input);
       await row.save({ session });
       await audit(
@@ -515,7 +592,7 @@ followUpsRouter.post("/", async (req, res) => {
   const row = await mongoose.connection.transaction(async (session) => {
     await lockBilling(scope(req).tenantId, session);
     await activeLead(req, input.leadId, session);
-    await staff(scope(req), input.assignedTo, session);
+    await staff(req, input.assignedTo, session);
     const [row] = await FollowUp.create(
       [{ ...input, ...scope(req), createdBy: principal(req).userId }],
       { session },
@@ -534,6 +611,7 @@ followUpsRouter.patch("/:id", async (req, res) => {
     await lockBilling(scope(req).tenantId, session);
     const row = await FollowUp.findOne({
       ...scope(req),
+      ...(await leadIdCondition(req, session)),
       _id: id(req.params.id),
       status: "pending",
     }).session(session);
@@ -545,9 +623,15 @@ followUpsRouter.patch("/:id", async (req, res) => {
   });
   res.json({ followUp: view(row) });
 });
-export async function leadStatistics(tenant: {
-  tenantId: mongoose.Types.ObjectId;
-}) {
+export async function leadStatistics(
+  scope: { tenantId: mongoose.Types.ObjectId },
+  branchId: mongoose.Types.ObjectId | null = null,
+) {
+  // A branch manager's figures count only their branch leads.
+  const tenant = branchId ? { ...scope, branchId } : scope;
+  const related = branchId
+    ? { ...scope, leadId: { $in: await Lead.find(tenant).distinct("_id") } }
+    : scope;
   const today = localDate();
   const since = new Date(today + "T00:00:00+05:00");
   const until = new Date(since.getTime() + 86400000);
@@ -570,12 +654,12 @@ export async function leadStatistics(tenant: {
       createdAt: { $gte: month, $lte: new Date() },
     }),
     TrialLesson.countDocuments({
-      ...tenant,
+      ...related,
       trialDate: today,
       result: { $ne: "cancelled" },
     }),
     FollowUp.countDocuments({
-      ...tenant,
+      ...related,
       status: "pending",
       dueAt: { $lt: new Date() },
     }),

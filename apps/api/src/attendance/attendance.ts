@@ -25,6 +25,7 @@ import {
   occursBetween,
 } from "../schedules/schedule-time.js";
 import { AppError } from "../core/errors.js";
+import { managedBranch, managedCondition } from "../branches/branch-access.js";
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
 const missing = () => new AppError(404, "NOT_FOUND", "Dars topilmadi.");
 const conflict = () =>
@@ -69,9 +70,13 @@ const saveInput = z
   );
 export const attendanceRouter = Router();
 attendanceRouter.use(requireRoles("business_owner", "admin", "teacher"));
+/** Teachers and branch managers only reach the groups they are scoped to. */
+const groupLimited = (actor: Principal) =>
+  actor.role === "teacher" || managedBranch(actor) !== null;
 async function authorizedGroups(actor: Principal, tx?: ClientSession) {
   return Group.find({
     ...tenantScope(actor),
+    ...managedCondition(actor),
     ...(actor.role === "teacher" ? { teacherId: actor.userId } : {}),
   })
     .session(tx ?? null)
@@ -79,6 +84,10 @@ async function authorizedGroups(actor: Principal, tx?: ClientSession) {
 }
 async function sessionFilter(actor: Principal, tx?: ClientSession) {
   const tenant = tenantScope(actor);
+  if (managedBranch(actor)) {
+    const groups = await authorizedGroups(actor, tx);
+    return { ...tenant, groupId: { $in: groups.map((g) => g._id) } };
+  }
   if (actor.role !== "teacher") return tenant;
   const groups = await authorizedGroups(actor, tx);
   const schedules = await Schedule.find({
@@ -178,9 +187,9 @@ async function list(req: Request, overrides: object = {}) {
     ...(q.groupId ? { groupId: q.groupId } : {}),
     ...(q.studentId ? { roster: q.studentId } : {}),
   };
-  // Do not allow the group filter to override teacher authorization.
+  // Do not allow the group filter to override teacher or branch authorization.
   if (
-    actor.role === "teacher" &&
+    groupLimited(actor) &&
     q.groupId &&
     !(await authorizedGroups(actor)).some((g) => g.id === q.groupId)
   )
@@ -353,9 +362,10 @@ attendanceRouter.patch(
       })
       .strict()
       .parse(req.body);
-    const s = await locked(principal(req), async (tx) => {
+    const actor = principal(req);
+    const s = await locked(actor, async (tx) => {
       const s = await LessonSession.findOne({
-        ...tenantScope(principal(req)),
+        ...(await sessionFilter(actor, tx)),
         _id: objectId.parse(req.params.id),
       }).session(tx);
       if (!s) throw missing();
@@ -388,7 +398,7 @@ export async function attendanceSummary(
     async (tx) => {
       const filter = await sessionFilter(actor, tx);
       if (
-        actor.role === "teacher" &&
+        groupLimited(actor) &&
         groupId &&
         !(await authorizedGroups(actor, tx)).some((g) => g.id === groupId)
       )

@@ -2,11 +2,16 @@ import type mongoose from "mongoose";
 import { AppError } from "../core/errors.js";
 import { tenantScope, type Principal } from "../auth/security.js";
 import { Group, Membership } from "./group-models.js";
+import { managedCondition } from "../branches/branch-access.js";
 
-/** Owners and admins see every group of the center; teachers only their own. */
+/**
+ * Owners and center admins see every group of the center, branch managers
+ * their branch groups, teachers only their own.
+ */
 export function groupScope(actor: Principal) {
   return {
     ...tenantScope(actor),
+    ...managedCondition(actor),
     ...(actor.role === "teacher" ? { teacherId: actor.userId } : {}),
   };
 }

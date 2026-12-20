@@ -550,6 +550,8 @@ export function createApp(
           scheduling,
           financial,
           debts,
+          leads: await leadStatistics(scope, branchId),
+          attendance: await attendanceSummary(actor),
           joinedAt: actor.user.createdAt.toISOString(),
         });
         return;

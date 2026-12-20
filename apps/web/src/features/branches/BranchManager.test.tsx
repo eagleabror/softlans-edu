@@ -8,6 +8,8 @@ import { Classrooms } from "../schedules/Scheduling";
 import { Team } from "../../app/Team";
 import { StudentForm, StudentsList } from "../students/Students";
 import { Billing } from "../billing/Billing";
+import { LeadForm, LeadsList } from "../leads/Leads";
+import { CertificateList } from "../certificates/Certificates";
 import { AuthContext } from "../../app/common";
 import { api } from "../../api";
 vi.mock("../../api", async (importOriginal) => ({
@@ -316,4 +318,106 @@ it("hides center-wide charge generation from a branch manager", async () => {
   expect(mocked).not.toHaveBeenCalledWith(
     expect.stringContaining("/billing/automation"),
   );
+});
+
+const prospect = {
+  id: "c".repeat(24),
+  fullName: "Lola Karimova",
+  phone: "",
+  interestedCourse: "Ingliz tili",
+  source: "instagram",
+  status: "new",
+  branchId: chilonzor.id,
+};
+it("shows leads' branches to the owner and filters by branch", async () => {
+  mocked.mockImplementation(async (path) =>
+    path === "/branches"
+      ? { branches: [chilonzor, yunusobod] }
+      : path === "/leads/staff"
+        ? { staff: [] }
+        : { items: [prospect], total: 1 },
+  );
+  const user = userEvent.setup();
+  withSession("business_owner", <LeadsList />);
+  await screen.findByRole("cell", { name: "Chilonzor" });
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Filial" }),
+    yunusobod.id,
+  );
+  await waitFor(() =>
+    expect(mocked).toHaveBeenCalledWith(
+      expect.stringContaining(`branchId=${yunusobod.id}`),
+    ),
+  );
+});
+
+it("lets the owner pick a new lead's branch", async () => {
+  mocked.mockImplementation(async (path, init) =>
+    path === "/branches"
+      ? { branches: [chilonzor, yunusobod] }
+      : path === "/leads" && init?.method === "POST"
+        ? { lead: prospect }
+        : { staff: [] },
+  );
+  const user = userEvent.setup();
+  withSession("business_owner", <LeadForm />);
+  await user.selectOptions(
+    await screen.findByRole("combobox", { name: "Filial" }),
+    yunusobod.id,
+  );
+  await user.type(screen.getByLabelText("To‘liq ism"), "Lola Karimova");
+  await user.type(screen.getByLabelText("Qiziqayotgan kurs"), "Ingliz tili");
+  await user.click(screen.getByRole("button", { name: "Saqlash" }));
+  await waitFor(() =>
+    expect(body("/leads", "POST")).toMatchObject({ branchId: yunusobod.id }),
+  );
+});
+
+it("leaves a branch manager's leads to their branch", async () => {
+  mocked.mockImplementation(async (path, init) =>
+    path === "/leads" && init?.method === "POST"
+      ? { lead: prospect }
+      : path === "/leads/staff"
+        ? { staff: [] }
+        : { items: [prospect], total: 1 },
+  );
+  const user = userEvent.setup();
+  const list = withSession("admin", <LeadsList />, chilonzor.id);
+  await screen.findByRole("link", { name: "Lola Karimova" });
+  expect(screen.queryByLabelText("Filial")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("columnheader", { name: "Filial" }),
+  ).not.toBeInTheDocument();
+  expect(mocked).not.toHaveBeenCalledWith("/branches");
+  list.unmount();
+  withSession("admin", <LeadForm />, chilonzor.id);
+  await user.type(await screen.findByLabelText("To‘liq ism"), "Lola Karimova");
+  await user.type(screen.getByLabelText("Qiziqayotgan kurs"), "Ingliz tili");
+  expect(screen.queryByLabelText("Filial")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Saqlash" }));
+  await waitFor(() =>
+    expect(body("/leads", "POST")).not.toHaveProperty("branchId"),
+  );
+});
+
+it("keeps the certificate logo with the owner", async () => {
+  mocked.mockImplementation(async (path) =>
+    path === "/certificates/branding"
+      ? { logoUrl: null }
+      : { certificates: [], total: 0, page: 1, pageSize: 20 },
+  );
+  const manager = withSession("admin", <CertificateList />, chilonzor.id);
+  await waitFor(() =>
+    expect(mocked).toHaveBeenCalledWith(
+      expect.stringContaining("/certificates?"),
+    ),
+  );
+  expect(
+    screen.queryByRole("heading", { name: "Sertifikatdagi logo" }),
+  ).not.toBeInTheDocument();
+  manager.unmount();
+  withSession("business_owner", <CertificateList />);
+  expect(
+    await screen.findByRole("heading", { name: "Sertifikatdagi logo" }),
+  ).toBeVisible();
 });
