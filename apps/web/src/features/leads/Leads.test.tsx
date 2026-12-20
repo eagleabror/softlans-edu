@@ -80,10 +80,12 @@ it("shows recoverable error then an empty state", async () => {
     vi.fn((url: string) =>
       url.includes("staff")
         ? response({ staff: [] })
-        : failed
-          ? ((failed = false),
-            response({ error: { message: "Sinov xatosi" } }, 500))
-          : response({ items: [], total: 0 }),
+        : url.includes("/branches")
+          ? response({ branches: [] })
+          : failed
+            ? ((failed = false),
+              response({ error: { message: "Sinov xatosi" } }, 500))
+            : response({ items: [], total: 0 }),
     ),
   );
   renderPage("/leads");

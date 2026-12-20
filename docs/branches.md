@@ -73,4 +73,16 @@ Filial menejeri:
 - bosh sahifada o‘z filiali o‘quvchilari, tushumi va qarzini ko‘radi;
 - oylik hisob yaratish va avtomatik hisob sozlamalari faqat markaz bo‘yicha (`403`).
 
-Lidlar, davomat, uy vazifalari va imtihonlar hozircha markaz bo‘yicha umumiy.
+## O‘quv jarayoni, lidlar va bildirishnomalar filial bo‘yicha
+
+Filial menejeri:
+
+- davomatda faqat o‘z filiali guruhlarining darslarini ko‘radi va belgilaydi, darsni bekor qiladi. Boshqa filial guruhi yoki darsi `404` qaytaradi;
+- uy vazifalari, baholar jurnali va imtihonlarni faqat o‘z filiali guruhlari uchun yaratadi va ko‘radi;
+- sertifikatlarni faqat o‘zi ko‘ra oladigan o‘quvchilarga beradi va ko‘radi, imtihon bo‘yicha sertifikatni faqat o‘z filiali imtihonidan beradi. Sertifikatdagi logo butun markazniki: uni faqat markaz egasi yoki markaz administratori o‘zgartiradi (`403 BRANCH_SCOPE`);
+- faqat o‘z filiali lidlarini, ularning sinov darslari va qayta aloqa vazifalarini ko‘radi. Yangi lid avtomatik o‘z filialiga tushadi, lidni boshqa filialga o‘tkaza olmaydi. Sinov darsiga o‘z filiali guruhi va o‘z filiali yoki umumiy o‘qituvchini, mas’ul sifatida o‘z filiali yoki umumiy xodimni tanlaydi. Lid statistikasi ham faqat o‘z filiali bo‘yicha;
+- ota-onalar Telegram ulanishlari va xabarlar tarixini faqat o‘zi ko‘ra oladigan o‘quvchilar bo‘yicha ko‘radi.
+
+Lidning filiali (`branchId`, `null` = filialsiz) markaz egasi tomonidan lid formasida tanlanadi. Ro‘yxatda "Filial" ustuni va `?branchId=<id>|none` filtri bor. Filialsiz lidlarni menejer ko‘rmaydi. Liddan yaratilgan o‘quvchi lidning filialiga tushadi.
+
+Bosh sahifada menejer o‘z filiali davomati va lid ko‘rsatkichlarini ham ko‘radi.

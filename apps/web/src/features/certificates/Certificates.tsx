@@ -23,6 +23,7 @@ import {
   type GroupOption,
 } from "../learning/shared";
 import { CertificateSheet } from "./CertificateSheet";
+import { useManagedBranch } from "../branches/useBranches";
 import "./Certificates.css";
 
 const statuses = { issued: "Amalda", revoked: "Bekor qilingan" };
@@ -468,6 +469,8 @@ function BrandingPanel() {
 
 export function CertificateList() {
   const navigate = useNavigate();
+  // The center logo is the owner's; branch managers only issue certificates.
+  const branchManager = Boolean(useManagedBranch());
   const [mode, setMode] = useState<"" | "manual" | "exam">(""),
     [status, setStatus] = useState(""),
     [page, setPage] = useState(1);
@@ -509,7 +512,7 @@ export function CertificateList() {
       {mode === "exam" && (
         <FromExamForm onCancel={() => setMode("")} onIssued={list.reload} />
       )}
-      <BrandingPanel />
+      {!branchManager && <BrandingPanel />}
       <div className="panel homework-filters">
         <label htmlFor="certificate-filter-status" className="homework-field">
           Holat

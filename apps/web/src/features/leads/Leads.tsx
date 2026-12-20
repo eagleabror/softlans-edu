@@ -2,6 +2,12 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import type { LeadStatistics } from "@softlans/contracts";
 import { api, HttpError } from "../../api";
+import {
+  BranchOptions,
+  branchName,
+  useBranches,
+  useManagedBranch,
+} from "../branches/useBranches";
 export const labels: Record<string, string> = {
   new: "Yangi murojaat",
   contacted: "Bog‘lanildi",
@@ -41,6 +47,7 @@ type Lead = {
   nextFollowUpAt?: string;
   archivedAt?: string;
   convertedStudentId?: string;
+  branchId?: string | null;
 };
 type Choice = { id: string; name: string };
 type Trial = {
@@ -231,6 +238,11 @@ export function LeadsList({ pipeline = false }: { pipeline?: boolean }) {
   const [archived, setArchived] = useState(false);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("desc");
+  const [branch, setBranch] = useState("");
+  // Branch managers only see their branch leads: no branch filter or column.
+  const branchManager = Boolean(useManagedBranch());
+  const branches = useBranches(!branchManager);
+  const showBranches = !branchManager && branches.length > 0;
   const params = new URLSearchParams({
     page: String(page),
     search,
@@ -240,6 +252,7 @@ export function LeadsList({ pipeline = false }: { pipeline?: boolean }) {
   if (status) params.set("status", status);
   if (source) params.set("source", source);
   if (assigned) params.set("assignedTo", assigned);
+  if (branch) params.set("branchId", branch);
   const list = useData<List<Lead>>("/leads?" + params);
   const staff = useData<{ staff: Choice[] }>("/leads/staff");
   const filter = (set: (v: string) => void) => (v: string) => {
@@ -291,6 +304,20 @@ export function LeadsList({ pipeline = false }: { pipeline?: boolean }) {
           onChange={filter(setAssigned)}
           staff={staff.data?.staff ?? []}
         />
+        {showBranches && (
+          <label>
+            Filial
+            <select
+              className="plain-input"
+              value={branch}
+              onChange={(e) => filter(setBranch)(e.target.value)}
+            >
+              <option value="">Barchasi</option>
+              <option value="none">Filialsiz</option>
+              <BranchOptions branches={branches} allowNone={false} />
+            </select>
+          </label>
+        )}
         <label>
           Tartib
           <select
@@ -371,6 +398,7 @@ export function LeadsList({ pipeline = false }: { pipeline?: boolean }) {
                       "Status",
                       "Manba",
                       "Mas’ul",
+                      ...(showBranches ? ["Filial"] : []),
                     ].map((t) => (
                       <th scope="col" key={t}>
                         {t}
@@ -394,6 +422,9 @@ export function LeadsList({ pipeline = false }: { pipeline?: boolean }) {
                         {staff.data?.staff.find((s) => s.id === i.assignedTo)
                           ?.name || "—"}
                       </td>
+                      {showBranches && (
+                        <td>{branchName(branches, i.branchId)}</td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -416,6 +447,7 @@ const emptyLead = {
   assignedTo: "",
   notes: "",
   nextFollowUpAt: "",
+  branchId: "",
 };
 export function LeadForm({ edit = false }: { edit?: boolean }) {
   const { id } = useParams();
@@ -427,6 +459,9 @@ export function LeadForm({ edit = false }: { edit?: boolean }) {
   const [fields, setFields] = useState<Record<string, string[]>>({});
   const [retry, setRetry] = useState(0);
   const staff = useData<{ staff: Choice[] }>("/leads/staff");
+  // Branch managers' leads always stay in their branch (set by the server).
+  const branchManager = Boolean(useManagedBranch());
+  const branches = useBranches(!branchManager);
   useEffect(() => {
     let live = true;
     if (edit)
@@ -437,6 +472,7 @@ export function LeadForm({ edit = false }: { edit?: boolean }) {
             ...emptyLead,
             ...l,
             assignedTo: l.assignedTo ?? "",
+            branchId: l.branchId ?? "",
             nextFollowUpAt: l.nextFollowUpAt ? toLocal(l.nextFollowUpAt) : "",
           });
           setLoaded(true);
@@ -459,6 +495,8 @@ export function LeadForm({ edit = false }: { edit?: boolean }) {
         Object.keys(emptyLead).map((k) => [k, form[k as keyof typeof form]]),
       );
       payload.assignedTo = form.assignedTo || null;
+      if (branchManager || !branches.length) delete payload.branchId;
+      else payload.branchId = form.branchId || null;
       payload.nextFollowUpAt = form.nextFollowUpAt
         ? new Date(form.nextFollowUpAt + ":00+05:00").toISOString()
         : null;
@@ -548,6 +586,19 @@ export function LeadForm({ edit = false }: { edit?: boolean }) {
             onChange={(v) => setForm({ ...form, assignedTo: v })}
             staff={staff.data?.staff ?? []}
           />
+          {!branchManager && branches.length > 0 && (
+            <label>
+              Filial
+              <select
+                id="lead-branchId"
+                className="plain-input"
+                value={form.branchId}
+                onChange={(e) => setForm({ ...form, branchId: e.target.value })}
+              >
+                <BranchOptions branches={branches} current={form.branchId} />
+              </select>
+            </label>
+          )}
           {field(
             "nextFollowUpAt",
             "Keyingi bog‘lanish (Toshkent)",
@@ -602,6 +653,8 @@ const actionLabels: Record<string, string> = {
 export function LeadDetail() {
   const { id } = useParams();
   const lead = useData<{ lead: Lead }>(`/leads/${id}`);
+  const branchManager = Boolean(useManagedBranch());
+  const branches = useBranches(!branchManager);
   const [page, setPage] = useState(1);
   const history = useData<List<History>>(`/leads/${id}/history?page=${page}`);
   const dup = useData<{
@@ -670,6 +723,9 @@ export function LeadDetail() {
                 ["Ota-ona telefoni", l.parentPhone],
                 ["Kurs", l.interestedCourse],
                 ["Manba", sourceLabels[l.source]],
+                ...(!branchManager && branches.length
+                  ? [["Filial", branchName(branches, l.branchId)]]
+                  : []),
                 ["Izoh", l.notes],
                 [
                   "Keyingi bog‘lanish",
