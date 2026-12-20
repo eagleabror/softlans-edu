@@ -55,6 +55,7 @@ import {
 import { analyticsRouter } from "./reports/analytics.js";
 import { debtsRouter, debtSummary } from "./billing/debts.js";
 import { billingRouter, billingSummary } from "./billing/billing.js";
+import { landingLeadsRouter } from "./public/landing-leads.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -228,6 +229,13 @@ export function createApp(
   app.use(express.json({ limit: "16kb", strict: true }));
   app.use(cookieParser());
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+  app.use(
+    "/api/public/landing-leads",
+    landingLeadsRouter({
+      webhookUrl: config.LANDING_LEADS_WEBHOOK_URL,
+      rateLimit: limiter(5, 15 * 60_000),
+    }),
+  );
   app.get("/api/ready", async (_req, res) => {
     const ready = !lifecycle.stopping && (await databaseReady());
     res.status(ready ? 200 : 503).json({ ready });

@@ -158,6 +158,7 @@ provisions application accounts.
 | `NODE_VERSION` | `22`, selecting Render's current Node 22 release (app requires 22.12+). |
 | `DEMO_MODE` | `true` for the public demo. Defaults to `false` when absent. |
 | `PUBLIC_REGISTRATION_ENABLED` | `false` for the public demo. If omitted, defaults to `false` when demo mode is on and `true` otherwise. An explicit `true` reopens signup even in demo mode. |
+| `LANDING_LEADS_WEBHOOK_URL` | Optional. HTTPS `script.google.com/macros/s/…/exec` URL of the Google Apps Script web app that appends landing-page leads to a sheet. Non-secret, but keep it out of code. When unset, the landing form answers 503 and asks visitors to use Telegram or phone. |
 
 Boolean flags accept only literal lowercase `true` or `false`; ambiguous values
 fail startup. Keep both flags set in Render so registration remains closed even
