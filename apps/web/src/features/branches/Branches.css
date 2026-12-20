@@ -1,0 +1,40 @@
+.branches-module {
+  display: grid;
+  gap: var(--space-6);
+}
+.branches-module td {
+  color: var(--color-content);
+}
+.branches-module td.numeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.branch-form h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.branch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.branch-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.branch-filters label {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 200px;
+}
+.branch-filters p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+@media (min-width: 1200px) {
+  .branch-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
