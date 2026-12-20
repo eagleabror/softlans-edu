@@ -3445,3 +3445,17 @@ td {
 .student-account-panel .plain-input {
   border-color: var(--color-muted);
 }
+.classroom-branch-filter {
+  display: grid;
+  gap: 8px;
+  max-width: 280px;
+  margin-bottom: 16px;
+}
+/* The legacy table text colour is below WCAG AA contrast on white. */
+.group-panel td {
+  color: var(--color-content);
+}
+.group-panel td a {
+  color: var(--color-brand);
+  font-weight: 600;
+}

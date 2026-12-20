@@ -8,6 +8,11 @@ import type {
   SchedulesView,
 } from "@softlans/contracts";
 import { api } from "../../api";
+import {
+  BranchOptions,
+  branchName,
+  useBranches,
+} from "../branches/useBranches";
 const days = [
   "Dushanba",
   "Seshanba",
@@ -594,12 +599,16 @@ export function Classrooms() {
     [version, setVersion] = useState(0),
     [editing, setEditing] = useState<ClassroomView | "new" | null>(null),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [branchId, setBranchId] = useState("");
+  const branches = useBranches(true);
   useEffect(() => {
     let active = true;
     setData(null);
     setError("");
-    api<ClassroomsView>(`/classrooms?page=${page}`)
+    api<ClassroomsView>(
+      `/classrooms?page=${page}${branchId ? `&branchId=${branchId}` : ""}`,
+    )
       .then((d) => {
         if (active) setData(d);
       })
@@ -609,7 +618,7 @@ export function Classrooms() {
     return () => {
       active = false;
     };
-  }, [page, version]);
+  }, [page, version, branchId]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!editing) return;
@@ -624,6 +633,7 @@ export function Classrooms() {
           body: JSON.stringify({
             ...f,
             capacity: f.capacity ? Number(f.capacity) : null,
+            ...("branchId" in f ? { branchId: f.branchId || null } : {}),
           }),
         },
       );
@@ -682,6 +692,18 @@ export function Classrooms() {
               defaultValue={room?.capacity ?? ""}
             />
           </label>
+          {(branches.length > 0 || room?.branchId) && (
+            <label>
+              Filial
+              <select
+                className="plain-input"
+                name="branchId"
+                defaultValue={room?.branchId ?? ""}
+              >
+                <BranchOptions branches={branches} current={room?.branchId} />
+              </select>
+            </label>
+          )}
           <label>
             Tavsif
             <textarea
@@ -717,6 +739,27 @@ export function Classrooms() {
         </form>
       )}
       <section className="panel schedule-panel">
+        {branches.length > 0 && (
+          <label className="classroom-branch-filter">
+            Filial
+            <select
+              className="plain-input"
+              value={branchId}
+              onChange={(e) => {
+                setBranchId(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Barcha filiallar</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+              <option value="none">Filialsiz</option>
+            </select>
+          </label>
+        )}
         {!data && !error && <p role="status">Xonalar yuklanmoqda…</p>}
         {data?.classrooms.length === 0 && (
           <p className="empty-state">Xonalar hali qo‘shilmagan.</p>
@@ -728,6 +771,8 @@ export function Classrooms() {
               <span>
                 {r.status === "active" ? "Faol" : "Nofaol"} · Sig‘im:{" "}
                 {r.capacity ?? "—"}
+                {branches.length > 0 &&
+                  ` · ${branchName(branches, r.branchId)}`}
               </span>
               <p>{r.description}</p>
               <button

@@ -10,6 +10,11 @@ import type {
 } from "@softlans/contracts";
 import { ScheduleList } from "../schedules/Scheduling";
 import { api, HttpError } from "../../api";
+import {
+  BranchOptions,
+  branchName,
+  useBranches,
+} from "../branches/useBranches";
 const statuses = {
   active: "Faol",
   paused: "To‘xtatilgan",
@@ -73,8 +78,10 @@ export function GroupsList({ manage }: { manage: boolean }) {
     [error, setError] = useState(""),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState(""),
+    [branchId, setBranchId] = useState(""),
     [page, setPage] = useState(1),
     [retry, setRetry] = useState(0);
+  const branches = useBranches(manage);
   useEffect(() => {
     let active = true;
     setData(null);
@@ -83,6 +90,7 @@ export function GroupsList({ manage }: { manage: boolean }) {
       search,
       page: String(page),
       ...(status ? { status } : {}),
+      ...(branchId ? { branchId } : {}),
     });
     api<GroupsView>(`/groups?${q}`)
       .then((d) => {
@@ -94,7 +102,7 @@ export function GroupsList({ manage }: { manage: boolean }) {
     return () => {
       active = false;
     };
-  }, [search, status, page, retry]);
+  }, [search, status, branchId, page, retry]);
   return (
     <>
       <Heading title="Guruhlar" />
@@ -135,6 +143,27 @@ export function GroupsList({ manage }: { manage: boolean }) {
               ))}
             </select>
           </label>
+          {branches.length > 0 && (
+            <label>
+              Filial
+              <select
+                className="plain-input"
+                value={branchId}
+                onChange={(e) => {
+                  setBranchId(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Barcha filiallar</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+                <option value="none">Filialsiz</option>
+              </select>
+            </label>
+          )}
         </div>
         <Notice error={error} />
         {error && (
@@ -150,6 +179,7 @@ export function GroupsList({ manage }: { manage: boolean }) {
                 <thead>
                   <tr>
                     <th>Guruh / Kurs</th>
+                    {branches.length > 0 && <th>Filial</th>}
                     <th>Sig‘im</th>
                     <th>Oylik to‘lov</th>
                     <th>Holat</th>
@@ -162,6 +192,9 @@ export function GroupsList({ manage }: { manage: boolean }) {
                         <Link to={`/groups/${g.id}`}>{g.name}</Link>
                         <p className="muted small">{g.courseName}</p>
                       </td>
+                      {branches.length > 0 && (
+                        <td>{branchName(branches, g.branchId)}</td>
+                      )}
                       <td>
                         {g.activeMemberCount} / {g.capacity}
                       </td>
@@ -282,6 +315,7 @@ export function GroupForm({
       name: "",
       courseName: "",
       teacherId: "",
+      branchId: null,
       capacity: 20,
       monthlyFee: 0,
       billingPolicy: "first_partial_month",
@@ -292,7 +326,9 @@ export function GroupForm({
     }),
     [loading, setLoading] = useState(edit),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [initialBranch, setInitialBranch] = useState<string | null>(null);
+  const branches = useBranches(true);
   useEffect(() => {
     if (!edit) return;
     let active = true;
@@ -303,6 +339,7 @@ export function GroupForm({
             name: g.name,
             courseName: g.courseName,
             teacherId: g.teacherId,
+            branchId: g.branchId,
             capacity: g.capacity,
             monthlyFee: g.monthlyFee,
             billingPolicy: g.billingPolicy ?? "first_partial_month",
@@ -311,6 +348,7 @@ export function GroupForm({
             startDate: g.startDate,
             description: g.description,
           });
+          setInitialBranch(g.branchId);
           setLoading(false);
         }
       })
@@ -442,6 +480,23 @@ export function GroupForm({
                   }
                 />
               </label>
+              {(branches.length > 0 || form.branchId) && (
+                <label>
+                  Filial
+                  <select
+                    className="plain-input"
+                    value={form.branchId ?? ""}
+                    onChange={(e) =>
+                      setForm({ ...form, branchId: e.target.value || null })
+                    }
+                  >
+                    <BranchOptions
+                      branches={branches}
+                      current={initialBranch}
+                    />
+                  </select>
+                </label>
+              )}
               <label>
                 Holat
                 <select

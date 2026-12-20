@@ -9,7 +9,10 @@ export function useBranches(enabled: boolean) {
     if (!enabled) return;
     let active = true;
     api<BranchListView>("/branches")
-      .then((d) => active && setBranches(d.branches))
+      .then(
+        (d) =>
+          active && setBranches(Array.isArray(d?.branches) ? d.branches : []),
+      )
       // A missing list only hides the branch controls; the page still works.
       .catch(() => active && setBranches([]));
     return () => {
