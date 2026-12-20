@@ -1227,7 +1227,8 @@ th {
 td {
   border-bottom: 1px solid #ebe9f2;
   padding: 17px 22px;
-  color: #8178a2;
+  /* Muted table text kept at WCAG AA contrast on white (was #8178a2, 4.08:1). */
+  color: #6b628f;
   font-size: 13px;
 }
 .table-name {

@@ -52,7 +52,7 @@ export function Dashboard() {
     };
   }, [retry]);
   const owner = ["business_owner", "admin"].includes(session.user.role);
-  // Branch managers get branch figures only, without center-wide money.
+  // Branch managers get their branch figures; center-wide analytics stay hidden.
   const centerWide = owner && !managedBranchId(session.user);
   const platform = session.user.role === "super_admin";
   const date = uzbekDate(new Date());
@@ -83,14 +83,12 @@ export function Dashboard() {
         </div>
       ) : (
         <div className="stats-grid dashboard-primary-stats">
-          {(!owner || centerWide) && (
-            <Stat
-              title="Faol o‘quvchilar"
-              value={data.students?.active}
-              icon={<GraduationCap size={24} />}
-              note="Ta’limni davom ettirayotganlar"
-            />
-          )}
+          <Stat
+            title="Faol o‘quvchilar"
+            value={data.students?.active}
+            icon={<GraduationCap size={24} />}
+            note="Ta’limni davom ettirayotganlar"
+          />
           <Stat
             title="Faol guruhlar"
             value={data.groups?.active}
@@ -103,7 +101,7 @@ export function Dashboard() {
             icon={<BookOpen size={24} />}
             note="Asia/Tashkent · bugun"
           />
-          {centerWide && (
+          {owner && (
             <Stat
               title="Oylik tushum"
               value={
@@ -122,7 +120,7 @@ export function Dashboard() {
       <Suspense fallback={null}>
         {data && (
           <DashboardAnalytics
-            financial={owner && !!data.financial}
+            financial={centerWide && !!data.financial}
             attendance={data.attendance}
           />
         )}

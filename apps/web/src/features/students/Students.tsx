@@ -9,6 +9,12 @@ import type {
   StudentView,
 } from "@softlans/contracts";
 import { api, HttpError } from "../../api";
+import {
+  BranchOptions,
+  branchName,
+  useBranches,
+  useManagedBranch,
+} from "../branches/useBranches";
 
 const statuses: Record<StudentStatus, string> = {
   active: "Faol",
@@ -47,8 +53,12 @@ export function StudentsList() {
   const [term, setTerm] = useState("");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("desc");
+  const [branchId, setBranchId] = useState("");
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
+  const branches = useBranches(true);
+  // A branch manager's list is already limited to their branch.
+  const ownBranch = useManagedBranch();
   useEffect(() => {
     let active = true;
     setData(null);
@@ -58,6 +68,7 @@ export function StudentsList() {
       search: term,
       sort,
       ...(status ? { status } : {}),
+      ...(branchId ? { branchId } : {}),
     });
     api<StudentsView>(`/students?${query}`)
       .then((d) => {
@@ -69,7 +80,7 @@ export function StudentsList() {
     return () => {
       active = false;
     };
-  }, [page, term, status, sort, retry]);
+  }, [page, term, status, sort, branchId, retry]);
   return (
     <>
       <div className="page-heading">
@@ -142,6 +153,27 @@ export function StudentsList() {
               <option value="asc">Avval eskilari</option>
             </select>
           </label>
+          {branches.length > 0 && !ownBranch && (
+            <label>
+              Filial
+              <select
+                className="plain-input"
+                value={branchId}
+                onChange={(e) => {
+                  setBranchId(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Barcha filiallar</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+                <option value="none">Filialsiz</option>
+              </select>
+            </label>
+          )}
         </form>
         {error ? (
           <div className="empty-state">
@@ -164,6 +196,7 @@ export function StudentsList() {
                       <th>O‘quvchi</th>
                       <th>Telefon</th>
                       <th>Qabul sanasi</th>
+                      {branches.length > 0 && <th>Filial</th>}
                       <th>Holati</th>
                       <th>Amal</th>
                     </tr>
@@ -180,6 +213,11 @@ export function StudentsList() {
                         </td>
                         <td>{s.phone || "—"}</td>
                         <td>{date(s.enrollmentDate)}</td>
+                        {branches.length > 0 && (
+                          <td>
+                            {branchName(branches, s.branchId, "Boshqa filial")}
+                          </td>
+                        )}
                         <td>
                           <span className={`status-pill student-${s.status}`}>
                             {statuses[s.status]}
@@ -202,12 +240,12 @@ export function StudentsList() {
               <div className="empty-state">
                 <GraduationCap size={32} />
                 <h2>
-                  {term || status
+                  {term || status || branchId
                     ? "O‘quvchilar topilmadi"
                     : "Hali o‘quvchilar yo‘q"}
                 </h2>
                 <p>
-                  {term || status
+                  {term || status || branchId
                     ? "Qidiruv yoki holat filtrini o‘zgartiring."
                     : "Birinchi o‘quvchini qo‘shib, ishni boshlang."}
                 </p>
@@ -252,6 +290,7 @@ export function StudentDetail() {
   const [message, setMessage] = useState(location.state?.message ?? "");
   const [confirm, setConfirm] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const branches = useBranches(true);
   useEffect(() => {
     let active = true;
     setStudent(null);
@@ -333,6 +372,14 @@ export function StudentDetail() {
               student.birthDate ? date(student.birthDate) : "",
             ],
             ["Qabul sanasi", date(student.enrollmentDate)],
+            ...(branches.length > 0
+              ? [
+                  [
+                    "Filial",
+                    branchName(branches, student.branchId, "Boshqa filial"),
+                  ],
+                ]
+              : []),
             ["Izoh", student.notes],
           ].map(([label, value]) => (
             <div className="info-row" key={label}>
@@ -439,6 +486,8 @@ export function StudentForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const branches = useBranches(true);
+  const ownBranch = useManagedBranch();
   useEffect(() => {
     if (!edit) return;
     let active = true;
@@ -471,6 +520,7 @@ export function StudentForm({
       new FormData(form),
     ) as unknown as StudentInput;
     values.birthDate = values.birthDate || null;
+    if ("branchId" in values) values.branchId = values.branchId || null;
     try {
       const result = await api<{ student: StudentView }>(
         edit ? `/students/${id}` : "/students",
@@ -564,6 +614,31 @@ export function StudentForm({
                 </div>
               ))}
             </div>
+            {/* Rendered once branches load, so the default option exists. */}
+            {branches.length > 0 &&
+              // Another branch's student keeps their home branch.
+              !(
+                ownBranch &&
+                student?.branchId &&
+                student.branchId !== ownBranch
+              ) && (
+                <>
+                  <label htmlFor="student-branch">Filial</label>
+                  <select
+                    className="plain-input"
+                    id="student-branch"
+                    name="branchId"
+                    key={branches.length}
+                    defaultValue={student?.branchId ?? ownBranch ?? ""}
+                  >
+                    <BranchOptions
+                      branches={branches}
+                      current={student?.branchId}
+                      allowNone={!ownBranch}
+                    />
+                  </select>
+                </>
+              )}
             <label htmlFor="student-notes">Izoh</label>
             <textarea
               className="plain-input"

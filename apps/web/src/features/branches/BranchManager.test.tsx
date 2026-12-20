@@ -6,6 +6,8 @@ import type { Role, SessionView, UserView } from "@softlans/contracts";
 import { GroupForm, GroupsList } from "../groups/Groups";
 import { Classrooms } from "../schedules/Scheduling";
 import { Team } from "../../app/Team";
+import { StudentForm, StudentsList } from "../students/Students";
+import { Billing } from "../billing/Billing";
 import { AuthContext } from "../../app/common";
 import { api } from "../../api";
 vi.mock("../../api", async (importOriginal) => ({
@@ -216,4 +218,102 @@ it("shows a branch manager only their branch team", async () => {
     ),
   ).toBeInTheDocument();
   expect(within(dialog).queryByLabelText("Filial")).not.toBeInTheDocument();
+});
+
+const pupil = {
+  id: "s1",
+  firstName: "Ali",
+  lastName: "Valiyev",
+  phone: "",
+  parentName: "",
+  parentPhone: "",
+  birthDate: null,
+  enrollmentDate: "2026-09-01",
+  status: "active",
+  notes: "",
+  branchId: chilonzor.id,
+  createdBy: "u1",
+  createdAt: "",
+  updatedAt: "",
+};
+
+it("shows students' branches and fixes a manager's new student to theirs", async () => {
+  mocked.mockImplementation(async (path, init) => {
+    if (path === "/branches") return { branches: [chilonzor] };
+    if (path === "/students" && init?.method === "POST")
+      return { student: pupil };
+    return { students: [pupil], total: 1, page: 1, pageSize: 20 };
+  });
+  const user = userEvent.setup();
+  const list = withSession("admin", <StudentsList />, chilonzor.id);
+  expect(await screen.findByRole("cell", { name: "Chilonzor" })).toBeVisible();
+  expect(
+    screen.queryByRole("combobox", { name: "Filial" }),
+  ).not.toBeInTheDocument();
+  list.unmount();
+
+  withSession("admin", <StudentForm onSaved={vi.fn()} />, chilonzor.id);
+  const select = await screen.findByLabelText("Filial");
+  expect(select).toHaveValue(chilonzor.id);
+  expect(
+    within(select).queryByRole("option", { name: "Filialsiz" }),
+  ).not.toBeInTheDocument();
+  await user.type(screen.getByLabelText("Ism *"), "Ali");
+  await user.type(screen.getByLabelText("Familiya *"), "Valiyev");
+  await user.click(screen.getByRole("button", { name: "Saqlash" }));
+  await waitFor(() =>
+    expect(body("/students", "POST")).toMatchObject({ branchId: chilonzor.id }),
+  );
+});
+
+it("lets the owner filter students by branch", async () => {
+  mocked.mockImplementation(async (path) =>
+    path === "/branches"
+      ? { branches: [chilonzor, yunusobod] }
+      : { students: [pupil], total: 1, page: 1, pageSize: 20 },
+  );
+  const user = userEvent.setup();
+  withSession("business_owner", <StudentsList />);
+  await screen.findByRole("cell", { name: "Chilonzor" });
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Filial" }),
+    "none",
+  );
+  await waitFor(() =>
+    expect(mocked).toHaveBeenCalledWith(
+      expect.stringContaining("branchId=none"),
+    ),
+  );
+});
+
+it("hides center-wide charge generation from a branch manager", async () => {
+  mocked.mockImplementation(async (path) =>
+    String(path).startsWith("/billing/summary")
+      ? {
+          month: "2026-12",
+          timezone: "Asia/Tashkent",
+          billedAmount: 0,
+          receivedAmount: 0,
+          outstandingAmount: 0,
+          paymentCount: 0,
+        }
+      : {
+          charges: [],
+          payments: [],
+          groups: [],
+          total: 0,
+          page: 1,
+          pageSize: 20,
+        },
+  );
+  withSession("admin", <Billing owner={false} />, chilonzor.id);
+  expect(
+    await screen.findByRole("heading", { name: "To‘lovlar" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Oylik hisob yaratish" }),
+  ).not.toBeInTheDocument();
+  expect(mocked).not.toHaveBeenCalledWith(
+    expect.stringContaining("/billing/automation"),
+  );
 });

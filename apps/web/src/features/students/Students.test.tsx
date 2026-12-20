@@ -67,14 +67,15 @@ it("lists students and sends server pagination, search and filters", async () =>
   );
 });
 it("shows loading, a recoverable error and an empty state", async () => {
-  const fetcher = vi
-    .fn()
-    .mockImplementationOnce(() =>
-      response({ error: { message: "Sinov xatosi" } }, 500),
-    )
-    .mockImplementation(() =>
-      response({ students: [], total: 0, page: 1, pageSize: 20 }),
-    );
+  // Only the first student list request fails; the branch list is separate.
+  let failed = false;
+  const fetcher = vi.fn((url: string) => {
+    if (!failed && String(url).includes("/students")) {
+      failed = true;
+      return response({ error: { message: "Sinov xatosi" } }, 500);
+    }
+    return response({ students: [], total: 0, page: 1, pageSize: 20 });
+  });
   vi.stubGlobal("fetch", fetcher);
   renderPage("/students");
   expect(await screen.findByRole("alert")).toHaveTextContent("Sinov xatosi");

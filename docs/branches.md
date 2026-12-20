@@ -53,9 +53,24 @@ Filial menejeri:
 - guruhga o‘z filiali yoki umumiy o‘qituvchilarni biriktiradi;
 - "Jamoa" sahifasida o‘z filiali xodimlarini ko‘radi va faqat o‘z filiali uchun o‘qituvchi qo‘shadi;
 - filiallar hisobotida faqat o‘z filiali qatorini ko‘radi;
-- bosh sahifada o‘z filiali ko‘rsatkichlarini ko‘radi (guruhlar, darslar, xonalar, xodimlar). Markaz tushumi u yerda ko‘rinmaydi;
+- bosh sahifada o‘z filiali ko‘rsatkichlarini ko‘radi (guruhlar, darslar, xonalar, xodimlar, o‘quvchilar, tushum va qarz). Butun markaz tushumi u yerda ko‘rinmaydi;
 - markaz kassasi, xarajatlari va moliyaviy tahlillariga kira olmaydi (`403 BRANCH_SCOPE`). Yangi to‘lovda kassa hisobini tanlash ochiq qoladi.
 
-O‘quvchilar, to‘lovlar, qarzdorlar, lidlar, davomat, uy vazifalari va imtihonlar hozircha markaz bo‘yicha umumiy. Ularni filial bo‘yicha cheklash keyingi bosqich.
-
 Faol xodimi bor filialni arxivlab bo‘lmaydi (`409 BRANCH_IN_USE`).
+
+## O‘quvchilar va to‘lovlar filial bo‘yicha
+
+Har bir o‘quvchining **uy filiali** bor (`branchId`, `null` = filialsiz). Markaz egasi uni o‘quvchi formasidagi "Filial" maydonida tanlaydi, ro‘yxatda "Filial" ustuni va `?branchId=<id>|none` filtri bor.
+
+Filial menejeri:
+
+- uy filiali o‘z filiali bo‘lgan yoki o‘z filiali guruhida o‘qiyotgan o‘quvchilarni ko‘radi. Boshqa filial guruhida ham o‘qiyotgan o‘quvchining uy filiali "Boshqa filial" deb ko‘rinadi va uni boshqa filialga o‘tkaza olmaydi (`403 BRANCH_SCOPE`);
+- yaratgan va Excel’dan import qilgan o‘quvchilari avtomatik o‘z filialiga tushadi;
+- filialsiz o‘quvchilarni ko‘rmaydi: markaz egasi ularni filialga biriktirgach ko‘rinadi;
+- guruhga faqat o‘zi ko‘ra oladigan o‘quvchini qo‘shadi;
+- "To‘lovlar" sahifasida faqat o‘z filiali guruhlarining hisoblari va to‘lovlarini ko‘radi, to‘lovni faqat ularga qabul qiladi. Boshqa filial hisobi `404` qaytaradi;
+- "Qarzdorlar" ro‘yxati, qarz eksporti va onlayn to‘lov havolalari ham faqat o‘z filiali guruhlari bo‘yicha;
+- bosh sahifada o‘z filiali o‘quvchilari, tushumi va qarzini ko‘radi;
+- oylik hisob yaratish va avtomatik hisob sozlamalari faqat markaz bo‘yicha (`403`).
+
+Lidlar, davomat, uy vazifalari va imtihonlar hozircha markaz bo‘yicha umumiy.
