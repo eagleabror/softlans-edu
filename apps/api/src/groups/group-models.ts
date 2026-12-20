@@ -1,4 +1,5 @@
 import mongoose, { Schema, type InferSchemaType } from "mongoose";
+import { branchRef } from "../branches/branch-models.js";
 const ref = (name: string) => ({
   type: Schema.Types.ObjectId,
   ref: name,
@@ -15,6 +16,7 @@ const groupSchema = new Schema(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     courseName: { type: String, required: true, trim: true, maxlength: 120 },
     teacherId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    branchId: branchRef,
     capacity: {
       type: Number,
       required: true,
@@ -63,6 +65,7 @@ const groupSchema = new Schema(
 );
 groupSchema.index({ tenantId: 1, status: 1, createdAt: -1, _id: -1 });
 groupSchema.index({ tenantId: 1, teacherId: 1, createdAt: -1, _id: -1 });
+groupSchema.index({ tenantId: 1, branchId: 1, status: 1 });
 const membershipSchema = new Schema(
   {
     tenantId: ref("Tenant"),

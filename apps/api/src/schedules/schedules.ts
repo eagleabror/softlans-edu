@@ -5,6 +5,11 @@ import { Router, type Request } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { Classroom, Schedule } from "./schedule-models.js";
+import {
+  assertAssignableBranch,
+  branchCondition,
+} from "../branches/branch-access.js";
+import { branchFilter } from "../groups/group-validation.js";
 import { Group } from "../groups/group-models.js";
 import { User } from "../core/models.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
@@ -51,6 +56,7 @@ export function classroomView(c: InstanceType<typeof Classroom>) {
   return {
     id: c.id as string,
     name: c.name,
+    branchId: c.branchId?.toString() ?? null,
     capacity: c.capacity ?? null,
     description: c.description ?? "",
     status: c.status,
@@ -76,12 +82,17 @@ function scheduleView(s: InstanceType<typeof Schedule>) {
 }
 classroomsRouter.get("/", async (req, res) => {
   const q = z
-    .object({ ...pageFields, status: status.optional() })
+    .object({
+      ...pageFields,
+      status: status.optional(),
+      branchId: branchFilter.optional(),
+    })
     .strict()
     .parse(req.query);
   const filter = {
     ...tenantScope(principal(req)),
     ...(q.status ? { status: q.status } : {}),
+    ...branchCondition(q.branchId),
   };
   const [rooms, total] = await Promise.all([
     Classroom.find(filter)
@@ -121,6 +132,16 @@ for (const create of [true, false]) {
               session,
             );
         if (!room) throw missing();
+        // Keeping the current branch is allowed even after it was archived.
+        if (
+          input.branchId !== undefined &&
+          (input.branchId ?? null) !== (room.branchId?.toString() ?? null)
+        )
+          await assertAssignableBranch(
+            tenant.tenantId,
+            input.branchId,
+            session,
+          );
         if (
           input.status === "inactive" &&
           (await Schedule.exists({
@@ -311,21 +332,32 @@ for (const create of [true, false]) {
           _id: data.groupId,
           ...(data.status === "active" ? { status: "active" } : {}),
         }).session(session);
+        const room = await Classroom.findOne({
+          ...tenant,
+          _id: data.classroomId,
+          ...(data.status === "active" ? { status: "active" } : {}),
+        })
+          .select("branchId")
+          .session(session);
         if (
           !group ||
+          !room ||
           !(await User.exists({
             ...tenant,
             _id: data.teacherId,
             role: "teacher",
             ...(data.status === "active" ? { active: true } : {}),
-          }).session(session)) ||
-          !(await Classroom.exists({
-            ...tenant,
-            _id: data.classroomId,
-            ...(data.status === "active" ? { status: "active" } : {}),
           }).session(session))
         )
           throw missing();
+        // A lesson cannot take a room in another branch than its group.
+        if (
+          data.status === "active" &&
+          group.branchId &&
+          room.branchId &&
+          !group.branchId.equals(room.branchId)
+        )
+          throw conflict("Xona guruh filialidan boshqa filialda joylashgan.");
         if (
           (data.status === "active" || assignmentChanged) &&
           group.teacherId.toString() !== data.teacherId

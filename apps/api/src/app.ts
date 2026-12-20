@@ -44,6 +44,7 @@ import {
   publicCertificateRouter,
   studentCertificatesRouter,
 } from "./certificates/certificates.js";
+import { branchesRouter } from "./branches/branches.js";
 import { createInitialTrial } from "./saas/saas-service.js";
 import { studentImportsRouter } from "./students/student-imports.js";
 import { notificationScheduler } from "./notifications/notification-scheduler.js";
@@ -424,6 +425,7 @@ export function createApp(
   app.use("/api/exams", authenticated, examsRouter);
   app.use("/api/student/exams", authenticated, studentExamsRouter);
   app.use("/api/certificates", authenticated, certificatesRouter(config));
+  app.use("/api/branches", authenticated, branchesRouter);
   app.use(
     "/api/student/certificates",
     authenticated,

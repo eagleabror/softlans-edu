@@ -13,6 +13,7 @@ export const classroomCreate = z
   .object({
     name: text(120),
     capacity: z.number().int().min(1).max(10000).nullable().optional(),
+    branchId: objectId.nullable().optional(),
     description: z.string().trim().max(2000).optional(),
     status: status.default("active"),
   })
