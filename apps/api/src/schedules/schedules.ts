@@ -8,6 +8,10 @@ import { Classroom, Schedule } from "./schedule-models.js";
 import {
   assertAssignableBranch,
   branchCondition,
+  branchScopeDenied,
+  managedBranch,
+  managedBranchInput,
+  managedCondition,
 } from "../branches/branch-access.js";
 import { branchFilter } from "../groups/group-validation.js";
 import { Group } from "../groups/group-models.js";
@@ -93,6 +97,7 @@ classroomsRouter.get("/", async (req, res) => {
     ...tenantScope(principal(req)),
     ...(q.status ? { status: q.status } : {}),
     ...branchCondition(q.branchId),
+    ...managedCondition(principal(req)),
   };
   const [rooms, total] = await Promise.all([
     Classroom.find(filter)
@@ -112,6 +117,7 @@ classroomsRouter.get("/:id", async (req, res) => {
   const room = await Classroom.findOne({
     _id: id(req.params.id),
     ...tenantScope(principal(req)),
+    ...managedCondition(principal(req)),
   });
   if (!room) throw missing();
   res.json({ classroom: classroomView(room) });
@@ -119,7 +125,11 @@ classroomsRouter.get("/:id", async (req, res) => {
 for (const create of [true, false]) {
   const handler: import("express").RequestHandler = async (req, res) => {
     const input = (create ? classroomCreate : classroomUpdate).parse(req.body);
-    const tenant = tenantScope(principal(req));
+    const actor = principal(req),
+      tenant = tenantScope(actor);
+    if (create) input.branchId = managedBranchInput(actor, input.branchId);
+    else if (input.branchId !== undefined)
+      managedBranchInput(actor, input.branchId);
     const roomId = create
       ? new mongoose.Types.ObjectId().toString()
       : id(req.params.id);
@@ -128,9 +138,11 @@ for (const create of [true, false]) {
         await lockScheduling(tenant.tenantId, session);
         const room = create
           ? new Classroom({ ...tenant, _id: roomId })
-          : await Classroom.findOne({ ...tenant, _id: roomId }).session(
-              session,
-            );
+          : await Classroom.findOne({
+              ...tenant,
+              ...managedCondition(actor),
+              _id: roomId,
+            }).session(session);
         if (!room) throw missing();
         // Keeping the current branch is allowed even after it was archived.
         if (
@@ -185,8 +197,23 @@ for (const create of [true, false]) {
 }
 // Deletion is intentionally a status transition, retaining references and history.
 const listQuery = z.object({ ...pageFields, ...scheduleFilters }).strict();
-function filterFor(req: Request, q: z.infer<typeof listQuery>) {
+/** Group ids of a branch manager's branch; null for everyone else. */
+async function managedGroupIds(req: Request) {
+  const branchId = managedBranch(principal(req));
+  if (!branchId) return null;
+  return Group.find({ ...tenantScope(principal(req)), branchId }).distinct(
+    "_id",
+  );
+}
+async function filterFor(req: Request, q: z.infer<typeof listQuery>) {
   const { page: _p, pageSize: _s, ...filters } = q;
+  const groupIds = await managedGroupIds(req);
+  if (groupIds) {
+    const own = q.groupId
+      ? groupIds.filter((g) => g.equals(q.groupId))
+      : groupIds;
+    return { ...filters, ...scope(req), groupId: { $in: own } };
+  }
   // Teacher identity wins over every client filter, including teacherId.
   if (
     principal(req).role === "teacher" &&
@@ -221,7 +248,7 @@ async function views(
 }
 schedulesRouter.get("/", async (req, res) => {
   const q = listQuery.parse(req.query),
-    filter = filterFor(req, q);
+    filter = await filterFor(req, q);
   const [rows, total] = await Promise.all([
     Schedule.find(filter)
       .sort({ dayOfWeek: 1, startTime: 1, _id: 1 })
@@ -249,7 +276,10 @@ schedulesRouter.get("/weekly", async (req, res) => {
   const start = weekStart(q.date),
     end = addDays(start, 6);
   const { date: _date, ...filters } = q;
-  const filter = filterFor(req, { ...filters, status: q.status ?? "active" });
+  const filter = await filterFor(req, {
+    ...filters,
+    status: q.status ?? "active",
+  });
   // Date predicates narrow the cursor; weekday occurrences are checked before pagination.
   const cursor = Schedule.find({
     ...filter,
@@ -283,7 +313,9 @@ schedulesRouter.get("/weekly", async (req, res) => {
 });
 schedulesRouter.get("/:id", async (req, res) => {
   const row = await Schedule.findOne({ _id: id(req.params.id), ...scope(req) });
-  if (!row) throw missing();
+  const groupIds = await managedGroupIds(req);
+  if (!row || (groupIds && !groupIds.some((g) => g.equals(row.groupId))))
+    throw missing();
   res.json({
     schedule: (await views([row], tenantScope(principal(req))))[0],
     timezone: TIMEZONE,
@@ -292,7 +324,9 @@ schedulesRouter.get("/:id", async (req, res) => {
 for (const create of [true, false]) {
   const handler: import("express").RequestHandler = async (req, res) => {
     const input = (create ? scheduleCreate : scheduleUpdate).parse(req.body),
-      tenant = tenantScope(principal(req));
+      actor = principal(req),
+      tenant = tenantScope(actor),
+      branchId = managedBranch(actor);
     const rowId = create
       ? new mongoose.Types.ObjectId().toString()
       : id(req.params.id);
@@ -302,6 +336,17 @@ for (const create of [true, false]) {
         ? new Schedule({ ...tenant, _id: rowId })
         : await Schedule.findOne({ ...tenant, _id: rowId }).session(session);
       if (!row) throw missing();
+      // A branch manager may only touch lessons of their own branch groups.
+      if (
+        !create &&
+        branchId &&
+        !(await Group.exists({
+          ...tenant,
+          _id: row.groupId,
+          branchId,
+        }).session(session))
+      )
+        throw missing();
       await lockBilling(tenant.tenantId, session);
       if (!create) {
         await materializeSchedule(row, localDate(), session);
@@ -358,6 +403,12 @@ for (const create of [true, false]) {
           !group.branchId.equals(room.branchId)
         )
           throw conflict("Xona guruh filialidan boshqa filialda joylashgan.");
+        if (
+          branchId &&
+          (!group.branchId?.equals(branchId) ||
+            !room.branchId?.equals(branchId))
+        )
+          throw branchScopeDenied();
         if (
           (data.status === "active" || assignmentChanged) &&
           group.teacherId.toString() !== data.teacherId
@@ -425,7 +476,11 @@ for (const create of [true, false]) {
 export async function scheduleStatistics(
   tenant: ReturnType<typeof tenantScope>,
   now = new Date(),
+  branchId: mongoose.Types.ObjectId | null = null,
 ) {
+  const groupIds = branchId
+    ? await Group.find({ ...tenant, branchId }).distinct("_id")
+    : null;
   const today = localDate(now),
     start = weekStart(today),
     end = addDays(start, 6);
@@ -434,6 +489,7 @@ export async function scheduleStatistics(
   for await (const s of Schedule.find({
     ...tenant,
     status: "active",
+    ...(groupIds ? { groupId: { $in: groupIds } } : {}),
   }).cursor()) {
     if (occursBetween(s, today, today)) todayLessons++;
     if (occursBetween(s, start, end)) weeklyLessons++;
@@ -444,6 +500,7 @@ export async function scheduleStatistics(
     activeClassrooms: await Classroom.countDocuments({
       ...tenant,
       status: "active",
+      ...(branchId ? { branchId } : {}),
     }),
     timezone: TIMEZONE,
   };

@@ -11,6 +11,8 @@ export interface UserView {
   name: string;
   email: string;
   role: Role;
+  /** Staff home branch; an admin with a branch is a branch manager. */
+  branchId: string | null;
 }
 export interface TenantView {
   id: string;

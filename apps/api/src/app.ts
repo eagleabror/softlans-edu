@@ -73,7 +73,18 @@ import { randomUUID } from "node:crypto";
 import type { Config } from "./core/config.js";
 import { Tenant, User, type UserRecord } from "./core/models.js";
 import { AppError, errorHandler } from "./core/errors.js";
-import { registerSchema, loginSchema, teamSchema } from "./core/validation.js";
+import {
+  registerSchema,
+  loginSchema,
+  teamSchema,
+  teamBranchSchema,
+} from "./core/validation.js";
+import {
+  assertAssignableBranch,
+  denyBranchManager,
+  managedBranch,
+  managedBranchInput,
+} from "./branches/branch-access.js";
 import {
   authenticate,
   studentAccountAvailable,
@@ -104,6 +115,7 @@ export function userView(user: UserRecord): UserView {
     name: user.name,
     email: user.email,
     role: user.role,
+    branchId: user.branchId?.toString() ?? null,
   };
 }
 async function sessionView(user: UserRecord): Promise<SessionView> {
@@ -388,7 +400,8 @@ export function createApp(
   app.use("/api/daily-reports", authenticated, dailyReportRouter(config));
   app.use("/api/notifications", authenticated, notificationRouter(config));
   app.use("/api/onboarding", authenticated, onboardingRouter);
-  app.use("/api/cash", authenticated, cashRouter);
+  // Center-wide cash and analytics are not branch-scoped: branch managers are refused.
+  app.use("/api/cash", authenticated, denyBranchManager, cashRouter);
   app.use("/api/management-reports", authenticated, managementRouter);
   app.use("/api/payroll", authenticated, payrollRouter);
   app.use("/api/saas", authenticated, paymentOwnerRouter(config), saasRouter);
@@ -400,7 +413,7 @@ export function createApp(
   );
   app.use("/api/super-admin", authenticated, superAdminRouter);
   app.use("/api/attendance", authenticated, attendanceRouter);
-  app.use("/api/analytics", authenticated, analyticsRouter);
+  app.use("/api/analytics", authenticated, denyBranchManager, analyticsRouter);
   app.use("/api/debts", authenticated, debtsRouter);
   app.use("/api/billing/automation", authenticated, tuitionAutomation(config));
   app.use("/api/billing", authenticated, billingRouter);
@@ -481,6 +494,32 @@ export function createApp(
         });
         return;
       }
+      const branchId = managedBranch(actor);
+      if (branchId) {
+        // Branch managers get their branch figures, without center-wide money.
+        const staff = { ...scope, branchId, active: true };
+        const [teamCount, adminCount, teacherCount, groups, scheduling] =
+          await Promise.all([
+            User.countDocuments({
+              ...staff,
+              role: { $in: ["admin", "teacher"] },
+            }),
+            User.countDocuments({ ...staff, role: "admin" }),
+            User.countDocuments({ ...staff, role: "teacher" }),
+            groupStatistics(scope, branchId),
+            scheduleStatistics(scope, new Date(), branchId),
+          ]);
+        res.json({
+          scope: "tenant",
+          teamCount,
+          adminCount,
+          teacherCount,
+          groups,
+          scheduling,
+          joinedAt: actor.user.createdAt.toISOString(),
+        });
+        return;
+      }
       const [
         teamCount,
         adminCount,
@@ -521,11 +560,19 @@ export function createApp(
     },
   );
   const teamAuth = [authenticated, requireRoles("business_owner", "admin")];
-  app.get("/api/team", ...teamAuth, async (req, res) => {
-    const scope = {
-      ...tenantScope(principal(req)),
-      role: { $in: ["business_owner", "admin", "teacher"] as Role[] },
+  /** Branch managers see the admins and teachers of their own branch. */
+  const teamScope = (req: express.Request) => {
+    const actor = principal(req),
+      branchId = managedBranch(actor);
+    return {
+      ...tenantScope(actor),
+      ...(branchId
+        ? { branchId, role: { $in: ["admin", "teacher"] as Role[] } }
+        : { role: { $in: ["business_owner", "admin", "teacher"] as Role[] } }),
     };
+  };
+  app.get("/api/team", ...teamAuth, async (req, res) => {
+    const scope = teamScope(req);
     const pageValue = Number(req.query.page ?? 1);
     if (!Number.isSafeInteger(pageValue) || pageValue < 1 || pageValue > 10000)
       throw new AppError(400, "BAD_PAGE", "Sahifa raqami noto‘g‘ri.");
@@ -546,14 +593,35 @@ export function createApp(
   app.get("/api/team/:id", ...teamAuth, async (req, res) => {
     if (!mongoose.isObjectIdOrHexString(req.params.id))
       throw new AppError(404, "NOT_FOUND", "Foydalanuvchi topilmadi.");
-    const user = await User.findOne({
-      _id: req.params.id,
-      ...tenantScope(principal(req)),
-      role: { $in: ["business_owner", "admin", "teacher"] },
-    });
+    const user = await User.findOne({ _id: req.params.id, ...teamScope(req) });
     if (!user) throw new AppError(404, "NOT_FOUND", "Foydalanuvchi topilmadi.");
     res.json({ user: userView(user) });
   });
+  // Only the owner moves staff between branches; this is what makes an admin
+  // a branch manager, so it changes no password or session.
+  app.patch(
+    "/api/team/:id/branch",
+    authenticated,
+    requireRoles("business_owner"),
+    async (req, res) => {
+      if (!mongoose.isObjectIdOrHexString(req.params.id))
+        throw new AppError(404, "NOT_FOUND", "Foydalanuvchi topilmadi.");
+      const { branchId } = teamBranchSchema.parse(req.body);
+      const scope = tenantScope(principal(req));
+      const user = await User.findOne({
+        _id: req.params.id,
+        ...scope,
+        role: { $in: ["admin", "teacher"] },
+      });
+      if (!user)
+        throw new AppError(404, "NOT_FOUND", "Foydalanuvchi topilmadi.");
+      if (branchId !== (user.branchId?.toString() ?? null))
+        await assertAssignableBranch(scope.tenantId, branchId);
+      user.set("branchId", branchId);
+      await user.save();
+      res.json({ user: userView(user) });
+    },
+  );
   app.post(
     "/api/team",
     ...teamAuth,
@@ -567,12 +635,16 @@ export function createApp(
           "FORBIDDEN",
           "Bu rolni yaratish uchun ruxsat yo‘q.",
         );
+      const scope = tenantScope(actor);
+      const branchId = managedBranchInput(actor, input.branchId) ?? null;
+      await assertAssignableBranch(scope.tenantId, branchId);
       const user = await User.create({
         name: input.name,
         email: input.email,
         role: input.role,
+        branchId,
         passwordHash: await bcrypt.hash(input.password, 12),
-        ...tenantScope(actor),
+        ...scope,
       });
       res.status(201).json({ user: userView(user) });
     },

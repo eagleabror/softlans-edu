@@ -40,7 +40,7 @@ import { tuitionPaymentModels } from "../payments/tuition-models.js";
 import { homeworkModels } from "../homework/homework-models.js";
 import { examModels } from "../exams/exam-models.js";
 import { certificateModels } from "../certificates/certificate-models.js";
-import { branchModels } from "../branches/branch-models.js";
+import { branchModels, branchRef } from "../branches/branch-models.js";
 import { SaasReminder } from "../saas/saas-reminders-models.js";
 import { ensureSaasDefaults } from "../saas/saas-service.js";
 import { Classroom, Schedule } from "../schedules/schedule-models.js";
@@ -97,6 +97,8 @@ const userSchema = new Schema(
       required: true,
     },
     studentId: { type: Schema.Types.ObjectId, ref: "Student", immutable: true },
+    // Staff home branch. An admin with a branch is a branch manager.
+    branchId: branchRef,
     active: { type: Boolean, required: true, default: true },
     // Embedded reset state makes consumption + password/session update a single CAS.
     // No TTL index on User: expiration is checked explicitly and must never delete accounts.
@@ -120,6 +122,7 @@ const userSchema = new Schema(
 userSchema.index({ passwordResetHash: 1 }, { sparse: true });
 userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ tenantId: 1, role: 1 });
+userSchema.index({ tenantId: 1, branchId: 1, role: 1 });
 userSchema.index(
   { tenantId: 1, studentId: 1 },
   {
@@ -140,6 +143,8 @@ userSchema.pre("validate", function () {
       "Super admins are platform scoped; other users require a tenant",
     );
   }
+  if (this.branchId && this.role !== "admin" && this.role !== "teacher")
+    this.invalidate("branchId", "Only staff accounts belong to a branch");
 });
 
 const studentSchema = new Schema(
