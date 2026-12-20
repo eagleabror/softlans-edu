@@ -102,6 +102,22 @@ const schema = z
       .regex(/^[^\r\n]+$/)
       .optional(),
     PASSWORD_EMAIL_FROM: z.string().email().optional(),
+    // Google Apps Script web app that appends landing-page leads to a sheet.
+    LANDING_LEADS_WEBHOOK_URL: z
+      .string()
+      .url()
+      .refine((v) => {
+        const u = new URL(v);
+        return (
+          u.protocol === "https:" &&
+          u.hostname === "script.google.com" &&
+          !u.username &&
+          !u.password &&
+          !u.search &&
+          !u.hash
+        );
+      })
+      .optional(),
     MFA_ENCRYPTION_KEY: z
       .string()
       .regex(/^[a-fA-F0-9]{64}$/)

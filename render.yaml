@@ -27,3 +27,7 @@ services:
         value: "true"
       - key: PUBLIC_REGISTRATION_ENABLED
         value: "false"
+      # Google Apps Script web app (https://script.google.com/macros/s/…/exec)
+      # that appends landing-page leads to a sheet. Leave unset to disable the form.
+      - key: LANDING_LEADS_WEBHOOK_URL
+        sync: false

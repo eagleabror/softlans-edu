@@ -1,16 +1,22 @@
 import { PasswordSecurity } from "./features/auth/PasswordSecurity";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { SessionView } from "@softlans/contracts";
 import { api, HttpError } from "./api";
 import { AuthContext, Logo, Notice, Spinner } from "./app/common";
-import { StudentPortal, SuperAdminLayout } from "./app/lazyPages";
+import { Landing, StudentPortal, SuperAdminLayout } from "./app/lazyPages";
 import { AuthPage } from "./app/AuthPage";
 import { Shell } from "./app/Shell";
 
 export function App() {
   const location = useLocation();
-  const [session, setSession] = useState<SessionView | null>(null);
+  const [session, setSessionState] = useState<SessionView | null>(null);
+  // After a sign-out or expiry, "/" leads back to the login form, not the landing page.
+  const [signedOut, setSignedOut] = useState(false);
+  const setSession = useCallback((next: SessionView | null) => {
+    setSessionState(next);
+    if (!next) setSignedOut(true);
+  }, []);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
   const onPasswordUpdated = (updated = false) => {
     setPasswordUpdated(updated);
@@ -37,12 +43,12 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [retry]);
+  }, [retry, setSession]);
   useEffect(() => {
     const expire = () => setSession(null);
     window.addEventListener("session-expired", expire);
     return () => window.removeEventListener("session-expired", expire);
-  }, []);
+  }, [setSession]);
   if (["/forgot-password", "/reset-password"].includes(location.pathname))
     return (
       <PasswordSecurity
@@ -112,6 +118,18 @@ export function App() {
       <Route
         path="/register"
         element={<AuthPage register onSession={setSession} />}
+      />
+      <Route
+        path="/"
+        element={
+          signedOut ? (
+            <Navigate to="/login" replace />
+          ) : (
+            <Suspense fallback={appFallback}>
+              <Landing />
+            </Suspense>
+          )
+        }
       />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
