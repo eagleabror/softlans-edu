@@ -21,6 +21,14 @@ import {
 import { AppError } from "../core/errors.js";
 import { localDate } from "../schedules/schedule-time.js";
 import {
+  accessibleGroup,
+  activeRoster,
+  groupScope,
+  percent,
+  studentName,
+  teachingGroups,
+} from "../groups/teaching-access.js";
+import {
   Homework,
   HomeworkSubmission,
   type HomeworkDoc,
@@ -36,7 +44,6 @@ const date = z.iso
     "Sana 2000–2199-yillar oralig‘ida bo‘lsin.",
   );
 const missing = () => new AppError(404, "NOT_FOUND", "Uy vazifasi topilmadi.");
-const groupMissing = () => new AppError(404, "NOT_FOUND", "Guruh topilmadi.");
 const homeworkFields = {
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().max(5000),
@@ -79,27 +86,6 @@ const gradesInput = z
     "Takroriy o‘quvchi.",
   );
 
-const percent = (pairs: { score: number; max: number }[]) =>
-  pairs.length
-    ? Math.round(
-        (pairs.reduce((s, p) => s + p.score / p.max, 0) / pairs.length) * 1000,
-      ) / 10
-    : null;
-const studentName = (s: { firstName: string; lastName: string }) =>
-  `${s.firstName} ${s.lastName}`;
-
-/** Owners and admins see every group of the center; teachers only their own. */
-function groupScope(actor: Principal) {
-  return {
-    ...tenantScope(actor),
-    ...(actor.role === "teacher" ? { teacherId: actor.userId } : {}),
-  };
-}
-async function accessibleGroup(actor: Principal, groupId: string) {
-  const group = await Group.findOne({ ...groupScope(actor), _id: groupId });
-  if (!group) throw groupMissing();
-  return group;
-}
 async function accessibleHomework(actor: Principal, id: string) {
   if (!mongoose.isObjectIdOrHexString(id)) throw missing();
   const homework = await Homework.findOne({ ...tenantScope(actor), _id: id });
@@ -108,17 +94,6 @@ async function accessibleHomework(actor: Principal, id: string) {
   if (!(await Group.exists({ ...groupScope(actor), _id: homework.groupId })))
     throw missing();
   return homework;
-}
-async function activeRoster(
-  tenantId: mongoose.Types.ObjectId,
-  groupId: mongoose.Types.ObjectId,
-) {
-  const members = await Membership.find({
-    tenantId,
-    groupId,
-    status: "active",
-  }).select("studentId");
-  return members.map((m) => m.studentId);
 }
 async function views(rows: HomeworkDoc[]): Promise<HomeworkView[]> {
   if (!rows.length) return [];
@@ -178,19 +153,7 @@ homeworkRouter.use(requireRoles("business_owner", "admin", "teacher"));
 
 homeworkRouter.get("/groups", async (req, res) => {
   z.object({}).strict().parse(req.query);
-  const groups = await Group.find({
-    ...groupScope(principal(req)),
-    status: { $ne: "archived" },
-  })
-    .sort({ name: 1, _id: 1 })
-    .select("name courseName");
-  res.json({
-    groups: groups.map((g) => ({
-      id: g.id as string,
-      name: g.name,
-      courseName: g.courseName,
-    })),
-  });
+  res.json({ groups: await teachingGroups(principal(req)) });
 });
 
 homeworkRouter.get("/gradebook", async (req, res) => {

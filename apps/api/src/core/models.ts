@@ -38,6 +38,7 @@ import { saasModels } from "../saas/saas-models.js";
 import { paymentModels } from "../payments/payment-models.js";
 import { tuitionPaymentModels } from "../payments/tuition-models.js";
 import { homeworkModels } from "../homework/homework-models.js";
+import { examModels } from "../exams/exam-models.js";
 import { SaasReminder } from "../saas/saas-reminders-models.js";
 import { ensureSaasDefaults } from "../saas/saas-service.js";
 import { Classroom, Schedule } from "../schedules/schedule-models.js";
@@ -225,6 +226,7 @@ export async function ensureIndexes() {
     ...paymentModels,
     ...tuitionPaymentModels,
     ...homeworkModels,
+    ...examModels,
     SaasReminder,
     PlatformAudit,
     StudentImportLog,

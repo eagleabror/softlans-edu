@@ -733,3 +733,94 @@ export interface StudentHomeworkView {
   /** Average of all graded work as a 0–100 percentage, or null. */
   averagePercent: number | null;
 }
+
+export type ExamStatus = "scheduled" | "published" | "archived";
+export interface ExamSection {
+  name: string;
+  maxScore: number;
+}
+export interface ExamInput {
+  groupId: string;
+  title: string;
+  description: string;
+  examDate: string;
+  /** Local start time (HH:MM) or empty when not fixed. */
+  startTime: string;
+  durationMinutes: number | null;
+  sections: ExamSection[];
+  /** Minimum percentage of the total maximum needed to pass. */
+  passPercent: number;
+}
+export interface ExamView extends ExamInput {
+  id: string;
+  groupName: string;
+  status: ExamStatus;
+  maxTotal: number;
+  createdAt: string;
+  publishedAt: string | null;
+  rosterCount: number;
+  resultCount: number;
+}
+export interface ExamListView {
+  exams: ExamView[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+export interface ExamResultRow {
+  studentId: string;
+  name: string;
+  member: boolean;
+  /** Scores aligned with the exam's sections; null when not entered. */
+  scores: (number | null)[];
+  absent: boolean;
+  comment: string;
+  total: number | null;
+  percent: number | null;
+  passed: boolean | null;
+}
+export interface ExamStats {
+  entered: number;
+  absent: number;
+  passed: number;
+  averagePercent: number | null;
+  highestPercent: number | null;
+}
+export interface ExamDetailView {
+  exam: ExamView;
+  students: ExamResultRow[];
+  stats: ExamStats;
+}
+export interface ExamResultInput {
+  studentId: string;
+  scores: (number | null)[];
+  absent: boolean;
+  comment: string;
+}
+export interface StudentExamItem {
+  id: string;
+  groupName: string;
+  title: string;
+  description: string;
+  examDate: string;
+  startTime: string;
+  durationMinutes: number | null;
+  sections: ExamSection[];
+  maxTotal: number;
+  passPercent: number;
+  /** Present only once the exam is published and a result exists. */
+  result: {
+    scores: (number | null)[];
+    absent: boolean;
+    comment: string;
+    total: number | null;
+    percent: number | null;
+    passed: boolean | null;
+  } | null;
+}
+export interface StudentExamsView {
+  exams: StudentExamItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
