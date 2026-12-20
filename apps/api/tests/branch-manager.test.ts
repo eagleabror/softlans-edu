@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import request from "supertest";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
@@ -7,6 +7,9 @@ import { createApp } from "../src/app.js";
 import { parseConfig } from "../src/core/config.js";
 import { connectDatabase } from "../src/core/db.js";
 import { ensureIndexes, Tenant, User } from "../src/core/models.js";
+import { Membership } from "../src/groups/group-models.js";
+import { Charge } from "../src/billing/billing-models.js";
+import { currentBillingMonth } from "../src/billing/billing-validation.js";
 import { createSession } from "../src/auth/security.js";
 
 const origin = "http://localhost:5173";
@@ -301,7 +304,8 @@ it("scopes team, branches and the dashboard and refuses center money", async () 
   expect(dashboard.body.groups).toMatchObject({ total: 1, active: 1 });
   expect(dashboard.body.scheduling.activeClassrooms).toBe(1);
   expect(dashboard.body.teamCount).toBe(2);
-  expect(dashboard.body.financial).toBeUndefined();
+  // Money on the dashboard is the branch's own (no charges here yet).
+  expect(dashboard.body.financial.billedAmount).toBe(0);
   expect((await get("/dashboard")).body.groups.total).toBe(2);
 
   const cash = await get("/cash/expenses", admin);
@@ -311,5 +315,157 @@ it("scopes team, branches and the dashboard and refuses center money", async () 
   expect((await get("/cash/draft-options", admin)).status).toBe(200);
   expect((await get("/analytics/overview", admin)).body.error?.code).toBe(
     "BRANCH_SCOPE",
+  );
+});
+
+it("scopes students, charges, payments and debts to the branch", async () => {
+  const s = await setup();
+  const studentBody = (firstName: string, extra: object = {}) => ({
+    firstName,
+    lastName: "Sinov",
+    ...extra,
+  });
+  const created = await send("post", "/students", studentBody("Ali"), admin);
+  expect(created.status).toBe(201);
+  expect(created.body.student.branchId).toBe(s.mine);
+  const ali = created.body.student.id as string;
+  expect(
+    (
+      await send(
+        "post",
+        "/students",
+        studentBody("Begona", { branchId: s.theirs }),
+        admin,
+      )
+    ).body.error.code,
+  ).toBe("BRANCH_SCOPE");
+  const other = (
+    await send("post", "/students", studentBody("Vali", { branchId: s.theirs }))
+  ).body.student.id as string;
+  const shared = (
+    await send("post", "/students", studentBody("Soli", { branchId: s.theirs }))
+  ).body.student.id as string;
+  const loose = (await send("post", "/students", studentBody("Gani"))).body
+    .student.id as string;
+  // Soli's home is the other branch, but they study in the manager's group.
+  await Membership.create({
+    tenantId: tenant,
+    groupId: s.ownGroup,
+    studentId: shared,
+    enrolledAt: new Date(),
+  });
+
+  const list = await get("/students", admin);
+  expect(list.body.students.map((x: { id: string }) => x.id).sort()).toEqual(
+    [ali, shared].sort(),
+  );
+  expect(
+    (await get("/students?search=Vali", admin)).body.students,
+  ).toHaveLength(0);
+  expect((await get(`/students/${other}`, admin)).status).toBe(404);
+  expect((await get(`/students/${loose}`, admin)).status).toBe(404);
+  expect((await get(`/students/${other}/account`, admin)).status).toBe(404);
+  expect(
+    (await send("patch", `/students/${shared}`, { branchId: s.mine }, admin))
+      .body.error.code,
+  ).toBe("BRANCH_SCOPE");
+  expect(
+    (await send("patch", `/students/${shared}`, { notes: "Yaxshi" }, admin))
+      .status,
+  ).toBe(200);
+  expect(
+    (
+      await send(
+        "post",
+        `/groups/${s.ownGroup}/members`,
+        { studentId: other },
+        admin,
+      )
+    ).status,
+  ).toBe(404);
+  // Owners see everyone and can hand a student to the branch.
+  expect((await get("/students")).body.total).toBe(4);
+  await send("patch", `/students/${loose}`, { branchId: s.mine });
+  expect((await get(`/students/${loose}`, admin)).status).toBe(200);
+
+  const month = currentBillingMonth();
+  const charge = (studentId: string, groupId: string, amount: number) =>
+    Charge.create({
+      tenantId: tenant,
+      studentId,
+      groupId,
+      generatedBy: ownerId,
+      billingMonth: month,
+      originalAmount: amount,
+      discountAmount: 0,
+      finalAmount: amount,
+      dueDate: "2020-02-10",
+    });
+  const own = await charge(ali, s.ownGroup, 100000);
+  const foreign = await charge(other, s.otherGroup, 70000);
+
+  const charges = await get("/billing/charges", admin);
+  expect(charges.body.charges.map((c: { id: string }) => c.id)).toEqual([
+    own.id,
+  ]);
+  expect(
+    (await get(`/billing/charges?groupId=${s.otherGroup}`, admin)).body.total,
+  ).toBe(0);
+  expect((await get(`/billing/charges/${foreign.id}`, admin)).status).toBe(404);
+  const pay = (chargeId: string, c = admin) =>
+    send(
+      "post",
+      "/billing/payments",
+      {
+        chargeId,
+        amount: 40000,
+        method: "cash",
+        paidAt: new Date().toISOString(),
+        idempotencyKey: randomUUID(),
+        confirmed: true,
+      },
+      c,
+    );
+  expect((await pay(foreign.id)).status).toBe(404);
+  expect((await pay(own.id)).status).toBe(201);
+  expect((await pay(foreign.id, owner)).status).toBe(201);
+  const payments = await get("/billing/payments", admin);
+  expect(
+    payments.body.payments.map((p: { chargeId: string }) => p.chargeId),
+  ).toEqual([own.id]);
+  const summary = await get(`/billing/summary?month=${month}`, admin);
+  expect(summary.body).toMatchObject({
+    billedAmount: 100000,
+    receivedAmount: 40000,
+    outstandingAmount: 60000,
+  });
+  expect((await get(`/billing/summary?month=${month}`)).body.billedAmount).toBe(
+    170000,
+  );
+
+  const debts = await get("/debts", admin);
+  expect(debts.body.charges.map((c: { id: string }) => c.id)).toEqual([own.id]);
+  expect((await get(`/debts?groupId=${s.otherGroup}`, admin)).body.total).toBe(
+    0,
+  );
+  expect((await get("/debts/summary", admin)).body.outstandingAmount).toBe(
+    60000,
+  );
+  expect((await get(`/debts/students/${other}`, admin)).status).toBe(404);
+  expect((await get("/debts")).body.total).toBe(2);
+
+  const dashboard = await get("/dashboard", admin);
+  expect(dashboard.body.students.total).toBe(3);
+  expect(dashboard.body.financial.billedAmount).toBe(100000);
+
+  const generate = await send(
+    "post",
+    "/billing/charges/generate",
+    { month, confirmed: true },
+    admin,
+  );
+  expect(generate.body.error.code).toBe("BRANCH_SCOPE");
+  expect((await get(`/billing/automation?month=${month}`, admin)).status).toBe(
+    403,
   );
 });

@@ -8,6 +8,10 @@ import { Group } from "../groups/group-models.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { AppError } from "../core/errors.js";
 import { debtInput } from "./debt-validation.js";
+import {
+  managedGroupIds,
+  managedStudentCondition,
+} from "../branches/branch-access.js";
 
 type Query = z.infer<typeof debtInput>;
 type Scope = { tenantId: mongoose.Types.ObjectId };
@@ -41,10 +45,13 @@ const regex = (value: string) =>
   new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
 // One row per charge: memberships never participate, so duplicate memberships cannot multiply debt.
 // All joins include tenant identity; never rely on a referenced ObjectId alone.
+type GroupIds = mongoose.Types.ObjectId[] | null;
+// groupIds limits a branch manager to their branch groups; null means all.
 export function debtPipeline(
   scope: Scope,
   q: Query,
   now: Date,
+  groupIds: GroupIds = null,
 ): PipelineStage[] {
   return [
     {
@@ -52,9 +59,17 @@ export function debtPipeline(
         ...scope,
         cancelled: false,
         ...(q.month ? { billingMonth: q.month } : {}),
-        ...(q.groupId
-          ? { groupId: new mongoose.Types.ObjectId(q.groupId) }
-          : {}),
+        ...(groupIds
+          ? {
+              groupId: {
+                $in: q.groupId
+                  ? groupIds.filter((g) => g.equals(q.groupId))
+                  : groupIds,
+              },
+            }
+          : q.groupId
+            ? { groupId: new mongoose.Types.ObjectId(q.groupId) }
+            : {}),
         ...(q.studentId
           ? { studentId: new mongoose.Types.ObjectId(q.studentId) }
           : {}),
@@ -286,12 +301,13 @@ export async function debtSummary(
   scope: Scope,
   q = debtInput.parse({}),
   now = new Date(),
+  groupIds: GroupIds = null,
 ): Promise<DebtSummary> {
   const [result] = await aggregate<{
     totals: Record<string, number>[];
     students: { count: number; overdue: number }[];
   }>([
-    ...debtPipeline(scope, q, now),
+    ...debtPipeline(scope, q, now, groupIds),
     {
       $facet: {
         totals: [
@@ -339,14 +355,24 @@ export const debtsRouter = Router();
 debtsRouter.use(requireRoles("business_owner", "admin"));
 debtsRouter.get("/summary", async (req, res) =>
   res.json(
-    await debtSummary(tenantScope(principal(req)), debtInput.parse(req.query)),
+    await debtSummary(
+      tenantScope(principal(req)),
+      debtInput.parse(req.query),
+      new Date(),
+      await managedGroupIds(principal(req)),
+    ),
   ),
 );
 debtsRouter.get("/groups", async (req, res) => {
   const q = debtInput.parse(req.query),
     scope = tenantScope(principal(req));
   const [result] = (await aggregate([
-    ...debtPipeline(scope, q, new Date()),
+    ...debtPipeline(
+      scope,
+      q,
+      new Date(),
+      await managedGroupIds(principal(req)),
+    ),
     {
       $group: {
         _id: { group: "$groupId", student: "$studentId" },
@@ -420,12 +446,13 @@ async function list(
   q: Query,
   now = new Date(),
   exportRows = false,
+  groupIds: GroupIds = null,
 ) {
   const [result] = await aggregate<{
     charges: Record<string, unknown>[];
     total: { count: number }[];
   }>([
-    ...debtPipeline(scope, q, now),
+    ...debtPipeline(scope, q, now, groupIds),
     {
       $facet: {
         total: [{ $count: "count" }],
@@ -449,7 +476,13 @@ async function list(
 }
 debtsRouter.get("/export", async (req, res) => {
   const q = debtInput.parse(req.query),
-    result = await list(tenantScope(principal(req)), q, new Date(), true);
+    result = await list(
+      tenantScope(principal(req)),
+      q,
+      new Date(),
+      true,
+      await managedGroupIds(principal(req)),
+    );
   if (result.total > 5000)
     throw new AppError(
       422,
@@ -505,15 +538,20 @@ debtsRouter.get("/students/:id", async (req, res) => {
   const scope = tenantScope(principal(req));
   if (
     !mongoose.isObjectIdOrHexString(req.params.id) ||
-    !(await Student.exists({ ...scope, _id: req.params.id }))
+    !(await Student.exists({
+      ...scope,
+      ...(await managedStudentCondition(principal(req))),
+      _id: req.params.id,
+    }))
   )
     throw new AppError(404, "NOT_FOUND", "O‘quvchi topilmadi.");
   const q = debtInput.parse(req.query);
   q.studentId = String(req.params.id);
   const now = new Date();
+  const groupIds = await managedGroupIds(principal(req));
   res.json({
-    ...(await list(scope, q, now)),
-    summary: await debtSummary(scope, q, now),
+    ...(await list(scope, q, now, false, groupIds)),
+    summary: await debtSummary(scope, q, now, groupIds),
   });
 });
 debtsRouter.get("/overdue", async (req, res) => {
@@ -525,8 +563,24 @@ debtsRouter.get("/overdue", async (req, res) => {
       "Muddati o‘tgan holatni tanlang.",
     );
   q.status ??= "overdue";
-  res.json(await list(tenantScope(principal(req)), q));
+  res.json(
+    await list(
+      tenantScope(principal(req)),
+      q,
+      new Date(),
+      false,
+      await managedGroupIds(principal(req)),
+    ),
+  );
 });
 debtsRouter.get("/", async (req, res) =>
-  res.json(await list(tenantScope(principal(req)), debtInput.parse(req.query))),
+  res.json(
+    await list(
+      tenantScope(principal(req)),
+      debtInput.parse(req.query),
+      new Date(),
+      false,
+      await managedGroupIds(principal(req)),
+    ),
+  ),
 );

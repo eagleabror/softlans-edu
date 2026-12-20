@@ -12,6 +12,7 @@ import type {
   GroupsView,
 } from "@softlans/contracts";
 import { api } from "../../api";
+import { useManagedBranch } from "../branches/useBranches";
 export const uzs = (n: number) => `${n.toLocaleString("uz-UZ")} UZS`;
 const monthNow = () =>
   new Intl.DateTimeFormat("en-CA", {
@@ -73,6 +74,8 @@ export function Billing({
   history?: boolean;
 }) {
   const { id: studentId } = useParams();
+  // Month-wide charge generation covers the whole center, not one branch.
+  const branchManager = Boolean(useManagedBranch());
   const [month, setMonth] = useState(monthNow),
     [search, setSearch] = useState(""),
     [groupId, setGroup] = useState(""),
@@ -239,11 +242,13 @@ export function Billing({
             Hisoblar va qo‘lda qayd etilgan to‘lovlar. Barcha summalar UZS.
           </p>
         </div>
-        <button className="button primary" onClick={() => setGenerate(true)}>
-          Oylik hisob yaratish
-        </button>
+        {!branchManager && (
+          <button className="button primary" onClick={() => setGenerate(true)}>
+            Oylik hisob yaratish
+          </button>
+        )}
       </div>
-      {!history && !studentId && (
+      {!history && !studentId && !branchManager && (
         <BillingAutomation key={month} month={month} version={version} />
       )}
       <nav className="billing-tabs" aria-label="Moliya">

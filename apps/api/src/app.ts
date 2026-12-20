@@ -84,6 +84,8 @@ import {
   denyBranchManager,
   managedBranch,
   managedBranchInput,
+  managedGroupIds,
+  managedStudentCondition,
 } from "./branches/branch-access.js";
 import {
   authenticate,
@@ -424,7 +426,13 @@ export function createApp(
   app.use("/api/attendance", authenticated, attendanceRouter);
   app.use("/api/analytics", authenticated, denyBranchManager, analyticsRouter);
   app.use("/api/debts", authenticated, debtsRouter);
-  app.use("/api/billing/automation", authenticated, tuitionAutomation(config));
+  app.use(
+    "/api/billing/automation",
+    authenticated,
+    // Monthly charge automation runs for the whole center.
+    denyBranchManager,
+    tuitionAutomation(config),
+  );
   app.use("/api/billing", authenticated, billingRouter);
   app.use("/api/classrooms", authenticated, classroomsRouter);
   app.use("/api/schedules", authenticated, schedulesRouter);
@@ -505,26 +513,43 @@ export function createApp(
       }
       const branchId = managedBranch(actor);
       if (branchId) {
-        // Branch managers get their branch figures, without center-wide money.
+        // Branch managers get their own branch figures only.
         const staff = { ...scope, branchId, active: true };
-        const [teamCount, adminCount, teacherCount, groups, scheduling] =
-          await Promise.all([
-            User.countDocuments({
-              ...staff,
-              role: { $in: ["admin", "teacher"] },
-            }),
-            User.countDocuments({ ...staff, role: "admin" }),
-            User.countDocuments({ ...staff, role: "teacher" }),
-            groupStatistics(scope, branchId),
-            scheduleStatistics(scope, new Date(), branchId),
-          ]);
+        const groupIds = await managedGroupIds(actor);
+        const [
+          teamCount,
+          adminCount,
+          teacherCount,
+          students,
+          groups,
+          scheduling,
+          financial,
+          debts,
+        ] = await Promise.all([
+          User.countDocuments({
+            ...staff,
+            role: { $in: ["admin", "teacher"] },
+          }),
+          User.countDocuments({ ...staff, role: "admin" }),
+          User.countDocuments({ ...staff, role: "teacher" }),
+          managedStudentCondition(actor).then((visible) =>
+            studentStatistics(scope, visible),
+          ),
+          groupStatistics(scope, branchId),
+          scheduleStatistics(scope, new Date(), branchId),
+          billingSummary(scope, undefined, groupIds),
+          debtSummary(scope, undefined, undefined, groupIds),
+        ]);
         res.json({
           scope: "tenant",
           teamCount,
           adminCount,
           teacherCount,
+          students,
           groups,
           scheduling,
+          financial,
+          debts,
           joinedAt: actor.user.createdAt.toISOString(),
         });
         return;

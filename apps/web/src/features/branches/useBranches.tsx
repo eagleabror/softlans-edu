@@ -32,7 +32,8 @@ export function useBranches(enabled: boolean) {
 export const branchName = (
   branches: BranchView[],
   id: string | null | undefined,
-) => (id ? (branches.find((b) => b.id === id)?.name ?? "—") : "Filialsiz");
+  unknown = "—",
+) => (id ? (branches.find((b) => b.id === id)?.name ?? unknown) : "Filialsiz");
 
 /** Options for a record's branch: active ones, plus its current one if archived. */
 export function BranchOptions({

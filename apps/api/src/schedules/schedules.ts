@@ -12,6 +12,7 @@ import {
   managedBranch,
   managedBranchInput,
   managedCondition,
+  managedGroupIds as branchGroupIds,
 } from "../branches/branch-access.js";
 import { branchFilter } from "../groups/group-validation.js";
 import { Group } from "../groups/group-models.js";
@@ -198,13 +199,7 @@ for (const create of [true, false]) {
 // Deletion is intentionally a status transition, retaining references and history.
 const listQuery = z.object({ ...pageFields, ...scheduleFilters }).strict();
 /** Group ids of a branch manager's branch; null for everyone else. */
-async function managedGroupIds(req: Request) {
-  const branchId = managedBranch(principal(req));
-  if (!branchId) return null;
-  return Group.find({ ...tenantScope(principal(req)), branchId }).distinct(
-    "_id",
-  );
-}
+const managedGroupIds = (req: Request) => branchGroupIds(principal(req));
 async function filterFor(req: Request, q: z.infer<typeof listQuery>) {
   const { page: _p, pageSize: _s, ...filters } = q;
   const groupIds = await managedGroupIds(req);

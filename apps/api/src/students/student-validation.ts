@@ -41,6 +41,11 @@ export const studentCreateSchema = z
     birthDate: date.nullable().optional(),
     enrollmentDate: date.optional(),
     status: studentStatus.optional(),
+    branchId: z
+      .string()
+      .regex(/^[a-f\d]{24}$/i)
+      .nullable()
+      .optional(),
     notes: z
       .string()
       .trim()
@@ -63,6 +68,9 @@ export const studentListSchema = z
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
     search: z.string().trim().max(100).default(""),
     status: studentStatus.optional(),
+    branchId: z
+      .union([z.string().regex(/^[a-f\d]{24}$/i), z.literal("none")])
+      .optional(),
     sort: z.enum(["asc", "desc"]).default("desc"),
   })
   .strict();

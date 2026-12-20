@@ -7,6 +7,8 @@ import { Student } from "../core/models.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { verifiedSecurityMutation } from "../auth/mfa-security.js";
 import { CashAccount } from "../cash/cash-models.js";
+import { Charge } from "../billing/billing-models.js";
+import { groupCondition, managedGroupIds } from "../branches/branch-access.js";
 import { openPaymentSecret, sealPaymentSecret } from "./payment-crypto.js";
 import {
   TuitionGateway,
@@ -199,6 +201,17 @@ export function tuitionPaymentsRouter(config: Config) {
   // Staff create a checkout link to send to a parent who has no portal access.
   router.post("/orders", async (req, res) => {
     const input = orderInput.parse(req.body);
+    // A branch manager may only send links for their branch groups' charges.
+    const groupIds = await managedGroupIds(principal(req));
+    if (
+      groupIds &&
+      !(await Charge.exists({
+        ...scope(req),
+        ...groupCondition(groupIds),
+        _id: input.chargeId,
+      }))
+    )
+      throw new AppError(404, "NOT_FOUND", "Ma’lumot topilmadi.");
     const order = await createTuitionOrder(
       input,
       scope(req).tenantId,
@@ -219,8 +232,19 @@ export function tuitionPaymentsRouter(config: Config) {
       })
       .strict()
       .parse(req.query);
+    const groupIds = await managedGroupIds(principal(req));
     const filter = {
       ...scope(req),
+      ...(groupIds
+        ? {
+            chargeId: {
+              $in: await Charge.find({
+                ...scope(req),
+                ...groupCondition(groupIds),
+              }).distinct("_id"),
+            },
+          }
+        : {}),
       ...(q.review
         ? { fulfillmentError: { $ne: "" }, reviewResolvedAt: null }
         : {}),
