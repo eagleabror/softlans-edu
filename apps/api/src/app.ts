@@ -38,6 +38,7 @@ import {
   tuitionPaymentsRouter,
 } from "./payments/tuition-routes.js";
 import { homeworkRouter, studentHomeworkRouter } from "./homework/homework.js";
+import { churnRouter } from "./churn/churn.js";
 import { discountsRouter } from "./discounts/discounts.js";
 import { examsRouter, studentExamsRouter } from "./exams/exams.js";
 import {
@@ -453,6 +454,7 @@ export function createApp(
   );
   app.use("/api/homework", authenticated, homeworkRouter);
   app.use("/api/discounts", authenticated, discountsRouter);
+  app.use("/api/churn", authenticated, churnRouter);
   app.use("/api/student/homework", authenticated, studentHomeworkRouter);
   app.use("/api/exams", authenticated, examsRouter);
   app.use("/api/student/exams", authenticated, studentExamsRouter);

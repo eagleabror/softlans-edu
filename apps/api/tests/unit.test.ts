@@ -14,6 +14,7 @@ import {
   teamSchema,
 } from "../src/core/validation.js";
 import { User } from "../src/core/models.js";
+import { monthsEnding, riskScore } from "../src/churn/churn.js";
 
 const env = {
   APP_ORIGIN: "http://localhost:5173",
@@ -130,5 +131,51 @@ describe("tenant and role invariants", () => {
       maxAge: 3600000,
     });
     expect(options).not.toHaveProperty("domain");
+  });
+});
+
+describe("churn risk", () => {
+  const calm = {
+    status: "active" as const,
+    marked: 8,
+    attendanceRate: 100,
+    streak: false,
+    overdueAmount: 0,
+    overdueDays: 0,
+    hasGroup: true,
+  };
+  it("lists months across a year boundary", () => {
+    expect(monthsEnding("2026-02", 4)).toEqual([
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+    ]);
+  });
+  it("scores each signal and ignores thin attendance", () => {
+    expect(riskScore(calm)).toEqual({ score: 0, signals: [] });
+    expect(riskScore({ ...calm, attendanceRate: 60 })).toEqual({
+      score: 2,
+      signals: ["low_attendance"],
+    });
+    expect(riskScore({ ...calm, marked: 2, attendanceRate: 0 }).score).toBe(0);
+    expect(
+      riskScore({
+        ...calm,
+        attendanceRate: 40,
+        streak: true,
+        overdueAmount: 100,
+        overdueDays: 45,
+        hasGroup: false,
+      }),
+    ).toEqual({
+      score: 11,
+      signals: ["low_attendance", "absent_streak", "overdue_debt", "no_group"],
+    });
+    // A paused student is not also flagged for having no group.
+    expect(riskScore({ ...calm, status: "paused", hasGroup: false })).toEqual({
+      score: 2,
+      signals: ["paused"],
+    });
   });
 });

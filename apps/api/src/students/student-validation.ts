@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+/** Why a student left, recorded when they are archived. */
+export const leaveReasons = [
+  "price",
+  "schedule",
+  "quality",
+  "moved",
+  "finished",
+  "academic",
+  "other",
+] as const;
+
 export const normalizeName = (v: string) =>
   v.normalize("NFC").trim().replace(/\s+/gu, " ");
 export const normalizePhone = (v: string) => v.replace(/[\s().-]/g, "");
@@ -61,7 +72,22 @@ export const studentUpdateSchema = studentCreateSchema
   .omit({ status: true })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "O‘zgartirish kiriting.");
-export const studentStatusSchema = z.object({ status: studentStatus }).strict();
+export const studentStatusSchema = z
+  .object({
+    status: studentStatus,
+    leaveReason: z.enum(leaveReasons).optional(),
+    leaveNote: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .refine(
+    (v) =>
+      v.status === "archived" ||
+      (v.leaveReason === undefined && v.leaveNote === undefined),
+    {
+      message: "Ketish sababi faqat arxivlashda yoziladi.",
+      path: ["leaveReason"],
+    },
+  );
 export const studentListSchema = z
   .object({
     page: z.coerce.number().int().min(1).max(10000).default(1),

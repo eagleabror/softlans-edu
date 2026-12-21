@@ -139,6 +139,9 @@ export interface StudentInput {
 export interface StudentView extends StudentInput {
   id: string;
   status: StudentStatus;
+  /** Set while the student is archived. */
+  leaveReason?: StudentLeaveReason | null;
+  leaveNote?: string;
   enrollmentDate: string;
   createdBy: string;
   createdAt: string;
@@ -971,4 +974,61 @@ export interface StudentDiscountView {
   note: string;
   status: "active" | "ended";
   createdAt: string;
+}
+
+/** Why a student left, recorded when they are archived. */
+export type StudentLeaveReason =
+  | "price"
+  | "schedule"
+  | "quality"
+  | "moved"
+  | "finished"
+  | "academic"
+  | "other";
+export interface ChurnMonthView {
+  month: string;
+  /** Students on the books (active or paused) when the month began. */
+  activeAtStart: number;
+  joined: number;
+  left: number;
+  /** left / activeAtStart, in percent; null when nobody was on the books. */
+  churnRate: number | null;
+}
+export interface ChurnSummaryView {
+  timezone: string;
+  months: ChurnMonthView[];
+  /** Leavers in the whole window by reason; "unknown" when none was given. */
+  reasons: { reason: StudentLeaveReason | "unknown"; count: number }[];
+  /** Average months between enrollment and leaving, for the window's leavers. */
+  averageTenureMonths: number | null;
+  /** Students who left in the window, newest first (at most 50). */
+  recent: {
+    studentId: string;
+    name: string;
+    leftAt: string;
+    reason: StudentLeaveReason | null;
+    note: string;
+  }[];
+}
+export type ChurnSignal =
+  "low_attendance" | "absent_streak" | "overdue_debt" | "no_group" | "paused";
+export interface AtRiskStudentView {
+  studentId: string;
+  name: string;
+  phone: string;
+  parentPhone: string;
+  status: StudentStatus;
+  score: number;
+  level: "high" | "medium";
+  signals: ChurnSignal[];
+  /** Present or late share of marked lessons in the last 30 days, percent. */
+  attendanceRate: number | null;
+  absences: number;
+  overdueAmount: number;
+  /** Days since the oldest unpaid due date passed. */
+  overdueDays: number;
+}
+export interface AtRiskView {
+  from: string;
+  students: AtRiskStudentView[];
 }

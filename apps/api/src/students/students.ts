@@ -33,6 +33,8 @@ export function studentView(s: StudentRecord) {
     birthDate: s.birthDate?.toISOString().slice(0, 10) ?? null,
     enrollmentDate: s.enrollmentDate.toISOString().slice(0, 10),
     status: s.status,
+    leaveReason: s.status === "archived" ? (s.leaveReason ?? null) : null,
+    leaveNote: s.status === "archived" ? (s.leaveNote ?? "") : "",
     notes: s.notes ?? "",
     branchId: s.branchId?.toString() ?? null,
     createdBy: s.createdBy.toString(),
@@ -175,7 +177,14 @@ for (const statusOnly of [false, true]) {
           "status" in input &&
           input.status === "archived" &&
           current?.status !== "archived"
-            ? { archivedAt: new Date() }
+            ? {
+                archivedAt: new Date(),
+                leaveReason:
+                  ("leaveReason" in input ? input.leaveReason : undefined) ??
+                  null,
+                leaveNote:
+                  ("leaveNote" in input ? input.leaveNote : undefined) ?? "",
+              }
             : {};
         if (current && "status" in input && input.status === "archived") {
           await User.updateMany(

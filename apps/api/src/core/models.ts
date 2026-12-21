@@ -47,6 +47,7 @@ import { ensureSaasDefaults } from "../saas/saas-service.js";
 import { Classroom, Schedule } from "../schedules/schedule-models.js";
 import { Group, Membership } from "../groups/group-models.js";
 import {
+  leaveReasons,
   normalizeName,
   normalizePhone,
 } from "../students/student-validation.js";
@@ -194,6 +195,9 @@ const studentSchema = new Schema(
     },
     birthDate: { type: Date, default: null },
     archivedAt: { type: Date, default: null },
+    // Why the student left; set when archived, kept for churn analysis.
+    leaveReason: { type: String, enum: [...leaveReasons, null], default: null },
+    leaveNote: { type: String, trim: true, maxlength: 500, default: "" },
     enrollmentDate: { type: Date, required: true, default: Date.now },
     status: {
       type: String,
