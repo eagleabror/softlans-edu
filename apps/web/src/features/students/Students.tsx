@@ -1,5 +1,6 @@
 import { StudentAccount } from "./StudentAccount";
 import { StudentDiscounts } from "../discounts/Discounts";
+import { leaveReasonLabels } from "../churn/leaveReasons";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { GraduationCap, Plus } from "lucide-react";
@@ -311,14 +312,17 @@ export function StudentDetail() {
     if (confirm) dialog.current?.showModal();
     else dialog.current?.close();
   }, [confirm]);
-  async function changeStatus(status: StudentStatus) {
+  async function changeStatus(
+    status: StudentStatus,
+    leave: { leaveReason?: string; leaveNote?: string } = {},
+  ) {
     setBusy(true);
     setError("");
     setMessage("");
     try {
       const d = await api<{ student: StudentView }>(`/students/${id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, ...leave }),
       });
       setStudent(d.student);
       setConfirm(false);
@@ -382,6 +386,14 @@ export function StudentDetail() {
                 ]
               : []),
             ["Izoh", student.notes],
+            ...(student.status === "archived" && student.leaveReason
+              ? [
+                  [
+                    "Ketish sababi",
+                    `${leaveReasonLabels[student.leaveReason]}${student.leaveNote ? `: ${student.leaveNote}` : ""}`,
+                  ],
+                ]
+              : []),
           ].map(([label, value]) => (
             <div className="info-row" key={label}>
               <span>{label}</span>
@@ -444,6 +456,46 @@ export function StudentDetail() {
           O‘quvchi arxivga o‘tkaziladi. Ma’lumotlari saqlanadi va keyin qayta
           faollashtirish mumkin.
         </p>
+        <form
+          id="archive-form"
+          className="archive-reason"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = new FormData(e.currentTarget);
+            const reason = String(form.get("leaveReason") ?? "");
+            const note = String(form.get("leaveNote") ?? "").trim();
+            void changeStatus("archived", {
+              ...(reason ? { leaveReason: reason } : {}),
+              ...(note ? { leaveNote: note } : {}),
+            });
+          }}
+        >
+          <label htmlFor="leave-reason">
+            Ketish sababi
+            <select
+              id="leave-reason"
+              name="leaveReason"
+              className="plain-input"
+              defaultValue=""
+            >
+              <option value="">Ko‘rsatilmagan</option>
+              {Object.entries(leaveReasonLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor="leave-note">
+            Izoh (ixtiyoriy)
+            <input
+              id="leave-note"
+              name="leaveNote"
+              className="plain-input"
+              maxLength={500}
+            />
+          </label>
+        </form>
         <div className="student-actions">
           <button
             className="button"
@@ -455,7 +507,8 @@ export function StudentDetail() {
           <button
             className="button primary"
             disabled={busy}
-            onClick={() => changeStatus("archived")}
+            type="submit"
+            form="archive-form"
           >
             {busy ? "Saqlanmoqda…" : "Arxivlashni tasdiqlash"}
           </button>

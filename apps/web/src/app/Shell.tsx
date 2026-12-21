@@ -26,6 +26,7 @@ import {
   Award,
   MapPin,
   BadgePercent,
+  UserMinus,
   Wallet,
   Building2,
   ChevronLeft,
@@ -92,6 +93,7 @@ import {
   CertificateDetail,
   Branches,
   Discounts,
+  Churn,
 } from "./lazyPages";
 import { Dashboard } from "./Dashboard";
 import { Team } from "./Team";
@@ -297,6 +299,12 @@ export function Shell() {
           label: "Lead CRM",
           icon: <UserPlus size={19} />,
           show: canManage,
+        },
+        {
+          to: "/churn",
+          label: "O‘quvchilar ketishi",
+          icon: <UserMinus size={19} />,
+          show: canManage && hasTenant,
         },
         {
           to: "/team",
@@ -746,6 +754,9 @@ export function Shell() {
               )}
               {canManage && session.tenant && (
                 <Route path="/discounts" element={<Discounts />} />
+              )}
+              {canManage && session.tenant && (
+                <Route path="/churn" element={<Churn />} />
               )}
               {canManage && (
                 <>

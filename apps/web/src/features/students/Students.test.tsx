@@ -162,3 +162,51 @@ it("requires archive confirmation and displays the updated status", async () => 
   expect(await screen.findByText("Arxivlangan")).toBeVisible();
   expect(screen.getByRole("button", { name: "Faollashtirish" })).toBeVisible();
 });
+it("sends the chosen leave reason and shows it on the archived profile", async () => {
+  const fetcher = vi.fn((_url: string, options?: RequestInit) =>
+    response({
+      student: {
+        ...student,
+        ...(options?.method === "PATCH"
+          ? {
+              status: "archived",
+              leaveReason: "schedule",
+              leaveNote: "Ishga kirdi",
+            }
+          : {}),
+      },
+    }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  renderPage("/students/abc");
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Arxivlash" }),
+  );
+  await userEvent.selectOptions(
+    screen.getByLabelText("Ketish sababi"),
+    "Dars vaqti to‘g‘ri kelmadi",
+  );
+  await userEvent.type(
+    screen.getByLabelText("Izoh (ixtiyoriy)"),
+    "Ishga kirdi",
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Arxivlashni tasdiqlash" }),
+  );
+  await waitFor(() =>
+    expect(
+      JSON.parse(
+        String(
+          fetcher.mock.calls.find((c) => c[1]?.method === "PATCH")?.[1]?.body,
+        ),
+      ),
+    ).toEqual({
+      status: "archived",
+      leaveReason: "schedule",
+      leaveNote: "Ishga kirdi",
+    }),
+  );
+  expect(
+    await screen.findByText("Dars vaqti to‘g‘ri kelmadi: Ishga kirdi"),
+  ).toBeVisible();
+});
