@@ -3468,3 +3468,12 @@ td {
 .team-branch-select {
   min-width: 150px;
 }
+.archive-reason {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
+}
+.archive-reason label {
+  display: grid;
+  gap: var(--space-2);
+}
