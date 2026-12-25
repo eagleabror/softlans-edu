@@ -23,6 +23,7 @@ interface Gateway {
   lastCallbackAt: string | null;
   lastError: string;
   callbackUrl: string;
+  subscribeConfigured?: boolean;
 }
 interface Account {
   id: string;
@@ -41,6 +42,7 @@ interface Order {
   createdAt: string;
   paidAt: string | null;
   needsReview: boolean;
+  origin?: "checkout" | "card" | "autopay";
 }
 const names: Record<Provider, string> = {
   payme: "Payme",
@@ -102,6 +104,18 @@ function GatewayForm({
           revision: current?.revision ?? 0,
           password: value("password"),
           ...(value("code") ? { code: value("code") } : {}),
+          ...(provider === "paylov"
+            ? Object.fromEntries(
+                [
+                  "apiConsumerKey",
+                  "apiConsumerSecret",
+                  "apiUsername",
+                  "apiPassword",
+                ]
+                  .filter((k) => value(k))
+                  .map((k) => [k, value(k)]),
+              )
+            : {}),
         }),
       });
       setMessage("Sozlamalar saqlandi.");
@@ -197,6 +211,56 @@ function GatewayForm({
           </select>
         </label>
       </div>
+      {provider === "paylov" && (
+        <fieldset className="grid sm:grid-cols-2 gap-4">
+          <legend className="font-semibold">
+            Subscribe API (saqlangan karta va avtomatik to‘lov)
+          </legend>
+          <p className="muted sm:col-span-2">
+            {current?.subscribeConfigured
+              ? "Sozlangan. O‘zgartirmaslik uchun maxfiy maydonlarni bo‘sh qoldiring."
+              : "Ixtiyoriy. Paylov onboarding’da bergan to‘rtala rekvizitni kiriting."}
+          </p>
+          <label htmlFor={id("apiConsumerKey")}>
+            Consumer key
+            <input
+              id={id("apiConsumerKey")}
+              name="apiConsumerKey"
+              autoComplete="off"
+              className="plain-input w-full"
+            />
+          </label>
+          <label htmlFor={id("apiConsumerSecret")}>
+            Consumer secret
+            <input
+              id={id("apiConsumerSecret")}
+              name="apiConsumerSecret"
+              type="password"
+              autoComplete="off"
+              className="plain-input w-full"
+            />
+          </label>
+          <label htmlFor={id("apiUsername")}>
+            API foydalanuvchi nomi
+            <input
+              id={id("apiUsername")}
+              name="apiUsername"
+              autoComplete="off"
+              className="plain-input w-full"
+            />
+          </label>
+          <label htmlFor={id("apiPassword")}>
+            API paroli
+            <input
+              id={id("apiPassword")}
+              name="apiPassword"
+              type="password"
+              autoComplete="new-password"
+              className="plain-input w-full"
+            />
+          </label>
+        </fieldset>
+      )}
       <label className="flex items-center gap-3 py-2">
         <input
           type="checkbox"
@@ -384,6 +448,11 @@ export function TuitionPayments({ owner }: { owner: boolean }) {
                 <td>{o.studentName}</td>
                 <td>
                   {names[o.provider]}
+                  {o.origin === "card"
+                    ? " · saqlangan karta"
+                    : o.origin === "autopay"
+                      ? " · avtomatik"
+                      : ""}
                   {o.sandbox ? " (test)" : ""}
                 </td>
                 <td>{uzs(o.amountUZS)}</td>

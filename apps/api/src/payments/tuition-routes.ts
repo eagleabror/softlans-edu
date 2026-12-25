@@ -18,10 +18,20 @@ import {
 import {
   availableTuitionProviders,
   createTuitionOrder,
+  paylovApiBinding,
   tuitionBinding,
   tuitionCheckoutUrl,
   tuitionOrderView,
 } from "./tuition-service.js";
+import {
+  checkCardBinding,
+  listSavedCards,
+  payWithSavedCard,
+  refusalMessage,
+  removeSavedCard,
+  setAutopay,
+  startCardBinding,
+} from "./paylov-subscribe.js";
 
 const provider = z.enum(["payme", "click", "paylov"]);
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i);
@@ -36,6 +46,11 @@ const orderInput = z
     idempotencyKey: z.string().uuid(),
   })
   .strict();
+const printable = z
+  .string()
+  .min(1)
+  .max(256)
+  .regex(/^[\x21-\x7e]+$/);
 const gatewayInput = z
   .object({
     merchantId: identifier,
@@ -56,6 +71,11 @@ const gatewayInput = z
     revision: z.number().int().min(0),
     password: z.string().min(1).max(72),
     code: z.string().max(64).optional(),
+    // Paylov Subscribe API (saved cards, autopay); optional, Paylov only.
+    apiConsumerKey: printable.optional(),
+    apiConsumerSecret: printable.optional(),
+    apiUsername: printable.optional(),
+    apiPassword: printable.optional(),
   })
   .strict();
 const limiter = () =>
@@ -78,6 +98,7 @@ function gatewayView(g: TuitionGatewayDoc, config: Config) {
     login: g.login,
     cashAccountId: g.cashAccountId.toString(),
     secretConfigured: true,
+    subscribeConfigured: Boolean(g.apiCredentials),
     revision: g.revision,
     used: g.used,
     lastCallbackAt: g.lastCallbackAt?.toISOString() ?? null,
@@ -93,7 +114,9 @@ export function tuitionPaymentsRouter(config: Config) {
   const scope = (req: Express.Request) => tenantScope(principal(req));
 
   router.get("/gateways", requireRoles("business_owner"), async (req, res) => {
-    const rows = await TuitionGateway.find(scope(req)).sort({ provider: 1 });
+    const rows = await TuitionGateway.find(scope(req))
+      .select("+apiCredentials")
+      .sort({ provider: 1 });
     res.json({
       encryptionAvailable: Boolean(config.PAYMENT_CREDENTIALS_ENCRYPTION_KEY),
       gateways: rows.map((g) => gatewayView(g, config)),
@@ -107,7 +130,15 @@ export function tuitionPaymentsRouter(config: Config) {
       const name = provider.parse(req.params.provider),
         input = gatewayInput.parse(req.body),
         tenant = scope(req);
+      const apiFields = {
+        consumerKey: input.apiConsumerKey,
+        consumerSecret: input.apiConsumerSecret,
+        username: input.apiUsername,
+        password: input.apiPassword,
+      };
+      const apiTouched = Object.values(apiFields).some(Boolean);
       if (
+        (name !== "paylov" && apiTouched) ||
         (name === "click" && (!input.serviceId || input.login)) ||
         (name !== "click" && (!input.login || input.serviceId)) ||
         (name === "paylov" &&
@@ -136,7 +167,7 @@ export function tuitionPaymentsRouter(config: Config) {
               "Boshlang‘ich qoldig‘i belgilangan faol bank hisobini tanlang.",
             );
           let row = await TuitionGateway.findOne({ ...tenant, provider: name })
-            .select("+secret")
+            .select("+secret +apiCredentials")
             .session(session);
           if ((row?.revision ?? 0) !== input.revision)
             throw new AppError(
@@ -183,6 +214,35 @@ export function tuitionPaymentsRouter(config: Config) {
             );
           // Verify retained ciphertext too; never enable an unreadable key.
           openPaymentSecret(row.secret, tuitionBinding(row), config);
+          if (apiTouched) {
+            // Secrets left blank keep their stored values.
+            const stored = row.apiCredentials
+              ? (JSON.parse(
+                  openPaymentSecret(
+                    row.apiCredentials,
+                    paylovApiBinding(row),
+                    config,
+                  ),
+                ) as Record<string, string>)
+              : {};
+            const merged = {
+              consumerKey: apiFields.consumerKey ?? stored.consumerKey,
+              consumerSecret: apiFields.consumerSecret ?? stored.consumerSecret,
+              username: apiFields.username ?? stored.username,
+              password: apiFields.password ?? stored.password,
+            };
+            if (Object.values(merged).some((v) => !v))
+              throw new AppError(
+                400,
+                "API_CREDENTIALS_INCOMPLETE",
+                "Subscribe API uchun to‘rtala rekvizitni kiriting.",
+              );
+            row.apiCredentials = sealPaymentSecret(
+              JSON.stringify(merged),
+              paylovApiBinding(row),
+              config,
+            );
+          }
           row.revision++;
           await row.save({ session });
           return gatewayView(row, config);
@@ -313,11 +373,69 @@ export function studentTuitionRouter(config: Config) {
     if (!actor.user.studentId) throw missing();
     return { ...tenantScope(actor), studentId: actor.user.studentId };
   };
-  router.get("/", async (req, res) =>
+  router.get("/", async (req, res) => {
+    const s = scope(req);
+    const [providers, cards] = await Promise.all([
+      availableTuitionProviders(s.tenantId, config),
+      listSavedCards(s, config),
+    ]);
     res.json({
-      providers: await availableTuitionProviders(scope(req).tenantId, config),
-    }),
+      providers,
+      cardPayments: cards.available,
+      cards: cards.cards,
+    });
+  });
+  // Paylov Subscribe: bind a card on Paylov's page, then pay with it.
+  router.post("/cards/bind", async (req, res) => {
+    z.object({})
+      .strict()
+      .parse(req.body ?? {});
+    res
+      .status(201)
+      .json(await startCardBinding(scope(req), principal(req).userId, config));
+  });
+  router.post("/cards/bind/:id/check", async (req, res) =>
+    res.json(
+      await checkCardBinding(
+        scope(req),
+        objectId.parse(req.params.id),
+        principal(req).userId,
+        config,
+      ),
+    ),
   );
+  router.patch("/cards/:id", async (req, res) => {
+    const input = z.object({ autopay: z.boolean() }).strict().parse(req.body);
+    res.json({
+      card: await setAutopay(
+        scope(req),
+        objectId.parse(req.params.id),
+        input.autopay,
+      ),
+    });
+  });
+  router.delete("/cards/:id", async (req, res) => {
+    await removeSavedCard(scope(req), objectId.parse(req.params.id), config);
+    res.status(204).end();
+  });
+  router.post("/cards/:id/pay", async (req, res) => {
+    const input = z
+      .object({ chargeId: objectId, idempotencyKey: z.string().uuid() })
+      .strict()
+      .parse(req.body);
+    const outcome = await payWithSavedCard(
+      scope(req),
+      { cardId: objectId.parse(req.params.id), ...input },
+      principal(req).userId,
+      config,
+    );
+    res.json({
+      ...outcome,
+      ...(outcome.state === "failed"
+        ? { message: refusalMessage(outcome.code ?? "") }
+        : {}),
+    });
+  });
   router.post("/orders", async (req, res) => {
     const s = scope(req),
       input = orderInput.parse(req.body);

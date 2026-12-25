@@ -30,6 +30,10 @@ export const tuitionBinding = (g: {
   provider: string;
 }) => `tuition:${g.tenantId}:${g._id}:${g.provider}`;
 
+/** Separate AAD for the Paylov Subscribe API credentials of one gateway. */
+export const paylovApiBinding = (g: Parameters<typeof tuitionBinding>[0]) =>
+  `${tuitionBinding(g)}:subscribe-api`;
+
 const conflict = (code: string, message: string) =>
   new AppError(409, code, message);
 
@@ -68,6 +72,8 @@ export function tuitionOrderView(o: TuitionOrderDoc) {
     paidAt: o.paidAt?.toISOString() ?? null,
     refundedAt: o.refundedAt?.toISOString() ?? null,
     needsReview: Boolean(o.fulfillmentError) && !o.reviewResolvedAt,
+    origin: o.origin,
+    lastError: o.lastError,
     reviewResolvedAt: o.reviewResolvedAt?.toISOString() ?? null,
   };
 }
@@ -104,6 +110,10 @@ export async function createTuitionOrder(
   actorId: Types.ObjectId,
   config: Config,
   studentId?: Types.ObjectId,
+  via: {
+    origin: "checkout" | "card" | "autopay";
+    savedCardId?: Types.ObjectId;
+  } = { origin: "checkout" },
 ) {
   return mongoose.connection.transaction(async (session) => {
     const prior = await TuitionOrder.findOne({
@@ -114,6 +124,7 @@ export async function createTuitionOrder(
       if (
         !prior.chargeId.equals(input.chargeId) ||
         prior.provider !== input.provider ||
+        prior.origin !== via.origin ||
         (studentId && !prior.studentId.equals(studentId))
       )
         throw conflict(
@@ -162,7 +173,13 @@ export async function createTuitionOrder(
       expiresAt: { $gt: new Date() },
     }).session(session);
     if (live) {
-      if (live.provider === input.provider && live.amountUZS === remaining)
+      // A checkout link and a saved-card charge must never race on one charge.
+      if (
+        live.provider === input.provider &&
+        live.amountUZS === remaining &&
+        live.origin === via.origin &&
+        String(live.savedCardId ?? "") === String(via.savedCardId ?? "")
+      )
         return live;
       throw conflict(
         "ORDER_IN_PROGRESS",
@@ -182,6 +199,8 @@ export async function createTuitionOrder(
           idempotencyKey: input.idempotencyKey,
           amountUZS: remaining,
           expiresAt: new Date(Date.now() + ORDER_LIFETIME),
+          origin: via.origin,
+          savedCardId: via.savedCardId ?? null,
         },
       ],
       { session },
@@ -192,6 +211,7 @@ export async function createTuitionOrder(
 
 export async function tuitionCheckoutUrl(o: TuitionOrderDoc, config: Config) {
   if (o.status !== "pending" || o.expiresAt <= new Date()) return null;
+  if (o.origin !== "checkout") return null;
   const gateway = await TuitionGateway.findOne({
     _id: o.gatewayId,
     tenantId: o.tenantId,

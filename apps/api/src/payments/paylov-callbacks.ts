@@ -1,5 +1,5 @@
 import express, { Router, type ErrorRequestHandler } from "express";
-import mongoose from "mongoose";
+import mongoose, { type ClientSession, type Types } from "mongoose";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { AppError } from "../core/errors.js";
@@ -56,6 +56,50 @@ export function paylovAmountTiyin(p: {
   if (p.amount !== undefined && Number.isSafeInteger(p.amount * 100))
     return p.amount * 100;
   return null;
+}
+
+type PaidOrder = Parameters<ProtocolStore["settle"]>[0];
+/**
+ * Records one debited Paylov transaction against a pending order: the gateway
+ * transaction (unique per provider ID and per order) and the settlement. Shared
+ * by Checkout callbacks and saved-card charges, so either path is idempotent.
+ */
+export async function recordPaylovPayment(
+  store: ProtocolStore,
+  gatewayId: Types.ObjectId,
+  order: PaidOrder,
+  transactionId: string,
+  session: ClientSession,
+) {
+  const now = Date.now();
+  await store.transaction.create(
+    [
+      {
+        gatewayId,
+        orderId: order._id,
+        providerId: transactionId,
+        providerTime: now,
+        createTime: now,
+        performTime: now,
+        state: 2,
+        amountUZS: order.amountUZS,
+      },
+    ],
+    { session },
+  );
+  try {
+    await store.settle(order, session);
+  } catch (error) {
+    // The money has already left the payer: a business conflict (the charge
+    // was paid in cash meanwhile) is kept for staff review instead of
+    // pretending the order is unpaid.
+    if (!(error instanceof AppError) || error.status !== 409) throw error;
+    order.status = "paid";
+    order.paidAt = new Date();
+    order.fulfillmentError = error.code;
+    await order.save({ session });
+    await store.needsReview(order, error.code, session);
+  }
 }
 
 export function paylovCallbacks(store: ProtocolStore) {
@@ -129,7 +173,13 @@ export function paylovCallbacks(store: ProtocolStore) {
           throw new PaylovRefusal(paylovStatus.amount);
         await store.lock(order, session);
         if (request.method === "transaction.check") {
-          if (order.status !== "pending" || order.expiresAt <= new Date())
+          // Saved-card orders are charged by us, never through hosted checkout.
+          const origin = (order as { origin?: string }).origin;
+          if (
+            order.status !== "pending" ||
+            order.expiresAt <= new Date() ||
+            (origin && origin !== "checkout")
+          )
             throw new PaylovRefusal(paylovStatus.closed);
           await store.compatible(order, session);
           return;
@@ -153,35 +203,13 @@ export function paylovCallbacks(store: ProtocolStore) {
             .session(session))
         )
           throw new PaylovRefusal(paylovStatus.closed);
-        const now = Date.now();
-        await store.transaction.create(
-          [
-            {
-              gatewayId: gateway._id,
-              orderId: order._id,
-              providerId: p.transaction_id,
-              providerTime: now,
-              createTime: now,
-              performTime: now,
-              state: 2,
-              amountUZS: order.amountUZS,
-            },
-          ],
-          { session },
+        await recordPaylovPayment(
+          store,
+          gateway._id,
+          order,
+          p.transaction_id,
+          session,
         );
-        try {
-          await store.settle(order, session);
-        } catch (error) {
-          // The money has already left the payer: a business conflict (the
-          // charge was paid in cash meanwhile) is kept for staff review instead
-          // of pretending the order is unpaid.
-          if (!(error instanceof AppError) || error.status !== 409) throw error;
-          order.status = "paid";
-          order.paidAt = new Date();
-          order.fulfillmentError = error.code;
-          await order.save({ session });
-          await store.needsReview(order, error.code, session);
-        }
       });
     } catch (error) {
       if (error instanceof PaylovRefusal) status = error.status;

@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 // Execute the actual checked-in workflow JavaScript, with no network, credentials,
 // or database. Timers are immediate; a finite response queue catches cursor loops.
 async function run(
-  name: "tuition-billing" | "payroll-monthly" | "notifications",
+  name:
+    "tuition-billing" | "payroll-monthly" | "notifications" | "tuition-autopay",
   replies: (Response | Error)[],
   dryRun = false,
   eventName = "schedule",
@@ -34,6 +35,8 @@ async function run(
         NOTIFICATION_SCHEDULER_URL:
           "https://synthetic.invalid/api/internal/notifications/run",
         NOTIFICATION_SCHEDULER_SECRET: "synthetic-only",
+        AUTOPAY_SCHEDULER_URL:
+          "https://synthetic.invalid/api/internal/billing/autopay",
       },
     },
     console: { log: (line: string) => logs.push(line) },
@@ -421,5 +424,48 @@ describe("notification automation workflow", () => {
     );
     await expect(down.promise).rejects.toThrow("HTTP 502");
     expect(down.calls).toHaveLength(4);
+  });
+});
+
+describe("tuition autopay workflow", () => {
+  const report = (extra = {}, status = 200) =>
+    Response.json(
+      {
+        cards: 2,
+        attempted: 1,
+        paid: 1,
+        failed: 0,
+        processing: 0,
+        reconciled: 0,
+        ...extra,
+      },
+      { status },
+    );
+  it("posts once and logs only the verified counts", async () => {
+    const { promise, calls, logs } = await run("tuition-autopay", [
+      report({ extra: "ignored" }),
+    ]);
+    await promise;
+    expect(calls).toEqual([
+      {
+        url: "https://synthetic.invalid/api/internal/billing/autopay",
+        body: {},
+      },
+    ]);
+    expect(JSON.parse(logs[0]!)).toEqual({
+      cards: 2,
+      attempted: 1,
+      paid: 1,
+      failed: 0,
+      processing: 0,
+      reconciled: 0,
+    });
+  });
+  it("never retries a failed or unverified run", async () => {
+    const failed = await run("tuition-autopay", [report({}, 503)]);
+    await expect(failed.promise).rejects.toThrow("HTTP 503");
+    expect(failed.calls).toHaveLength(1);
+    const odd = await run("tuition-autopay", [report({ paid: -1 })]);
+    await expect(odd.promise).rejects.toThrow("Unverified");
   });
 });

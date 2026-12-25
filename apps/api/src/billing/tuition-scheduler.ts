@@ -8,6 +8,7 @@ import { TuitionRun } from "./tuition-run-model.js";
 import { principal, requireRoles, tenantScope } from "../auth/security.js";
 import { billingMonth } from "./billing-validation.js";
 import { runTuitionBatch } from "./tuition-service.js";
+import { runPaylovAutopay } from "../payments/paylov-subscribe.js";
 export function tuitionScheduler(config: Config) {
   const router = Router();
   router.post(
@@ -53,6 +54,40 @@ export function tuitionScheduler(config: Config) {
           "Avtomatik hisoblash o‘chirilgan.",
         );
       res.json(await runTuitionBatch(input.after, new Date(), input.dryRun));
+    },
+  );
+  // Paylov saved-card autopay and reconciliation; same machine secret.
+  router.post(
+    "/autopay",
+    (req, _res, next) => {
+      const header = req.get("Authorization");
+      if (
+        !config.BILLING_SCHEDULER_SECRET ||
+        !header?.startsWith("Bearer ") ||
+        !validSecret(header.slice(7), config.BILLING_SCHEDULER_SECRET)
+      )
+        throw new AppError(401, "SCHEDULER_UNAUTHORIZED", "Ruxsat yo‘q.");
+      if (!config.PAYLOV_AUTOPAY_ENABLED)
+        throw new AppError(
+          503,
+          "SCHEDULER_DISABLED",
+          "Avtomatik karta to‘lovi o‘chirilgan.",
+        );
+      next();
+    },
+    rateLimit({
+      windowMs: 60_000,
+      limit: 5,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+    }),
+    express.json({ limit: "1kb", strict: true }),
+    async (req, res) => {
+      z.object({}).strict().parse(req.query);
+      z.object({})
+        .strict()
+        .parse(req.body ?? {});
+      res.json(await runPaylovAutopay(config));
     },
   );
   return router;

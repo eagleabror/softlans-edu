@@ -45,6 +45,16 @@ const schema = z
       .string()
       .regex(/^[A-Za-z0-9_+/=-]{43,128}$/)
       .optional(),
+    // Paylov merchant (Subscribe) API origin; saved-card payments and autopay.
+    PAYLOV_API_URL: z
+      .string()
+      .url()
+      .refine((v) => v.startsWith("https://"), "HTTPS required")
+      .default("https://gw2.paylov.uz"),
+    PAYLOV_AUTOPAY_ENABLED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
     NOTIFICATION_SCHEDULER_SECRET: z
       .string()
       .regex(/^[A-Za-z0-9_+/=-]{43,128}$/)

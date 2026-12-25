@@ -39,6 +39,12 @@ import type {
 } from "@softlans/contracts";
 import { api, HttpError } from "../../api";
 import {
+  CardBindingReturn,
+  CardPay,
+  SavedCards,
+  type SavedCard,
+} from "./PortalCards";
+import {
   DataTable,
   EmptyState,
   ErrorState,
@@ -642,10 +648,18 @@ function StudentPayments() {
   const payments = usePortalData<StudentPaymentsView>(
     `/student/payments?month=${month}&page=${paymentsPage}`,
   );
-  const online = usePortalData<{ providers: OnlineProvider[] }>(
-    "/student/online-payments",
-  );
+  const online = usePortalData<{
+    providers: OnlineProvider[];
+    cardPayments?: boolean;
+    cards?: SavedCard[];
+  }>("/student/online-payments");
   const providers = online.data?.providers ?? [];
+  const cards = online.data?.cards ?? [];
+  const canPay = providers.length > 0 || cards.length > 0;
+  const refresh = () => {
+    charges.retry();
+    payments.retry();
+  };
   return (
     <>
       <PageHeading
@@ -663,6 +677,10 @@ function StudentPayments() {
         />
       </PageHeading>
       <ReturnedOrder />
+      <CardBindingReturn onDone={online.retry} />
+      {online.data?.cardPayments && (
+        <SavedCards cards={cards} onChange={online.retry} />
+      )}
       <DataState resource={charges}>
         {(data) => (
           <>
@@ -699,7 +717,7 @@ function StudentPayments() {
                     "To‘langan",
                     "Qolgan",
                     "Holat",
-                    ...(providers.length ? ["Onlayn to‘lov"] : []),
+                    ...(canPay ? ["Onlayn to‘lov"] : []),
                   ]}
                 >
                   {data.charges.map((charge) => (
@@ -716,14 +734,27 @@ function StudentPayments() {
                           {chargeStatuses[charge.status]}
                         </StatusBadge>
                       </td>
-                      {providers.length > 0 && (
+                      {canPay && (
                         <td>
                           {charge.remainingAmount > 0 &&
                           charge.status !== "cancelled" ? (
-                            <OnlinePay
-                              chargeId={charge.id}
-                              providers={providers}
-                            />
+                            <>
+                              {cards.length > 0 && (
+                                <div className="portal-pay portal-card-pay">
+                                  <CardPay
+                                    chargeId={charge.id}
+                                    cards={cards}
+                                    onPaid={refresh}
+                                  />
+                                </div>
+                              )}
+                              {providers.length > 0 && (
+                                <OnlinePay
+                                  chargeId={charge.id}
+                                  providers={providers}
+                                />
+                              )}
+                            </>
                           ) : (
                             "—"
                           )}

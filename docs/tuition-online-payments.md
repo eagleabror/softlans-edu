@@ -67,6 +67,60 @@ kassa yoki qarz yozuviga ta’sir qilmaydi.
   Paylov’ning alohida test (sandbox) manzili hujjatlarda yo‘q; “Test rejimi”
   faqat to‘lovlarni hisobga yozmaslikni bildiradi.
 
+## Paylov Subscribe: saqlangan karta va avtomatik to‘lov
+
+**Sozlash.** Paylov bo‘limidagi “Subscribe API” maydonlariga Paylov onboarding’da
+berilgan consumer key, consumer secret, API foydalanuvchi nomi va paroli
+kiritiladi. Ular bitta shifrlangan blok (AES-256-GCM, gateway’ga bog‘langan)
+sifatida saqlanadi va hech qachon API javobida qaytmaydi. API manzili
+`PAYLOV_API_URL` (standart `https://gw2.paylov.uz`). Paylov production’da
+chaqiruvchi IP manzillarni oq ro‘yxatga kiritadi: server IP manzilini Paylov’ga
+bering.
+
+**Karta bog‘lash.** O‘quvchi portali → **To‘lovlarim** → “Karta bog‘lash”. Server
+`createBindLink` orqali bir martalik Paylov sahifasini ochadi; karta raqami va
+SMS kod **faqat Paylov sahifasida** kiritiladi. Qaytgach server
+`bindSession/<token>/status` orqali tekshiradi va faqat Paylov `cardId`,
+yashirilgan raqam (`860012******9012`), turi va amal muddatini saqlaydi. Karta
+o‘chirilganda Paylov’da ham `deleteUserCard` chaqiriladi.
+
+**Saqlangan karta bilan to‘lash.** Hisob yonidagi “•••• 9012 bilan to‘lash”:
+
+1. `TuitionOrder` (`origin: card`) hisobning butun qolgan summasiga yaratiladi.
+   Shu hisob uchun ochiq checkout havolasi bo‘lsa, karta to‘lovi boshlanmaydi
+   (va aksincha).
+2. Buyurtma atomik “egallanadi” (`chargeStartedAt`), shuning uchun parallel
+   so‘rovlar ikkinchi chek yarata olmaydi.
+3. `receipts/create` → `receipts/pay`, so‘ng natija **har doim**
+   `getTransactions` orqali tekshiriladi. `payed` va summa mos kelsa, Checkout
+   bilan bir xil yo‘l bilan `Payment` (`paylov_online`) va kassa yozuvi yaratiladi.
+   Bir xil Paylov tranzaksiyasi ikki marta yozilmaydi (callback kelsa ham).
+4. Aniq rad etish (`insufficient_funds`, `card_expired` …) buyurtmani yopadi va
+   o‘quvchiga o‘zbekcha sabab ko‘rsatiladi. Javob yo‘qolsa yoki Paylov
+   `pending` desa, buyurtma ochiq qoladi va rejalashtiruvchi keyin hal qiladi.
+   Summasi mos kelmagan yechim **Tekshiruv kerak** navbatiga tushadi.
+
+**Avtomatik to‘lov.** O‘quvchi bitta kartada “Avtomatik to‘lov”ni yoqadi.
+`POST /api/internal/billing/autopay` (Bearer `BILLING_SCHEDULER_SECRET`,
+`PAYLOV_AUTOPAY_ENABLED=true` bo‘lishi shart) har chaqirilganda:
+
+- natijasi noma’lum qolgan karta buyurtmalarini Paylov yozuvidan hal qiladi
+  (chek ID saqlanmay qolgan, 10 daqiqadan eski urinish yopiladi; 1 soatdan
+  keyin ham to‘lanmagan chek yopiladi);
+- muddati kelgan (`dueDate <= bugun`) to‘lanmagan hisoblarni kartadan yechadi:
+  har hisob uchun **kuniga bitta**, jami **uchta** urinish; karta rad etilsa,
+  o‘sha kuni boshqa hisoblar uchun urinilmaydi.
+
+GitHub Actions `tuition-autopay.yml` uni har kuni 10:07 (Toshkent) da bitta so‘rov
+bilan chaqiradi (qayta urinishsiz). Yoqish uchun repo o‘zgaruvchisi
+`AUTOPAY_SCHEDULER_URL=https://<api>/api/internal/billing/autopay` va server
+`PAYLOV_AUTOPAY_ENABLED=true` kerak.
+
+**Cheklovlar.** Paylov’dagi qaytarish (refund) avtomatik kelmaydi — egasi
+to‘lovni **To‘lovlar**da qo‘lda bekor qiladi. Paylov hujjatida sandbox manzili
+yo‘q; sinov uchun `PAYLOV_API_URL` ni Paylov bergan test manziliga o‘zgartiring.
+Karta bog‘lash webhook’i ishlatilmaydi: holat o‘quvchi qaytganda so‘raladi.
+
 ## Tekshiruv navbati
 
 Payme’da hisob orada naqd to‘langan bo‘lsa, `PerformTransaction` rad etiladi
@@ -76,5 +130,6 @@ saqlanadi, `Payment` yaratilmaydi. Egasi Click yoki Paylov kabinetida pulni
 qaytaradi yoki boshqa hisobga qo‘lda yozadi, so‘ng **Onlayn to‘lovlar → Hal
 qilindi** bilan izoh qoldiradi.
 
-Kod: `apps/api/src/payments/tuition-*.ts`, `paylov-callbacks.ts`; test:
-`apps/api/tests/tuition-payments.test.ts`.
+Kod: `apps/api/src/payments/tuition-*.ts`, `paylov-*.ts`; test:
+`apps/api/tests/tuition-payments.test.ts`, `paylov-subscribe.test.ts`,
+`paylov-api.test.ts`.

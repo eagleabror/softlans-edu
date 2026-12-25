@@ -1,0 +1,44 @@
+name: Paylov saved-card autopay
+on:
+  schedule:
+    # 10:07 Asia/Tashkent daily: charge due balances and settle unknown outcomes.
+    - cron: '7 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tuition-autopay
+  cancel-in-progress: false
+jobs:
+  autopay:
+    # Opt-in: runs only when the deployment URL is configured.
+    if: ${{ github.ref == 'refs/heads/main' && vars.AUTOPAY_SCHEDULER_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run Paylov autopay
+        env:
+          AUTOPAY_SCHEDULER_URL: ${{ vars.AUTOPAY_SCHEDULER_URL }}
+          BILLING_SCHEDULER_SECRET: ${{ secrets.BILLING_SCHEDULER_SECRET }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const url = new URL(process.env.AUTOPAY_SCHEDULER_URL);
+          if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
+              url.pathname !== '/api/internal/billing/autopay' || !process.env.BILLING_SCHEDULER_SECRET)
+            throw new Error('Autopay scheduler configuration is invalid');
+          // One request only: a retried request could start a second charge round.
+          const response = await fetch(url, {
+            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(600000),
+            headers: { Authorization: `Bearer ${process.env.BILLING_SCHEDULER_SECRET}`, 'Content-Type': 'application/json' },
+            body: '{}'
+          });
+          if (response.status !== 200) throw new Error(`Autopay scheduler HTTP ${response.status}`);
+          const r = await response.json();
+          const keys = ['cards', 'attempted', 'paid', 'failed', 'processing', 'reconciled'];
+          if (!r || !keys.every(k => Number.isSafeInteger(r[k]) && r[k] >= 0)) throw new Error('Unverified autopay response');
+          console.log(JSON.stringify(Object.fromEntries(keys.map(k => [k, r[k]]))));
+          JS
