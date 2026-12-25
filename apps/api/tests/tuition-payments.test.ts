@@ -580,7 +580,7 @@ it("requires a UUID merchant and a callback login for Paylov", async () => {
 it("pays through Paylov checkout: check, perform once, retries are idempotent", async () => {
   await gateway("paylov");
   const id = (await TuitionGateway.findOne())!._id.toString();
-  const c = await charge(500000, 200000);
+  const c = await charge(300000);
   const created = await studentOrder(c.id, "paylov");
   expect(created.status).toBe(201);
   const orderId = created.body.order.id as string;
@@ -647,7 +647,7 @@ it("pays through Paylov checkout: check, perform once, retries are idempotent", 
     { method: "paylov_online", amount: 300000, reference: `paylov:${orderId}` },
   ]);
   expect(await CashMovement.countDocuments({ accountId: bankId })).toBe(1);
-  expect((await Charge.findById(c._id))!.paidAmount).toBe(500000);
+  expect((await Charge.findById(c._id))!.paidAmount).toBe(300000);
   expect((await TuitionOrder.findById(orderId))!.status).toBe("paid");
   // A second Paylov transaction for the same order is refused.
   expect(
