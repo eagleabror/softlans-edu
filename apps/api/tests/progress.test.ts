@@ -345,7 +345,13 @@ it("sends last month's summary to consenting guardians once, early in the month"
   await TelegramDispatch.deleteMany({});
   // Jobs default to "due now" in real time; the test clock is in the past.
   await NotificationJob.updateMany({}, { nextAttemptAt: new Date(0) });
-  await processNotification(config, send, dec2);
+  // Delivery fences its lease with the wall clock: move only Date, not timers.
+  vi.useFakeTimers({ toFake: ["Date"], now: dec2 });
+  try {
+    await processNotification(config, send, dec2);
+  } finally {
+    vi.useRealTimers();
+  }
   expect(send).toHaveBeenCalledTimes(1);
   const text = send.mock.calls[0]![1] as string;
   expect(text).toContain("2026-yil noyabr");
