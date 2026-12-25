@@ -343,6 +343,8 @@ it("sends last month's summary to consenting guardians once, early in the month"
   expect(jobs[0]!.eventDate).toBe("2026-11");
   const send = vi.fn();
   await TelegramDispatch.deleteMany({});
+  // Jobs default to "due now" in real time; the test clock is in the past.
+  await NotificationJob.updateMany({}, { nextAttemptAt: new Date(0) });
   await processNotification(config, send, dec2);
   expect(send).toHaveBeenCalledTimes(1);
   const text = send.mock.calls[0]![1] as string;
@@ -385,6 +387,8 @@ it("a late progress job is cancelled instead of sent", async () => {
   await planNotifications(new Date("2026-12-01T06:00:00Z"));
   const send = vi.fn();
   await TelegramDispatch.deleteMany({});
+  // Jobs default to "due now" in real time; the test clock is in the past.
+  await NotificationJob.updateMany({}, { nextAttemptAt: new Date(0) });
   await processNotification(config, send, new Date("2026-12-07T06:00:00Z"));
   expect(send).not.toHaveBeenCalled();
   expect((await NotificationJob.findOne({ kind: "progress" }))?.status).toBe(
