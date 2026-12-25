@@ -129,6 +129,10 @@ Certificates: owners and admins issue numbered certificates by hand or to every
 student who passed a published exam, print them with the center logo and share a
 public verification link; see [certificates](docs/certificates.md).
 
+Monthly progress reports (attendance, homework, exams) per group and student,
+printable for parents, with an opt-in monthly Telegram summary; see
+[progress reports](docs/progress-reports.md).
+
 Branches: owners add branches, groups and classrooms are assigned to them, and
 the Filiallar page compares students, monthly collections and debt per branch;
 see [branches](docs/branches.md).

@@ -53,7 +53,7 @@ export async function guardianCommand(
       ],
       { session: tx },
     );
-    return `Hisob tasdiqlandi. Davomat, dars va to‘lov eslatmalarini olishga rozilik uchun /consent ${row._id} yuboring. /stop — rozilikni bekor qilish; /disconnect — ulanishni uzish. /debt_off, /attendance_off, /lesson_off — alohida xabarlarni o‘chirish.`;
+    return `Hisob tasdiqlandi. Davomat, dars va to‘lov eslatmalari hamda oylik o‘zlashtirish hisobotini (davomat foizi, uy vazifasi va imtihon natijalari) olishga rozilik uchun /consent ${row._id} yuboring. /stop — rozilikni bekor qilish; /disconnect — ulanishni uzish. /debt_off, /attendance_off, /lesson_off, /progress_off — alohida xabarlarni o‘chirish.`;
   }
   if (command === "/consent" && /^[a-f\d]{24}$/i.test(token ?? "")) {
     const row = await GuardianLink.findOne({
@@ -74,7 +74,7 @@ export async function guardianCommand(
     await GuardianLink.updateOne(
       { _id: row._id },
       {
-        $set: { enabled: true, consentAt: new Date() },
+        $set: { enabled: true, consentAt: new Date(), progress: true },
         $unset: { withdrawnAt: 1 },
         $inc: { revision: 1 },
       },
@@ -99,6 +99,7 @@ export async function guardianCommand(
       "/debt_off",
       "/attendance_off",
       "/lesson_off",
+      "/progress_off",
     ].includes(command ?? "")
   ) {
     const links = await GuardianLink.find({
@@ -116,7 +117,9 @@ export async function guardianCommand(
         })),
         { session: tx },
       );
-    const category = command?.match(/^\/(debt|attendance|lesson)_off$/)?.[1];
+    const category = command?.match(
+      /^\/(debt|attendance|lesson|progress)_off$/,
+    )?.[1];
     await GuardianLink.updateMany(
       { expectedTelegramId: telegramId },
       {
@@ -140,6 +143,30 @@ export async function guardianCommand(
     );
     if (command !== "/stop")
       return "Sozlamalar saqlandi. Xabarlar to‘xtatildi.";
+  }
+  if (command === "/progress_on") {
+    // Only an existing, consented link can opt in; the bot never creates consent here.
+    const links = await GuardianLink.find({
+      expectedTelegramId: telegramId,
+      enabled: true,
+      consentAt: { $exists: true },
+      verifiedAt: { $exists: true },
+    }).session(tx);
+    if (!links.length) return "Faol ulanish topilmadi.";
+    await NotificationAudit.insertMany(
+      links.map((g) => ({
+        tenantId: g.tenantId,
+        action: "guardian_progress_opted_in",
+        targetId: g._id,
+      })),
+      { session: tx },
+    );
+    await GuardianLink.updateMany(
+      { _id: { $in: links.map((g) => g._id) } },
+      { $set: { progress: true }, $inc: { revision: 1 } },
+      { session: tx },
+    );
+    return "Oylik o‘zlashtirish hisoboti yoqildi. /progress_off — o‘chirish.";
   }
   return undefined;
 }

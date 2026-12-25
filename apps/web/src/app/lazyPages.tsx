@@ -123,6 +123,14 @@ export const Branches = lazyNamed(
   () => import("../features/branches/Branches"),
   "Branches",
 );
+export const ProgressList = lazyNamed(
+  () => import("../features/progress/Progress"),
+  "ProgressList",
+);
+export const ProgressStudent = lazyNamed(
+  () => import("../features/progress/Progress"),
+  "ProgressStudent",
+);
 export const Churn = lazyNamed(
   () => import("../features/churn/Churn"),
   "Churn",
