@@ -239,6 +239,7 @@ export async function generateDailyReport(
             "click_manual",
             "payme_online",
             "click_online",
+            "paylov_online",
           ].map((method) => ({
             method,
             amount: payments.find((r) => r._id === method)?.amount ?? 0,
@@ -298,7 +299,7 @@ export function formatDailyReport(r: DailyReport, sections: readonly string[]) {
         .filter((m) => m.count || !m.method.endsWith("_online"))
         .map(
           (m) =>
-            `${({ cash: "Naqd", bank_transfer: "Bank", click_manual: "Click (qo‘lda)", payme_online: "Payme (onlayn)", click_online: "Click (onlayn)" } as Record<string, string>)[m.method]}: ${money(m.amount)} (${m.count} ta)`,
+            `${({ cash: "Naqd", bank_transfer: "Bank", click_manual: "Click (qo‘lda)", payme_online: "Payme (onlayn)", click_online: "Click (onlayn)", paylov_online: "Paylov (onlayn)" } as Record<string, string>)[m.method]}: ${money(m.amount)} (${m.count} ta)`,
         ),
     );
   if (sections.includes("attendance"))

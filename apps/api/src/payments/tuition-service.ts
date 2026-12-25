@@ -17,6 +17,13 @@ import {
 } from "./tuition-models.js";
 import type { ProtocolStore } from "./payment-callbacks.js";
 
+export type TuitionProvider = "payme" | "click" | "paylov";
+export const onlineMethod = {
+  payme: "payme_online",
+  click: "click_online",
+  paylov: "paylov_online",
+} as const;
+
 export const tuitionBinding = (g: {
   _id: Types.ObjectId;
   tenantId: Types.ObjectId;
@@ -90,7 +97,7 @@ export async function availableTuitionProviders(
 export async function createTuitionOrder(
   input: {
     chargeId: string;
-    provider: "payme" | "click";
+    provider: TuitionProvider;
     idempotencyKey: string;
   },
   tenantId: Types.ObjectId,
@@ -195,6 +202,16 @@ export async function tuitionCheckoutUrl(o: TuitionOrderDoc, config: Config) {
     const params = `m=${gateway.merchantId};ac.order_id=${o._id};a=${o.amountUZS * 100};l=uz;c=${back}`;
     return `https://${o.sandbox ? "test.paycom.uz" : "checkout.paycom.uz"}/${Buffer.from(params).toString("base64")}`;
   }
+  if (o.provider === "paylov") {
+    // Paylov Checkout: base64 of a query string; amount in so'm, UZS (860).
+    const query = new URLSearchParams({
+      merchant_id: gateway.merchantId,
+      amount: String(o.amountUZS),
+      "account.order_id": o._id.toString(),
+      return_url: back,
+    }).toString();
+    return `https://my.paylov.uz/checkout/create/${Buffer.from(query).toString("base64")}`;
+  }
   const url = new URL("https://my.click.uz/services/pay");
   url.search = new URLSearchParams({
     service_id: gateway.serviceId,
@@ -229,7 +246,7 @@ async function settle(o: TuitionOrderDoc, session: ClientSession) {
       _id: o.gatewayId,
       tenantId: o.tenantId,
     }).session(session);
-    const method = o.provider === "payme" ? "payme_online" : "click_online";
+    const method = onlineMethod[o.provider as TuitionProvider];
     const reference = `${o.provider}:${o._id}`;
     const [payment] = await Payment.create(
       [
@@ -313,10 +330,10 @@ async function cancel(o: TuitionOrderDoc, session: ClientSession) {
   await o.save({ session });
 }
 
-/** Binds the shared Payme/Click protocol engine to one center's merchant. */
+/** Binds a provider protocol engine to one center's merchant. */
 export function tuitionStore(
   config: Config,
-  provider: "payme" | "click",
+  provider: TuitionProvider,
 ): ProtocolStore {
   return {
     async gateway(key, session) {
