@@ -31,3 +31,10 @@ services:
       # that appends landing-page leads to a sheet. Leave unset to disable the form.
       - key: LANDING_LEADS_WEBHOOK_URL
         sync: false
+      # 64 hex chars (openssl rand -hex 32), set once and backed up. Required to
+      # save Payme/Click/Paylov merchant keys; changing it makes them unreadable.
+      - key: PAYMENT_CREDENTIALS_ENCRYPTION_KEY
+        sync: false
+      # Paylov saved-card autopay (POST /api/internal/billing/autopay).
+      - key: PAYLOV_AUTOPAY_ENABLED
+        value: "false"

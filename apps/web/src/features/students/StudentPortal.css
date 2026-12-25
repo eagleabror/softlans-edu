@@ -390,3 +390,45 @@
   background: var(--color-accent, #f2efff);
   color: var(--color-content, #292d32);
 }
+
+.portal-cards-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+}
+.portal-card-list {
+  display: grid;
+  gap: var(--space-2, 8px);
+  margin: var(--space-3, 12px) 0;
+  padding: 0;
+  list-style: none;
+}
+.portal-card-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px) var(--space-4, 16px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 1px solid var(--color-line, #e7e3f5);
+  border-radius: var(--radius-control, 10px);
+}
+.portal-card-list li > div {
+  flex: 1 1 200px;
+}
+.portal-autopay {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-height: 44px;
+}
+.portal-card-pay {
+  margin-bottom: var(--space-2, 8px);
+}
+.portal-pay-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-content, #292d32);
+  font-size: 13px;
+}
