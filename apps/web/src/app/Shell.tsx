@@ -40,6 +40,7 @@ import {
   Sparkles,
   Users,
   X,
+  ChartLine,
 } from "lucide-react";
 import { api, HttpError } from "../api";
 import {
@@ -94,6 +95,8 @@ import {
   Branches,
   Discounts,
   Churn,
+  ProgressList,
+  ProgressStudent,
 } from "./lazyPages";
 import { Dashboard } from "./Dashboard";
 import { Team } from "./Team";
@@ -201,6 +204,12 @@ export function Shell() {
           to: "/exams",
           label: "Imtihonlar",
           icon: <FileCheck2 size={19} />,
+          show: hasTenant,
+        },
+        {
+          to: "/progress",
+          label: "O‘zlashtirish",
+          icon: <ChartLine size={19} />,
           show: hasTenant,
         },
         {
@@ -649,6 +658,11 @@ export function Shell() {
                   <Route path="/homework/:id" element={<HomeworkDetail />} />
                   <Route path="/exams" element={<ExamList />} />
                   <Route path="/exams/:id" element={<ExamDetail />} />
+                  <Route path="/progress" element={<ProgressList />} />
+                  <Route
+                    path="/progress/students/:id"
+                    element={<ProgressStudent />}
+                  />
                   {canManage && (
                     <>
                       <Route

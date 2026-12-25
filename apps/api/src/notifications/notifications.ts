@@ -25,6 +25,11 @@ import {
   occursBetween,
 } from "../schedules/schedule-time.js";
 import { retryDelay, type SendTelegram } from "./telegram-delivery.js";
+import {
+  previousMonth,
+  progressMessage,
+  studentMonthSummary,
+} from "../reports/progress-report.js";
 import { telegramConfigured } from "./telegram.js";
 type Settings = InstanceType<typeof NotificationSettings>;
 type Job = InstanceType<typeof NotificationJob>;
@@ -70,6 +75,7 @@ export async function enqueueNotification(
     eventDate?: string;
     timing?: number;
     version?: string;
+    reportText?: string;
   },
 ) {
   const key = `${guardian._id}:${event.key}`;
@@ -100,10 +106,20 @@ export async function planNotifications(now = new Date()) {
     { $unset: { tokenHash: 1, tokenExpiresAt: 1 } },
   );
   for await (const s of NotificationSettings.find({
-    $or: [{ debt: true }, { attendance: true }, { lesson: true }],
+    $or: [
+      { debt: true },
+      { attendance: true },
+      { lesson: true },
+      { progress: true },
+    ],
   }).cursor()) {
     const scope = { tenantId: s.tenantId };
     if (!(await Tenant.exists({ _id: s.tenantId, active: true }))) continue;
+    // Monthly progress for last month on the 1st–3rd (Tashkent), once per guardian.
+    const today = localDate(now);
+    const reportMonth = previousMonth(today.slice(0, 7));
+    const progressDue = !!s.progress && Number(today.slice(8)) <= 3;
+    const summaries = new Map<string, string | null>();
     for await (const g of GuardianLink.find({
       ...scope,
       enabled: true,
@@ -152,6 +168,36 @@ export async function planNotifications(now = new Date()) {
               sourceId: e._id,
             });
         }
+      if (
+        progressDue &&
+        g.progress &&
+        !(await NotificationJob.exists({
+          ...scope,
+          key: `${g._id}:progress:${reportMonth}`,
+        }))
+      ) {
+        const sid = g.studentId.toString();
+        if (!summaries.has(sid)) {
+          const [st, total] = await Promise.all([
+            Student.findOne({ _id: g.studentId, ...scope }).select("firstName"),
+            studentMonthSummary(s.tenantId, g.studentId, reportMonth),
+          ]);
+          summaries.set(
+            sid,
+            st && total
+              ? progressMessage(s.language, reportMonth, st.firstName, total)
+              : null,
+          );
+        }
+        const text = summaries.get(sid);
+        if (text)
+          await enqueueNotification(g, {
+            kind: "progress",
+            key: `progress:${reportMonth}`,
+            eventDate: reportMonth,
+            reportText: text,
+          });
+      }
       if (s.lesson && g.lesson)
         for await (const m of Membership.find({
           ...student,
@@ -194,6 +240,16 @@ export async function sourceEligible(job: Job, s: Settings, now: Date) {
   const scope = { tenantId: job.tenantId };
   if (job.kind === "test")
     return now.getTime() - job.createdAt.getTime() < 3600000;
+  if (job.kind === "progress") {
+    // Sendable during the first five days of the month after the report month.
+    const today = localDate(now);
+    return (
+      !!s.progress &&
+      !!job.reportText &&
+      previousMonth(today.slice(0, 7)) === job.eventDate &&
+      Number(today.slice(8)) <= 5
+    );
+  }
   if (job.kind === "debt") {
     if (!s.debt || !s.debtDays.includes(job.timing!)) return false;
     const c = await Charge.findOne({
@@ -427,12 +483,13 @@ export async function processNotification(
       { $inc: { attempts: 1 } },
     );
     if (!claim.modifiedCount) return true;
-    const text = owner
-      ? job.reportText!
-      : job.kind === "test"
-        ? defaults[s.language].test
-        : s.get(`${job.kind}Template`) ||
-          defaults[s.language][job.kind as "debt" | "attendance" | "lesson"];
+    const text =
+      owner || job.kind === "progress"
+        ? job.reportText!
+        : job.kind === "test"
+          ? defaults[s.language].test
+          : s.get(`${job.kind}Template`) ||
+            defaults[s.language][job.kind as "debt" | "attendance" | "lesson"];
     try {
       sendStarted = true;
       await (
