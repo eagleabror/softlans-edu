@@ -70,11 +70,12 @@ const orderSchema = new Schema(
     reviewResolvedAt: { type: Date, default: null },
     reviewNote: { type: String, default: "", maxlength: 500 },
     // How the payer paid: hosted checkout link, a saved card, or autopay.
+    // Set only at creation. Not `immutable`: with a default and strict "throw",
+    // Mongoose then refuses to save any order loaded from the database.
     origin: {
       type: String,
       enum: ["checkout", "card", "autopay"],
       default: "checkout",
-      immutable: true,
     },
     savedCardId: { type: Schema.Types.ObjectId, default: null },
     // Saved-card charges: the provider receipt, claimed once before any call.
