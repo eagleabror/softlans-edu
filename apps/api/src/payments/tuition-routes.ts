@@ -23,7 +23,7 @@ import {
   tuitionOrderView,
 } from "./tuition-service.js";
 
-const provider = z.enum(["payme", "click"]);
+const provider = z.enum(["payme", "click", "paylov"]);
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i);
 const identifier = z
   .string()
@@ -109,7 +109,9 @@ export function tuitionPaymentsRouter(config: Config) {
         tenant = scope(req);
       if (
         (name === "click" && (!input.serviceId || input.login)) ||
-        (name === "payme" && (!input.login || input.serviceId))
+        (name !== "click" && (!input.login || input.serviceId)) ||
+        (name === "paylov" &&
+          !z.string().uuid().safeParse(input.merchantId).success)
       )
         throw new AppError(
           400,

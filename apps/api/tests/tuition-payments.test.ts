@@ -82,16 +82,26 @@ async function charge(amount = 500000, paid = 0) {
     dueDate: new Date("2026-12-10"),
   });
 }
+const paylovMerchant = "3f2c9a5e-8d1b-4c7a-9e6f-1a2b3c4d5e6f";
 async function gateway(
-  provider: "payme" | "click",
+  provider: "payme" | "click" | "paylov",
   extra: Record<string, unknown> = {},
 ) {
   const res = await send(
     "patch",
     `/api/tuition-payments/gateways/${provider}`,
     {
-      merchantId: provider === "payme" ? "a".repeat(24) : "100",
-      ...(provider === "payme" ? { login: "Paycom" } : { serviceId: "200" }),
+      merchantId:
+        provider === "payme"
+          ? "a".repeat(24)
+          : provider === "paylov"
+            ? paylovMerchant
+            : "100",
+      ...(provider === "payme"
+        ? { login: "Paycom" }
+        : provider === "paylov"
+          ? { login: "softlans" }
+          : { serviceId: "200" }),
       secret,
       cashAccountId: String(bankId),
       enabled: true,
@@ -125,6 +135,19 @@ const rpc = (gatewayId: string, method: string, params: object) =>
       `Basic ${Buffer.from(`Paycom:${secret}`).toString("base64")}`,
     )
     .send({ jsonrpc: "2.0", id: 1, method, params });
+const paylov = (
+  gatewayId: string,
+  method: string,
+  params: object,
+  login = "softlans",
+) =>
+  request(app)
+    .post(`/api/integrations/tuition/paylov/${gatewayId}`)
+    .set(
+      "Authorization",
+      `Basic ${Buffer.from(`${login}:${secret}`).toString("base64")}`,
+    )
+    .send({ jsonrpc: "2.0", id: 7, method, params });
 function clickBody(id: string, amount: string, extra: object = {}) {
   const body = {
     click_trans_id: "777",
@@ -519,4 +542,171 @@ it("isolates merchants: another center's gateway ID cannot settle this center's 
       })
     ).body.error.code,
   ).toBe(-32504);
+});
+
+it("requires a UUID merchant and a callback login for Paylov", async () => {
+  const base = {
+    secret,
+    cashAccountId: String(bankId),
+    enabled: true,
+    sandbox: false,
+    revision: 0,
+    password,
+  };
+  for (const body of [
+    { ...base, merchantId: "not-a-uuid", login: "softlans" },
+    { ...base, merchantId: paylovMerchant },
+    { ...base, merchantId: paylovMerchant, login: "x", serviceId: "1" },
+  ])
+    expect(
+      (
+        await send(
+          "patch",
+          "/api/tuition-payments/gateways/paylov",
+          body,
+          owner,
+        )
+      ).body.error.code,
+    ).toBe("INVALID_PROVIDER_FIELDS");
+  const g = await gateway("paylov");
+  expect(g.callbackUrl).toMatch(
+    /\/api\/integrations\/tuition\/paylov\/[a-f0-9]{24}$/,
+  );
+  expect(
+    (await get("/api/student/online-payments", student)).body.providers,
+  ).toEqual([{ provider: "paylov", sandbox: false }]);
+});
+
+it("pays through Paylov checkout: check, perform once, retries are idempotent", async () => {
+  await gateway("paylov");
+  const id = (await TuitionGateway.findOne())!._id.toString();
+  const c = await charge(300000);
+  const created = await studentOrder(c.id, "paylov");
+  expect(created.status).toBe(201);
+  const orderId = created.body.order.id as string;
+  expect(created.body.order.amountUZS).toBe(300000);
+  const url = new URL(created.body.checkoutUrl);
+  expect(url.host).toBe("my.paylov.uz");
+  const query = new URLSearchParams(
+    Buffer.from(url.pathname.split("/").pop()!, "base64").toString(),
+  );
+  expect(Object.fromEntries(query)).toMatchObject({
+    merchant_id: paylovMerchant,
+    amount: "300000",
+    "account.order_id": orderId,
+  });
+  expect(query.get("return_url")).toContain(`tuitionOrder=${orderId}`);
+
+  const account = { order_id: orderId };
+  const params = {
+    account,
+    amount: 300000,
+    amount_tiyin: 30000000,
+    currency: 860,
+  };
+  // Wrong credentials never reach the order.
+  const denied = await paylov(id, "transaction.check", params, "intruder");
+  expect(denied.status).toBe(401);
+  expect(
+    (
+      await paylov(id, "transaction.check", {
+        ...params,
+        amount: 1,
+        amount_tiyin: 100,
+      })
+    ).body.result.status,
+  ).toBe("5");
+  expect(
+    (
+      await paylov(id, "transaction.check", {
+        ...params,
+        account: { order_id: "b".repeat(24) },
+      })
+    ).body.result.status,
+  ).toBe("303");
+  const check = await paylov(id, "transaction.check", params);
+  expect(check.body).toEqual({
+    jsonrpc: "2.0",
+    id: 7,
+    result: { status: "0", statusText: "OK" },
+  });
+  expect(await Payment.countDocuments()).toBe(0);
+
+  const transaction_id = randomUUID();
+  const perform = await paylov(id, "transaction.perform", {
+    ...params,
+    transaction_id,
+  });
+  expect(perform.body.result.status).toBe("0");
+  const again = await paylov(id, "transaction.perform", {
+    ...params,
+    transaction_id,
+  });
+  expect(again.body.result.status).toBe("0");
+  expect(await Payment.find()).toMatchObject([
+    { method: "paylov_online", amount: 300000, reference: `paylov:${orderId}` },
+  ]);
+  expect(await CashMovement.countDocuments({ accountId: bankId })).toBe(1);
+  expect((await Charge.findById(c._id))!.paidAmount).toBe(300000);
+  expect((await TuitionOrder.findById(orderId))!.status).toBe("paid");
+  // A second Paylov transaction for the same order is refused.
+  expect(
+    (
+      await paylov(id, "transaction.perform", {
+        ...params,
+        transaction_id: randomUUID(),
+      })
+    ).body.result.status,
+  ).toBe("1");
+  expect(
+    (await paylov(id, "transaction.check", params)).body.result.status,
+  ).toBe("1");
+  expect(await Payment.countDocuments()).toBe(1);
+  const g = await TuitionGateway.findById(id);
+  expect(g!.lastCallbackAt).not.toBeNull();
+});
+
+it("keeps a Paylov payment for review when the charge was paid in cash meanwhile", async () => {
+  await gateway("paylov");
+  const id = (await TuitionGateway.findOne())!._id.toString();
+  const c = await charge(400000);
+  const orderId = (await studentOrder(c.id, "paylov")).body.order.id as string;
+  const manual = await send(
+    "post",
+    "/api/billing/payments",
+    {
+      chargeId: String(c._id),
+      amount: 400000,
+      method: "cash",
+      paidAt: new Date().toISOString(),
+      idempotencyKey: randomUUID(),
+      confirmed: true,
+    },
+    admin,
+  );
+  expect(manual.status, JSON.stringify(manual.body)).toBe(201);
+  const params = {
+    account: { order_id: orderId },
+    amount: 400000,
+    amount_tiyin: 40000000,
+    currency: 860,
+  };
+  expect(
+    (await paylov(id, "transaction.check", params)).body.result.status,
+  ).toBe("1");
+  const perform = await paylov(id, "transaction.perform", {
+    ...params,
+    transaction_id: randomUUID(),
+  });
+  expect(perform.body.result.status).toBe("0");
+  const order = await TuitionOrder.findById(orderId);
+  expect(order).toMatchObject({
+    status: "paid",
+    fulfillmentError: "CHARGE_ALREADY_PAID",
+  });
+  expect(await Payment.countDocuments({ method: "paylov_online" })).toBe(0);
+  const review = await get("/api/tuition-payments/orders?review=true", owner);
+  expect(review.body.orders).toMatchObject([
+    { id: orderId, provider: "paylov", needsReview: true },
+  ]);
 });

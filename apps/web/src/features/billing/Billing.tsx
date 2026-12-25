@@ -42,7 +42,9 @@ const methodLabels: Record<string, string> = {
   ...methods,
   payme_online: "Payme (onlayn)",
   click_online: "Click (onlayn)",
+  paylov_online: "Paylov (onlayn)",
 };
+const onlineNames = { payme: "Payme", click: "Click", paylov: "Paylov" };
 export function FinancialStats({ data }: { data: BillingSummary }) {
   return (
     <>
@@ -96,21 +98,24 @@ export function Billing({
     [generate, setGenerate] = useState(false),
     [inspect, setInspect] = useState<ChargeView | null>(null);
   const [online, setOnline] = useState<
-      { provider: "payme" | "click"; sandbox: boolean }[]
+      { provider: "payme" | "click" | "paylov"; sandbox: boolean }[]
     >([]),
     [link, setLink] = useState<{ student: string; url: string } | null>(null);
   useEffect(() => {
     let active = true;
-    api<{ providers: { provider: "payme" | "click"; sandbox: boolean }[] }>(
-      "/tuition-payments/providers",
-    )
+    api<{
+      providers: { provider: "payme" | "click" | "paylov"; sandbox: boolean }[];
+    }>("/tuition-payments/providers")
       .then((d) => active && setOnline(d?.providers ?? []))
       .catch(() => active && setOnline([]));
     return () => {
       active = false;
     };
   }, []);
-  async function createLink(c: ChargeView, provider: "payme" | "click") {
+  async function createLink(
+    c: ChargeView,
+    provider: "payme" | "click" | "paylov",
+  ) {
     setBusy(true);
     setError("");
     try {
@@ -447,34 +452,35 @@ export function Billing({
                     </td>
                     <td>{statusNames[c.status]}</td>
                     <td>
-                      {c.remainingAmount > 0 && (
-                        <button
-                          className="button primary"
-                          onClick={() => setPay(c)}
-                        >
-                          To‘lov qo‘shish
-                        </button>
-                      )}
-                      {c.remainingAmount > 0 &&
-                        online.map((o) => (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        {c.remainingAmount > 0 && (
                           <button
-                            key={o.provider}
-                            className="text-button"
-                            disabled={busy}
-                            onClick={() => void createLink(c, o.provider)}
+                            className="button primary"
+                            onClick={() => setPay(c)}
                           >
-                            {o.provider === "payme" ? "Payme" : "Click"}{" "}
-                            havolasi
+                            To‘lov qo‘shish
                           </button>
-                        ))}
-                      {owner && (
-                        <button
-                          className="text-button"
-                          onClick={() => setAdjust(c)}
-                        >
-                          Hisobni tuzatish
-                        </button>
-                      )}
+                        )}
+                        {c.remainingAmount > 0 &&
+                          online.map((o) => (
+                            <button
+                              key={o.provider}
+                              className="text-button"
+                              disabled={busy}
+                              onClick={() => void createLink(c, o.provider)}
+                            >
+                              {onlineNames[o.provider]} havolasi
+                            </button>
+                          ))}
+                        {owner && (
+                          <button
+                            className="text-button"
+                            onClick={() => setAdjust(c)}
+                          >
+                            Hisobni tuzatish
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

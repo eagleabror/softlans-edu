@@ -152,6 +152,7 @@ const paymentSchema = new Schema(
         "click_manual",
         "payme_online",
         "click_online",
+        "paylov_online",
       ],
       required: true,
       immutable: true,

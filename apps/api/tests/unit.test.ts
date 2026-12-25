@@ -1,3 +1,4 @@
+import { paylovAmountTiyin } from "../src/payments/paylov-callbacks.js";
 import { describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
@@ -177,5 +178,13 @@ describe("churn risk", () => {
       score: 2,
       signals: ["paused"],
     });
+  });
+});
+
+describe("paylov amounts", () => {
+  it("prefers exact tiyin and converts whole so'm", () => {
+    expect(paylovAmountTiyin({ amount: 1, amount_tiyin: 150 })).toBe(150);
+    expect(paylovAmountTiyin({ amount: 300000 })).toBe(30000000);
+    expect(paylovAmountTiyin({})).toBeNull();
   });
 });

@@ -309,7 +309,12 @@ export interface PaymentView {
   chargeId: string;
   amount: number;
   method:
-    "cash" | "bank_transfer" | "click_manual" | "payme_online" | "click_online";
+    | "cash"
+    | "bank_transfer"
+    | "click_manual"
+    | "payme_online"
+    | "click_online"
+    | "paylov_online";
   paidAt: string;
   reference: string;
   note: string;

@@ -121,6 +121,7 @@ const paymentMethods = {
   click_manual: "Click (qo‘lda)",
   payme_online: "Payme (onlayn)",
   click_online: "Click (onlayn)",
+  paylov_online: "Paylov (onlayn)",
 };
 function usePortalData<T>(path: string) {
   const [state, setState] = useState<{
@@ -542,8 +543,11 @@ function StudentAttendance() {
     </>
   );
 }
-type OnlineProvider = { provider: "payme" | "click"; sandbox: boolean };
-const providerNames = { payme: "Payme", click: "Click" };
+type OnlineProvider = {
+  provider: "payme" | "click" | "paylov";
+  sandbox: boolean;
+};
+const providerNames = { payme: "Payme", click: "Click", paylov: "Paylov" };
 const orderStatuses: Record<string, string> = {
   pending: "To‘lov kutilmoqda",
   expired: "Muddati o‘tgan",

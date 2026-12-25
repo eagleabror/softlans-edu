@@ -1,11 +1,11 @@
 import mongoose, { Schema } from "mongoose";
 import { transactionSchema } from "./payment-models.js";
 
-// Tuition payments go straight to each center's own Payme/Click merchant.
+// Tuition payments go straight to each center's own Payme/Click/Paylov merchant.
 // Platform subscription gateways (SaasPaymentProvider) are never used here.
 const provider = {
   type: String,
-  enum: ["payme", "click"],
+  enum: ["payme", "click", "paylov"],
   required: true,
   immutable: true,
 } as const;

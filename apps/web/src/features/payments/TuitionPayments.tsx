@@ -9,7 +9,7 @@ import {
   StatusBadge,
 } from "../../components/ui";
 
-type Provider = "payme" | "click";
+type Provider = "payme" | "click" | "paylov";
 interface Gateway {
   provider: Provider;
   sandbox: boolean;
@@ -42,7 +42,11 @@ interface Order {
   paidAt: string | null;
   needsReview: boolean;
 }
-const names: Record<Provider, string> = { payme: "Payme", click: "Click" };
+const names: Record<Provider, string> = {
+  payme: "Payme",
+  click: "Click",
+  paylov: "Paylov",
+};
 const statuses: Record<string, string> = {
   pending: "Kutilmoqda",
   expired: "Muddati o‘tgan",
@@ -86,9 +90,11 @@ function GatewayForm({
         method: "PATCH",
         body: JSON.stringify({
           merchantId: value("merchantId"),
-          ...(provider === "payme"
-            ? { login: value("login") || "Paycom" }
-            : { serviceId: value("serviceId") }),
+          ...(provider === "click"
+            ? { serviceId: value("serviceId") }
+            : {
+                login: value("login") || (provider === "payme" ? "Paycom" : ""),
+              }),
           ...(value("secret") ? { secret: value("secret") } : {}),
           cashAccountId: value("cashAccountId"),
           enabled: form.get("enabled") === "on",
@@ -113,7 +119,7 @@ function GatewayForm({
       {current && (
         <p className="muted">
           Callback manzili (provayder kabinetiga kiriting):{" "}
-          <code>{current.callbackUrl}</code>
+          <code className="break-all">{current.callbackUrl}</code>
           <br />
           Oxirgi callback: {when(current.lastCallbackAt)}
           {current.lastError ? ` · xato kodi ${current.lastError}` : ""}
@@ -121,7 +127,7 @@ function GatewayForm({
       )}
       <div className="grid sm:grid-cols-2 gap-4">
         <label htmlFor={id("merchantId")}>
-          Merchant ID
+          {provider === "paylov" ? "Merchant ID (UUID)" : "Merchant ID"}
           <input
             id={id("merchantId")}
             name="merchantId"
@@ -131,14 +137,18 @@ function GatewayForm({
             readOnly={current?.used}
           />
         </label>
-        {provider === "payme" ? (
+        {provider !== "click" ? (
           <label htmlFor={id("login")}>
             Callback login
             <input
               id={id("login")}
               name="login"
               className="plain-input w-full"
-              defaultValue={current?.login || "Paycom"}
+              required={provider === "paylov"}
+              autoComplete="off"
+              defaultValue={
+                current?.login || (provider === "payme" ? "Paycom" : "")
+              }
             />
           </label>
         ) : (
@@ -156,7 +166,7 @@ function GatewayForm({
           </label>
         )}
         <label htmlFor={id("secret")}>
-          Maxfiy kalit
+          {provider === "paylov" ? "Callback paroli" : "Maxfiy kalit"}
           <input
             id={id("secret")}
             name="secret"
@@ -305,7 +315,7 @@ export function TuitionPayments({ owner }: { owner: boolean }) {
       <PageHeading
         eyebrow="MOLIYA"
         title="Onlayn to‘lovlar"
-        description="O‘quvchilar Payme yoki Click orqali to‘laydi; pul markazning o‘z merchant hisobiga tushadi va hisob avtomatik yopiladi."
+        description="O‘quvchilar Payme, Click yoki Paylov orqali to‘laydi; pul markazning o‘z merchant hisobiga tushadi va hisob avtomatik yopiladi."
       />
       {error && (
         <ErrorState
@@ -333,7 +343,7 @@ export function TuitionPayments({ owner }: { owner: boolean }) {
               </p>
             )}
             <div className="grid lg:grid-cols-2 gap-4">
-              {(["payme", "click"] as const).map((p) => (
+              {(["payme", "click", "paylov"] as const).map((p) => (
                 <GatewayForm
                   key={`${p}-${gateways.find((g) => g.provider === p)?.revision ?? 0}`}
                   provider={p}

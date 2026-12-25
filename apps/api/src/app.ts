@@ -33,6 +33,7 @@ import {
 } from "./payments/payment-routes.js";
 import { paymentCallbacks } from "./payments/payment-callbacks.js";
 import { tuitionStore } from "./payments/tuition-service.js";
+import { paylovCallbacks } from "./payments/paylov-callbacks.js";
 import {
   studentTuitionRouter,
   tuitionPaymentsRouter,
@@ -203,6 +204,10 @@ export function createApp(
   app.use(
     "/api/integrations/tuition/click",
     paymentCallbacks(config, "click", tuitionStore(config, "click")),
+  );
+  app.use(
+    "/api/integrations/tuition/paylov",
+    paylovCallbacks(tuitionStore(config, "paylov")),
   );
   // Webhook authentication is independent of browser cookies and CSRF origin checks.
   app.post(

@@ -381,6 +381,7 @@ export async function financialReport(
         "click_manual",
         "payme_online",
         "click_online",
+        "paylov_online",
       ].map((method) => ({
         method,
         amount: payments?.methods.find((r) => r._id === method)?.amount ?? 0,
@@ -461,6 +462,7 @@ const methodNames: Record<string, string> = {
   click_manual: "Click (qo‘lda)",
   payme_online: "Payme (onlayn)",
   click_online: "Click (onlayn)",
+  paylov_online: "Paylov (onlayn)",
 };
 export function reportCsv(data: FinancialReport, kind: Query["report"]) {
   const headers =

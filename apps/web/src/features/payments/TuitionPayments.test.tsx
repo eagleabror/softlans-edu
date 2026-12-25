@@ -111,3 +111,45 @@ it("lists payments needing review; admins see the log without settings", async (
   ).not.toBeInTheDocument();
   expect(api).not.toHaveBeenCalledWith("/tuition-payments/gateways");
 });
+it("configures a new Paylov merchant with a callback login and password", async () => {
+  render(<TuitionPayments owner />);
+  const user = userEvent.setup();
+  const form = (await screen.findByRole("heading", { name: "Paylov" })).closest(
+    "form",
+  )!;
+  const scoped = within(form);
+  await user.type(
+    scoped.getByLabelText("Merchant ID (UUID)"),
+    "3f2c9a5e-8d1b-4c7a-9e6f-1a2b3c4d5e6f",
+  );
+  await user.type(scoped.getByLabelText("Callback login"), "softlans");
+  await user.type(
+    scoped.getByLabelText("Callback paroli"),
+    "callback-pass-123",
+  );
+  await user.selectOptions(
+    scoped.getByLabelText("Pul tushadigan bank hisobi"),
+    "bank",
+  );
+  await user.type(scoped.getByLabelText("Joriy parolingiz"), "secret-password");
+  await user.click(scoped.getByRole("button", { name: "Saqlash" }));
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith(
+      "/tuition-payments/gateways/paylov",
+      expect.objectContaining({ method: "PATCH" }),
+    ),
+  );
+  const call = vi
+    .mocked(api)
+    .mock.calls.find(([p]) => p === "/tuition-payments/gateways/paylov")!;
+  expect(JSON.parse(String(call[1]!.body))).toEqual({
+    merchantId: "3f2c9a5e-8d1b-4c7a-9e6f-1a2b3c4d5e6f",
+    login: "softlans",
+    secret: "callback-pass-123",
+    cashAccountId: "bank",
+    enabled: false,
+    sandbox: false,
+    revision: 0,
+    password: "secret-password",
+  });
+});
