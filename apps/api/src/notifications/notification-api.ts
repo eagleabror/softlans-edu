@@ -48,6 +48,7 @@ export const settingsInput = z
     // Optional so older clients that omit them keep the stored values.
     leadReminders: z.boolean().optional(),
     leadReminderTime: time.optional(),
+    progress: z.boolean().optional(),
   })
   .strict();
 const missing = () => new AppError(404, "NOT_FOUND", "Ma’lumot topilmadi.");
@@ -141,6 +142,7 @@ export function notificationRouter(config: Config) {
         debt: g.debt,
         attendance: g.attendance,
         lesson: g.lesson,
+        progress: g.progress,
         tokenExpiresAt: g.tokenExpiresAt,
       })),
     });
@@ -247,6 +249,7 @@ export function notificationRouter(config: Config) {
         debt: z.literal(false).optional(),
         attendance: z.literal(false).optional(),
         lesson: z.literal(false).optional(),
+        progress: z.literal(false).optional(),
       })
       .strict()
       .refine((v) => Object.keys(v).length > 0)
@@ -274,7 +277,7 @@ export function notificationRouter(config: Config) {
       const filter: ModelFilter<typeof NotificationJob> = {
         ...scope(req),
         ...(await studentLimit(req)),
-        kind: { $in: ["debt", "attendance", "lesson", "test"] },
+        kind: { $in: ["debt", "attendance", "lesson", "progress", "test"] },
         ...(failed ? { status: "failed" } : {}),
       };
       const [jobs, total] = await Promise.all([
@@ -298,7 +301,7 @@ export function notificationRouter(config: Config) {
         $match: {
           ...scope(req),
           ...(await studentLimit(req)),
-          kind: { $in: ["debt", "attendance", "lesson", "test"] },
+          kind: { $in: ["debt", "attendance", "lesson", "progress", "test"] },
         },
       },
       { $group: { _id: "$status", count: { $sum: 1 } } },
@@ -341,7 +344,7 @@ export function notificationRouter(config: Config) {
         {
           ...scope(req),
           _id: id.parse(req.params.id),
-          kind: { $in: ["debt", "attendance", "lesson", "test"] },
+          kind: { $in: ["debt", "attendance", "lesson", "progress", "test"] },
           status: "failed",
           attempts: { $lt: 5 },
           errorCode: {

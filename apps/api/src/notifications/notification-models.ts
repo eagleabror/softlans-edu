@@ -18,6 +18,10 @@ const guardian = new Schema(
     debt: { type: Boolean, default: true },
     attendance: { type: Boolean, default: true },
     lesson: { type: Boolean, default: true },
+    // Monthly progress summary (grades, attendance %). Off unless the guardian
+    // consented after it was offered (/consent or /progress_on), so earlier
+    // consent never silently widens; the center must also opt in.
+    progress: { type: Boolean, default: false },
     revision: { type: Number, default: 0 },
   },
   options,
@@ -47,6 +51,8 @@ const settings = new Schema(
     lessonTemplate: { type: String, maxlength: 500, default: "" },
     leadReminders: { type: Boolean, default: false },
     leadReminderTime: { type: String, default: "09:00" },
+    // Monthly progress summary to verified guardians (off until the owner opts in).
+    progress: { type: Boolean, default: false },
   },
   options,
 );
@@ -90,6 +96,7 @@ const job = new Schema(
         "saas_expiry",
         "payroll_ready",
         "lead_digest",
+        "progress",
       ],
       required: true,
     },

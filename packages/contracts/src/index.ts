@@ -1037,3 +1037,53 @@ export interface AtRiskView {
   from: string;
   students: AtRiskStudentView[];
 }
+
+// Monthly progress report (attendance, homework, exams) per group and student.
+export interface ProgressAttendance {
+  lessons: number;
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  /** (present + late) / marked, 0–100, or null when nothing is marked. */
+  percent: number | null;
+}
+export interface ProgressHomework {
+  assigned: number;
+  submitted: number;
+  graded: number;
+  averagePercent: number | null;
+}
+export interface ProgressExamItem {
+  examId: string;
+  title: string;
+  examDate: string;
+  percent: number | null;
+  passed: boolean | null;
+  absent: boolean;
+}
+export interface ProgressGroupView {
+  groupId: string;
+  groupName: string;
+  month: string;
+  students: {
+    studentId: string;
+    name: string;
+    attendance: ProgressAttendance;
+    homework: ProgressHomework;
+    exams: { taken: number; passed: number; averagePercent: number | null };
+  }[];
+}
+export interface ProgressStudentView {
+  month: string;
+  centerName: string;
+  student: { id: string; name: string };
+  groups: {
+    groupId: string;
+    groupName: string;
+    courseName: string;
+    attendance: ProgressAttendance;
+    homework: ProgressHomework;
+    exams: ProgressExamItem[];
+  }[];
+}

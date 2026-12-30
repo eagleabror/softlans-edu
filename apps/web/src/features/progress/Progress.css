@@ -1,0 +1,76 @@
+/* Monthly progress: staff overview and the printable parent report. */
+.progress-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3, 12px);
+}
+.progress-toolbar .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.progress-sheet > * + * {
+  margin-top: var(--space-6, 24px);
+}
+.progress-sheet header h1 {
+  margin: 4px 0;
+}
+.progress-center {
+  margin: 0;
+  color: var(--color-brand);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.progress-group h2 {
+  margin: 0 0 var(--space-3, 12px);
+}
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3, 12px);
+  margin: 0 0 var(--space-4, 16px);
+}
+.progress-stats > div {
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control, 10px);
+}
+.progress-stats dt {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+.progress-stats dd {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+.progress-stats .progress-detail {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .progress-sheet,
+  .progress-sheet * {
+    visibility: visible;
+  }
+  .progress-sheet {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .progress-sheet .table-scroll {
+    overflow: visible;
+  }
+}

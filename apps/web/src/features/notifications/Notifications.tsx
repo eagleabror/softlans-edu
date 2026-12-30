@@ -17,6 +17,7 @@ type Settings = {
   lessonTemplate: string;
   leadReminders?: boolean;
   leadReminderTime?: string;
+  progress?: boolean;
 };
 type Guardian = {
   id: string;
@@ -27,6 +28,7 @@ type Guardian = {
   debt: boolean;
   attendance: boolean;
   lesson: boolean;
+  progress?: boolean;
 };
 type Job = {
   _id: string;
@@ -194,7 +196,8 @@ export function Notifications({ owner }: { owner: boolean }) {
             </p>
             <p>
               Xabarlar Asia/Tashkent vaqti bo‘yicha yuboriladi. /debt_off,
-              /attendance_off va /lesson_off alohida xabarlarni o‘chiradi.
+              /attendance_off, /lesson_off va /progress_off alohida xabarlarni
+              o‘chiradi. Oylik hisobotni ota-ona /progress_on bilan yoqadi.
             </p>
           </section>
         </>
@@ -284,6 +287,25 @@ export function Notifications({ owner }: { owner: boolean }) {
             Asia/Tashkent. Boshlanish va tugash teng bo‘lsa, tinch vaqt
             o‘chiriladi.
           </p>
+          <fieldset>
+            <legend>Oylik o‘zlashtirish hisoboti</legend>
+            <label className="flex items-center gap-3 py-2">
+              <input
+                type="checkbox"
+                checked={!!settings.progress}
+                disabled={busy}
+                onChange={(e) =>
+                  setSettings({ ...settings, progress: e.target.checked })
+                }
+              />
+              Har oyning 1-kuni ota-onaga o‘tgan oy xulosasini yuborish
+            </label>
+            <p>
+              Davomat foizi, uy vazifalari va imtihon natijalari (faqat
+              raqamlar). Faqat hisobotga rozilik bergan ota-onalarga boradi:
+              yangi /consent yoki botdagi /progress_on.
+            </p>
+          </fieldset>
           <fieldset>
             <legend>Lidlar bo‘yicha xodimlarga eslatma</legend>
             <label className="flex items-center gap-3 py-2">
@@ -503,7 +525,8 @@ export function Notifications({ owner }: { owner: boolean }) {
                   <p>
                     To‘lov: {g.debt ? "yoqilgan" : "o‘chirilgan"} · Davomat:{" "}
                     {g.attendance ? "yoqilgan" : "o‘chirilgan"} · Dars:{" "}
-                    {g.lesson ? "yoqilgan" : "o‘chirilgan"}
+                    {g.lesson ? "yoqilgan" : "o‘chirilgan"} · Oylik hisobot:{" "}
+                    {g.progress ? "yoqilgan" : "o‘chirilgan"}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -573,6 +596,7 @@ export function Notifications({ owner }: { owner: boolean }) {
                           debt: "To‘lov",
                           attendance: "Davomat",
                           lesson: "Dars",
+                          progress: "Oylik hisobot",
                           test: "Sinov",
                         }[j.kind]
                       }
